@@ -344,6 +344,47 @@ await using(var jwtApp=jwtBuilder.Build())
  Check(await db.CaseGuardians.AsNoTracking().AnyAsync(l=>l.CaseId==emailBoundCase.CaseId&&l.LinkStatus=="REVOKED"),"Email revoke retains relationship record");
  Check((await jwtClient.PostAsync("/api/parent/auth/email/verify",EmailJson(new{challengeId=httpEmailChallenge.ChallengeId,code=emailHttpSender.Code}))).StatusCode==HttpStatusCode.Unauthorized,"Email HTTP proof replay denied");
  Check((await db.Users.AsNoTracking().SingleAsync(u=>u.Id==otpParent.UserId)).EmailVerifiedAtUtc.HasValue,"Email HTTP saves verified timestamp");
+
+ using var medicalClient = jwtApp.GetTestClient();
+ Check((await medicalClient.GetAsync("/api/cases")).StatusCode == HttpStatusCode.Unauthorized,
+     "medical Case GET denies anonymous requests");
+ medicalClient.DefaultRequestHeaders.Authorization = new("Bearer",
+     new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().WriteToken(expiredJwt));
+ Check((await medicalClient.GetAsync($"/api/cases/{c.CaseId}")).StatusCode == HttpStatusCode.Unauthorized,
+     "medical Case detail denies expired JWT");
+
+ var medicalStaff = await Account("MEDICAL_STAFF", "medical-reader", "0966666666", false, org.Id);
+ medicalClient.DefaultRequestHeaders.Authorization = new("Bearer",
+     tokens.CreateToken(outsider.UserId, "outside-reader", outsider.Role).AccessToken);
+ var emptyCaseList = await medicalClient.GetAsync("/api/cases");
+ Check(emptyCaseList.StatusCode == HttpStatusCode.OK && await emptyCaseList.Content.ReadAsStringAsync() == "[]",
+     "authenticated staff with no visible cases gets an empty array");
+ var outsideCase = await service.CreateAsync(outsider, new CaseInput
+ {
+     ChildName = "跨院所測試孩子", NationalId = "A123456789", Address = "隔離測試地址", BirthDate = new(2022, 1, 1)
+ });
+ var caseJsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+ foreach (var medicalActor in new[] { staff, medicalStaff })
+ {
+     medicalClient.DefaultRequestHeaders.Authorization = new("Bearer",
+         tokens.CreateToken(medicalActor.UserId, "medical-reader", medicalActor.Role).AccessToken);
+     var medicalListResponse = await medicalClient.GetAsync("/api/cases?page=1&pageSize=100");
+     var medicalCases = JsonSerializer.Deserialize<CaseDto[]>(await medicalListResponse.Content.ReadAsStringAsync(), caseJsonOptions);
+     Check(medicalListResponse.StatusCode == HttpStatusCode.OK && medicalCases is not null &&
+         medicalCases.Any(item => item.CaseId == c.CaseId) && medicalCases.All(item => item.CaseId != outsideCase.CaseId),
+         $"{medicalActor.Role} Case list only contains visible cases");
+
+     var medicalDetail = await medicalClient.GetAsync($"/api/cases/{c.CaseId}");
+     Check(medicalDetail.StatusCode == HttpStatusCode.OK &&
+         JsonSerializer.Deserialize<CaseDto>(await medicalDetail.Content.ReadAsStringAsync(), caseJsonOptions)?.CaseId == c.CaseId,
+         $"{medicalActor.Role} reads the in-scope Case detail");
+
+     var foreignDetail = await medicalClient.GetAsync($"/api/cases/{outsideCase.CaseId}");
+     using var foreignBody = JsonDocument.Parse(await foreignDetail.Content.ReadAsStringAsync());
+     Check(foreignDetail.StatusCode == HttpStatusCode.NotFound &&
+         foreignBody.RootElement.GetProperty("code").GetString() == "CASE_NOT_FOUND",
+         $"{medicalActor.Role} cannot discover a cross-organization Case");
+ }
  await jwtApp.StopAsync();
 }
 // Email proof must select an approved account, never infer a child or organization.
