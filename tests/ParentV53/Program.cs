@@ -332,19 +332,55 @@ Check((await http.PutAsJsonAsync(route + "/draft", unfilledRequest)).IsSuccessSt
 Check((await http.GetFromJsonAsync<ParentDraftResponse>(route + "/draft"))?.RespondentRelationship is null, "HTTP resumes null without inferring Guardian relationship");
 var saveRequest = new ParentDraftRequest(version.QuestionnaireVersionId, "1", "虛構填表人", "2026-10-22", "MOTHER", [new("Q1", "0")], null);
 Check((await http.PutAsJsonAsync(route + "/draft", saveRequest)).IsSuccessStatusCode, "HTTP save through Gateway");
+using var resumedHttp = app.GetTestClient();
+resumedHttp.DefaultRequestHeaders.Authorization = http.DefaultRequestHeaders.Authorization;
+var resumedDraft = await resumedHttp.GetFromJsonAsync<ParentDraftResponse>(route + "/draft");
+Check(resumedDraft is { Revision: "2", RespondentRelationship: "MOTHER", TaskStatus: "IN_PROGRESS" } &&
+      resumedDraft.Answers.SequenceEqual(saveRequest.Answers),
+    "a new request resumes the chosen relationship and original draft answers");
 Check((await http.PutAsJsonAsync(route + "/draft", saveRequest)).StatusCode == HttpStatusCode.Conflict, "HTTP stale revision");
 Check((await http.PutAsJsonAsync(route + "/draft", saveRequest with { ExpectedRevision = "2", RespondentRelationship = "ADMIN" })).StatusCode == HttpStatusCode.BadRequest, "relationship cannot grant authority");
 var submitRequest = new ParentSubmitRequest(version.QuestionnaireVersionId, "2", "虛構填表人", "2026-10-22", "MOTHER", saveRequest.Answers, null);
 Check((await http.PostAsJsonAsync(route + "/submit", submitRequest)).StatusCode == HttpStatusCode.BadRequest, "idempotency header required");
 http.DefaultRequestHeaders.Add("Idempotency-Key", Guid.NewGuid().ToString());
 Check((await http.PostAsJsonAsync(route + "/submit", submitRequest with { RespondentRelationship = null! })).StatusCode == HttpStatusCode.BadRequest, "submit requires relationship");
-var submitted = await http.PostAsJsonAsync(route + "/submit", submitRequest); Check(submitted.IsSuccessStatusCode, "HTTP submit");
-Check((await http.PostAsJsonAsync(route + "/submit", submitRequest)).IsSuccessStatusCode, "HTTP repeated submit");
+using var submitted = await http.PostAsJsonAsync(route + "/submit", submitRequest);
+Check(submitted.IsSuccessStatusCode, "HTTP submit");
+var submissionReceipt = (await submitted.Content.ReadFromJsonAsync<ParentSubmissionReceipt>())!;
+using var submittedAgain = await http.PostAsJsonAsync(route + "/submit", submitRequest);
+var replayReceipt = (await submittedAgain.Content.ReadFromJsonAsync<ParentSubmissionReceipt>())!;
+Check(submittedAgain.IsSuccessStatusCode && replayReceipt.Replayed &&
+      replayReceipt.ResponseId == submissionReceipt.ResponseId, "HTTP repeated submit returns the same receipt");
 Check((await http.PostAsJsonAsync(route + "/submit", submitRequest with { ExpectedRevision = "99" })).IsSuccessStatusCode, "HTTP same-content replay excludes Revision from hash");
-Check((await http.GetAsync(route + "/receipt")).IsSuccessStatusCode, "HTTP own receipt");
+var reloadedReceipt = await resumedHttp.GetFromJsonAsync<ParentSubmissionReceipt>(route + "/receipt");
+Check(reloadedReceipt is { TaskStatus: "SUBMITTED" } && reloadedReceipt.ResponseId == submissionReceipt.ResponseId &&
+      reloadedReceipt.TaskId == tasks[1].TaskId, "a new request reads the original submitted receipt");
 Check((await db.QuestionnaireTasks.AsNoTracking().SingleAsync(t => t.TaskId == tasks[1].TaskId)).TaskStatus == "SUBMITTED", "fixture server task state refreshed");
+
+// Save another task while eligible, then revoke before a new submission.
+// This exercises the HTTP and transaction callback gates, without asserting MySQL race semantics.
+var blockedTask = tasks[3];
+var blockedRoute = $"/api/parent/tasks/{blockedTask.TaskId}";
+using var beforeRevokeDraft = await http.PutAsJsonAsync(blockedRoute + "/draft", saveRequest with { ExpectedRevision = "0" });
+Check(beforeRevokeDraft.IsSuccessStatusCode, "a second draft can be saved before Guardian revocation");
+var beforeRevoke = await policy.RequireAsync(Principal(users[3]), blockedTask.TaskId, true, db);
 await db.CaseGuardians.Where(l => l.CaseId == child.CaseId && db.Guardians.Any(g => g.GuardianId == l.GuardianId && g.ParentUserId == users[3].Id))
-    .ExecuteUpdateAsync(s => s.SetProperty(l => l.LinkStatus, "REVOKED"));
+    .ExecuteUpdateAsync(s => s.SetProperty(l => l.LinkStatus, "REVOKED").SetProperty(l => l.RevokedAtUtc, (DateTime?)now));
+await using (var transaction = await db.Database.BeginTransactionAsync())
+{
+    await Error(async () => { await policy.RequireInTransactionAsync(beforeRevoke.Principal, blockedTask.TaskId, true, db); }, "TASK_NOT_FOUND");
+}
+http.DefaultRequestHeaders.Remove("Idempotency-Key");
+http.DefaultRequestHeaders.Add("Idempotency-Key", Guid.NewGuid().ToString());
+using var deniedSubmit = await http.PostAsJsonAsync(blockedRoute + "/submit", submitRequest with { ExpectedRevision = "1" });
+Check(deniedSubmit.StatusCode == HttpStatusCode.NotFound &&
+      (await deniedSubmit.Content.ReadAsStringAsync()).Contains("TASK_NOT_FOUND"),
+    "HTTP rejects a pending submission after Guardian revocation");
+var unsubmitted = await db.QuestionnaireTasks.AsNoTracking().SingleAsync(t => t.TaskId == blockedTask.TaskId);
+Check(unsubmitted.TaskStatus == "IN_PROGRESS" && unsubmitted.SubmittedAtUtc is null &&
+      fakeState.Drafts[blockedTask.TaskId].Draft.RespondentRelationship == "MOTHER" &&
+      !fakeState.Responses.ContainsKey(blockedTask.TaskId),
+    "revocation preserves the draft without creating a receipt or marking the task submitted");
 Check((await http.GetAsync(route + "/receipt")).StatusCode == HttpStatusCode.NotFound, "Guardian revoke blocks receipt");
 await db.Set<ParentConsentRecord>().Where(r => r.ActorUserId == users[0].Id && r.DocumentVersionId == doc.DocumentVersionId).ExecuteUpdateAsync(s => s.SetProperty(r => r.RevokedAtUtc, (DateTime?)now));
 await Error(async () => { await fake.GetReceiptAsync(context, tasks[0].TaskId); }, "CONSENT_REQUIRED");
