@@ -198,9 +198,12 @@ await Error(async () => { await caseConsents.RecordAsync(principal, record with 
 await caseConsents.RecordAsync(principal, record with { DocumentVersionId = caseDoc.DocumentVersionId, RequestId = Guid.NewGuid(), CaseId = child.CaseId });
 Check((await caseConsents.RequireAsync(actor, child.CaseId)).CaseId == child.CaseId, "CASE consent persisted");
 
-// HTTP host uses real signed JWT validation, real EF Consent and real Guardian adapter.
-// Only the Questionnaire Gateway is Fake; runtime config and secrets are not loaded.
+// HTTP host uses real signed JWT validation, EF Consent and the Guardian adapter.
+// TestServer can exercise the default Gateway or the fixture-only Gateway without loading secrets.
 var serve = args.Contains("--serve");
+var gatewayClosedCheck = args.Contains("--gateway-closed-check");
+if (serve && gatewayClosedCheck)
+    throw new ArgumentException("--gateway-closed-check only runs with TestServer.");
 // Explicit isolated browser scenario. Never read by the production application.
 if (serve && args.Contains("--unsupported-replay"))
     fakeState.SubmitFault = new QuestionnaireWorkflowException("IDEMPOTENCY_VERSION_UNSUPPORTED", "synthetic browser fault", 409);
@@ -211,8 +214,12 @@ builder.Services.AddScoped(_ => new ApplicationDbContext(options));
 builder.Services.AddSingleton<TimeProvider>(clock); builder.Services.AddScoped<CaseAccessService>(); builder.Services.AddScoped<CaseGuardianService>();
 builder.Services.AddScoped<IQuestionnaireStore, EfQuestionnaireStore>(); builder.Services.AddScoped<QuestionnaireService>();
 builder.Services.AddParentQuestionnaireDefinitions(); builder.Services.PostConfigure<ParentModuleOptions>(o => { o.ConsentEnabled = true; o.DocumentVersionId = doc.DocumentVersionId; o.ScopeCode = "ACCOUNT"; });
-builder.Services.AddSingleton(fakeState); builder.Services.AddScoped<IParentQuestionnaireGateway, FakeParentGateway>();
-builder.Services.AddScoped<IParentAuthorVisibility, FakeAuthorVisibility>();
+if (!gatewayClosedCheck)
+{
+    builder.Services.AddSingleton(fakeState);
+    builder.Services.AddScoped<IParentQuestionnaireGateway, FakeParentGateway>();
+    builder.Services.AddScoped<IParentAuthorVisibility, FakeAuthorVisibility>();
+}
 builder.Services.AddControllers().AddApplicationPart(typeof(ParentConsentController).Assembly);
 builder.Services.AddRateLimiter(o => o.AddFixedWindowLimiter("parent-binding", x => { x.PermitLimit = 100; x.Window = TimeSpan.FromMinutes(1); }));
 var key = new SymmetricSecurityKey(Enumerable.Range(1, 32).Select(i => (byte)i).ToArray());
@@ -247,6 +254,42 @@ Check(await db.Set<ParentConsentRecord>().AnyAsync(r => r.ActorUserId == users[3
 Check((await http.GetAsync("/api/parent/cases")).IsSuccessStatusCode, "consented clinical read");
 Check((await http.PostAsJsonAsync("/api/cases", new { childName = "不應建立", nationalId = "A123456789", address = "測試", birthDate = "2022-01-01", sex = "UNKNOWN" })).StatusCode == HttpStatusCode.Forbidden, "forged ADMIN claim cannot grant medical CRUD");
 var route = "/api/parent/tasks/" + tasks[1].TaskId;
+if (gatewayClosedCheck)
+{
+    var taskId = tasks[1].TaskId;
+    Check((await http.GetAsync(route + "/questionnaire")).IsSuccessStatusCode,
+        "an eligible consented parent can read the assigned questionnaire with the default Gateway");
+    http.DefaultRequestHeaders.Add("Idempotency-Key", Guid.NewGuid().ToString());
+    var answer = new EarlyInterventionCare.Api.DTOs.Questionnaires.QuestionnaireAnswer("Q1", "0");
+    var draft = new ParentDraftRequest(version.QuestionnaireVersionId, "0", "虛構填表人",
+        "2026-10-22", "MOTHER", [answer], null);
+    var submit = new ParentSubmitRequest(version.QuestionnaireVersionId, "0", "虛構填表人",
+        "2026-10-22", "MOTHER", [answer], null);
+    foreach (var (operation, send) in new (string, Func<Task<HttpResponseMessage>>)[]
+    {
+        ("draft read", () => http.GetAsync(route + "/draft")),
+        ("draft save", () => http.PutAsJsonAsync(route + "/draft", draft)),
+        ("submit", () => http.PostAsJsonAsync(route + "/submit", submit)),
+        ("receipt read", () => http.GetAsync(route + "/receipt"))
+    })
+    {
+        using var result = await send();
+        using var body = JsonDocument.Parse(await result.Content.ReadAsStringAsync());
+        Check(result.StatusCode == HttpStatusCode.ServiceUnavailable &&
+              body.RootElement.GetProperty("code").GetString() == "PARENT_GATEWAY_UNAVAILABLE" &&
+              !body.RootElement.TryGetProperty("responseId", out _),
+            $"default Gateway rejects eligible {operation} over HTTP");
+    }
+    await using var readbackDb = new ApplicationDbContext(options);
+    var task = await readbackDb.QuestionnaireTasks.AsNoTracking().SingleAsync(t => t.TaskId == taskId);
+    Check(task.TaskStatus == "PENDING" && task.SubmittedAtUtc is null &&
+          !await readbackDb.QuestionnaireDrafts.AnyAsync(d => d.TaskId == taskId) &&
+          !await readbackDb.QuestionnaireResponses.AnyAsync(r => r.TaskId == taskId),
+        "unavailable Gateway leaves the task, draft and response storage unchanged");
+    await app.StopAsync();
+    Console.WriteLine($"PASS: {checks} V5.3 checks including 6 default-Gateway HTTP checks; SQLite and TestServer only.");
+    return;
+}
 // Cross-author responses must not reveal task state even before Gateway execution.
 var hiddenTask = tasks[2]; var hiddenRoute = "/api/parent/tasks/" + hiddenTask.TaskId;
 foreach (var status in new[] { "PENDING", "IN_PROGRESS", "SUBMITTED", "ARCHIVED" })

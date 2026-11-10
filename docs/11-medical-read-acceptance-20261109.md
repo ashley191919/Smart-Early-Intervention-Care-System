@@ -17,7 +17,7 @@
 - `GET /api/cases?page=1&pageSize=20` 回傳 `CaseDto[]`，空結果為 `[]`。頁面大小上限 100。列表無 `totalCount`。
 - `GET /api/cases/{caseId}` 使用 GUID。跨院所與不存在個案皆回 `404 CASE_NOT_FOUND`。缺少或過期 JWT 回 401。
 - 07 的醫療登入以同一 Bearer scheme 從 Secure、HttpOnly Cookie 取出 JWT。CaseAccess 從已驗證的 `userId` 重新查帳號、角色與院所。目前醫療 Scope 以同院所為驗收基準，最終是否限負責／指派個案仍待確認。
-- 16 的 `GET /api/cases/{caseId}/tasks` 與 `GET /api/cases/{caseId}/tasks/completion` 須同時通過 `questionnaire.task.read` 和既有 `CaseAccessService.CanReadAsync`，以已驗證的 principal 執行。現有比對版本仍有 Development 固定個案與角色限制，缺少共同權限接線。請在共用 Host 針對兩個 GET 驗證，維持 POST Assign 原有規則。
+- 16 的 `GET /api/cases/{caseId}/tasks` 與 `GET /api/cases/{caseId}/tasks/completion` 已在 G3 接上 `questionnaire.task.read` 與 Case Scope。Development 固定個案與角色 Gate 仍在 Scope 前執行。超出該 Gate 的請求可能先回 403，通過 Gate 及 Permission 後，Scope 拒絕才回 `404 CASE_NOT_FOUND`。POST Assign 沿用原規則。
 - Completion 只按已固定 DTO 顯示基本統計。有效輪次與 Workflow 自動轉態另行驗收。
 
 ## 共同環境就緒條件
@@ -80,3 +80,9 @@
 **交接範圍**　11 維護教師 Grant／Session 的業務入口與介面，16 維護答題驗證及共用提交交易。現有 Grant 無期限；Session 八小時是會話期限。正式授權、Grant 期限與重開、舊 Session 失效及 Consent 撤回規則沿用 [教師最小契約及候選驗收](v53-11-integration-model-teacher.md#教師最小契約本期保護既有成果) 等待政策確認。
 
 **後續驗收**　真 Gateway 及相容 Schema 就緒後，以核准測試身分及虛構個案在手機、平板各自從同意到提交重跑，確認草稿、填表關係與回執由伺服器查回，再核對失敗時的畫面提示。本次跨尺寸操作共用同一瀏覽器的隔離工作階段，教師測試屬前端與展示契約驗證。
+
+## G5 前確認
+
+- 共同醫療版 `codex/v53-medical-minimum-1109`／`b537c77` 已接入兩支唯讀 Case GET，與 `a0a5ed9` 的角色範圍一致。已重跑 G4-B **94 項通過**，使用實際 Program、TestServer 及合成 ADO。兩種核定角色為 `CASE_MANAGER`、`MEDICAL_STAFF`。有效 `ADMIN`、`PARENT`、`TEACHER` 對 Case GET 回 403。
+- 共同 HTTPS Host 的網址、啟動方式與固定 SHA 請 07 提供。相容 Schema 及隔離 MySQL 的虛構帳號與個案請 16 提供。取得後依本文件的共同驗收順序實測；紀錄 Case 與 Task／Completion 各自的預期角色及狀態。
+- 家長 `--gateway-closed-check` 用 TestServer 驗證已綁定且同意的測試家長可讀題，四個 Draft／Submit／Receipt 操作在預設 Gateway 都回 `503 PARENT_GATEWAY_UNAVAILABLE`，SQLite 中的任務狀態、草稿與答案資料保持原狀。正式持久化仍以真 Bridge 與相容 MySQL 的驗收為準。
