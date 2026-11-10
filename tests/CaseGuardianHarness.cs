@@ -17,6 +17,7 @@ using EarlyInterventionCare.Api.Data;
 using EarlyInterventionCare.Api.Data.Entities;
 using EarlyInterventionCare.Api.DTOs.Cases;
 using EarlyInterventionCare.Api.Models.Authentication;
+using EarlyInterventionCare.Api.ParentModule;
 using EarlyInterventionCare.Api.Services.Cases;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -206,15 +207,15 @@ jwtBuilder.Services.AddControllers().AddApplicationPart(typeof(EarlyIntervention
 jwtBuilder.Services.AddScoped(_=>new ApplicationDbContext(options));jwtBuilder.Services.AddScoped<CaseAccessService>();jwtBuilder.Services.AddScoped<CaseGuardianService>();jwtBuilder.Services.AddSingleton<TimeProvider>(clock);
 jwtBuilder.Services.AddScoped<IQuestionnaireStore,EfQuestionnaireStore>();jwtBuilder.Services.AddScoped<QuestionnaireService>();
 jwtBuilder.Services.AddParentQuestionnaireDefinitions();
-// Explicit synthetic Consent fixture for legacy Email/Definition regression.
-// New V5.3 tests separately verify rejection without consent; never disable the guard.
+// Legacy checks and the browser fixture use synthetic consent. The Email HTTP account
+// must record its own consent through the API before the protected flow can continue.
 var consentFixture = new EarlyInterventionCare.Api.ParentModule.ConsentDocumentVersion {
  DocumentVersionId=Guid.NewGuid(),DocumentCode="LEGACY_REGRESSION_ONLY",Version="test-1",Title="合成回歸測試文件",
  Content="隔離測試使用，並非院方核准同意本文。",ScopeCode="ACCOUNT",ApprovalStatus="APPROVED",
  ApprovalReference="ISOLATED REGRESSION TEST ONLY",ApprovedAtUtc=clock.GetUtcNow().UtcDateTime.AddDays(-1),EffectiveFromUtc=clock.GetUtcNow().UtcDateTime.AddDays(-1)};
 consentFixture.ContentHash=EarlyInterventionCare.Api.ParentModule.ParentConsentService.Hash(consentFixture.Content);
 db.Add(consentFixture);
-foreach(var testUser in await db.Users.AsNoTracking().ToListAsync())db.Add(new EarlyInterventionCare.Api.ParentModule.ParentConsentRecord {
+foreach(var testUser in await db.Users.AsNoTracking().Where(u => emailBrowserFixture || u.Id != otpParent.UserId).ToListAsync())db.Add(new EarlyInterventionCare.Api.ParentModule.ParentConsentRecord {
  ConsentId=Guid.NewGuid(),DocumentVersionId=consentFixture.DocumentVersionId,ActorUserId=testUser.Id,OrganizationId=testUser.OrganizationId,
  ScopeKey="ACCOUNT",DocumentContentHash=consentFixture.ContentHash,DataUseDecision="AGREED",TeacherParticipation="UNDECIDED",
  RequestId=Guid.NewGuid(),RecordedAtUtc=clock.GetUtcNow().UtcDateTime});
@@ -329,11 +330,59 @@ await using(var jwtApp=jwtBuilder.Build())
  var httpEmailLogin=JsonSerializer.Deserialize<EarlyInterventionCare.Api.Services.Authentication.ParentOtpLoginResponse>(await httpEmailVerified.Content.ReadAsStringAsync(),new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
  Check(httpEmailVerified.IsSuccessStatusCode&&httpEmailLogin.UserId==otpParent.UserId,"Email HTTP trusts proof not forged Email/user/org");
  jwtClient.DefaultRequestHeaders.Authorization=new("Bearer",httpEmailLogin.AccessToken);
- Check((await jwtClient.GetAsync("/api/parent/cases")).IsSuccessStatusCode,"Email-issued JWT passes signature and DB scope");
- Check(await(await jwtClient.GetAsync("/api/parent/cases")).Content.ReadAsStringAsync()=="[]","Email HTTP login does not auto-bind children");
  var emailBoundCase=await service.CreateAsync(staff,new CaseInput{NationalId="A123456789",Address="隔離驗收地址",ChildName="Email綁定驗收",BirthDate=new(2022,1,1)});
  var emailGuardian=await service.AddGuardianAsync(staff,emailBoundCase.CaseId,new GuardianInput{DisplayName="Email測試家長",Email="otp-parent@example.invalid",Phone="0955555555",Relationship="GUARDIAN"});
  var emailInvite=await service.InviteAsync(staff,emailBoundCase.CaseId,emailGuardian.GuardianId);
+ var consentJsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+ using var preConsentCases = await jwtClient.GetAsync("/api/parent/cases");
+ Check(preConsentCases.StatusCode == HttpStatusCode.Forbidden &&
+       (await preConsentCases.Content.ReadAsStringAsync()).Contains("CONSENT_REQUIRED"),
+     "an Email-issued JWT cannot read cases before consent");
+ using var prematureBinding = await jwtClient.PostAsync("/api/parent/bindings", EmailJson(new { invitationCode = emailInvite.Code }));
+ Check(prematureBinding.StatusCode == HttpStatusCode.Forbidden &&
+       (await prematureBinding.Content.ReadAsStringAsync()).Contains("CONSENT_REQUIRED"),
+     "an Email-issued JWT cannot redeem the invitation before account consent");
+ using var consentBootstrap = await jwtClient.GetAsync("/api/parent/consent/context");
+ var consentContext = JsonSerializer.Deserialize<ConsentContextResponse>(
+     await consentBootstrap.Content.ReadAsStringAsync(), consentJsonOptions)!;
+ Check(consentBootstrap.IsSuccessStatusCode && consentContext.Document.DocumentVersionId == consentFixture.DocumentVersionId &&
+       consentContext.Document.Version == consentFixture.Version && consentContext.Targets.Single().ConsentId is null,
+     "the newly verified Email account receives the current test document without pre-recorded consent");
+ var consentRequest = new RecordParentConsentRequest(consentContext.Document.DocumentVersionId,
+     consentContext.Document.ContentHash, null, "AGREED", "DECLINED", Guid.NewGuid());
+ using var staleConsent = await jwtClient.PostAsync("/api/parent/consent",
+     EmailJson(consentRequest with { ContentHash = new string('0', 64) }));
+ Check(staleConsent.StatusCode == HttpStatusCode.Conflict &&
+       (await staleConsent.Content.ReadAsStringAsync()).Contains("CONSENT_VERSION_CHANGED") &&
+       !await db.Set<ParentConsentRecord>().AnyAsync(r => r.ActorUserId == otpParent.UserId),
+     "a stale document hash cannot create a consent record");
+ using var recordedConsent = await jwtClient.PostAsync("/api/parent/consent", EmailJson(consentRequest));
+ var consentReceipt = JsonSerializer.Deserialize<ParentConsentReceipt>(
+     await recordedConsent.Content.ReadAsStringAsync(), consentJsonOptions)!;
+ Check(recordedConsent.IsSuccessStatusCode && consentReceipt.DocumentVersionId == consentFixture.DocumentVersionId &&
+       consentReceipt.DataUseDecision == "AGREED" && consentReceipt.TeacherParticipation == "DECLINED",
+     "the verified parent can agree to data use while declining teacher participation");
+ await using (var readbackDb = new ApplicationDbContext(options))
+ {
+     var storedConsent = await readbackDb.Set<ParentConsentRecord>().AsNoTracking()
+         .SingleAsync(r => r.ConsentId == consentReceipt.ConsentId);
+     Check(storedConsent.ActorUserId == otpParent.UserId && storedConsent.OrganizationId == org.Id &&
+           storedConsent.DocumentVersionId == consentFixture.DocumentVersionId &&
+           storedConsent.DocumentContentHash == consentFixture.ContentHash && storedConsent.ScopeKey == "ACCOUNT" &&
+           storedConsent.DataUseDecision == "AGREED" && storedConsent.TeacherParticipation == "DECLINED",
+         "a fresh database context reads the recorded actor, scope, document version and teacher choice");
+ }
+ using var consentReadbackClient = jwtApp.GetTestClient();
+ consentReadbackClient.DefaultRequestHeaders.Authorization = new("Bearer", httpEmailLogin.AccessToken);
+ using var readback = await consentReadbackClient.GetAsync("/api/parent/consent/context");
+ var savedContext = JsonSerializer.Deserialize<ConsentContextResponse>(
+     await readback.Content.ReadAsStringAsync(), consentJsonOptions)!;
+ Check(readback.IsSuccessStatusCode && savedContext.Document.Version == consentFixture.Version &&
+       savedContext.Targets.Single() is { DataUseDecision: "AGREED", TeacherParticipation: "DECLINED" } saved &&
+       saved.ConsentId == consentReceipt.ConsentId,
+     "a new HTTP client reads back the stored consent and document version");
+ Check((await jwtClient.GetAsync("/api/parent/cases")).IsSuccessStatusCode,"Email-issued JWT passes signature and DB scope");
+ Check(await(await jwtClient.GetAsync("/api/parent/cases")).Content.ReadAsStringAsync()=="[]","Email HTTP login does not auto-bind children");
  Check((await jwtClient.PostAsync("/api/parent/bindings",EmailJson(new{invitationCode=emailInvite.Code}))).IsSuccessStatusCode,"Email JWT redeems targeted invitation over HTTP");
  var emailBoundList=await(await jwtClient.GetAsync("/api/parent/cases")).Content.ReadAsStringAsync();
  Check(emailBoundList.Contains(emailBoundCase.CaseId.ToString())&&!emailBoundList.Contains(second.CaseId.ToString()),"Email login only reads its explicitly bound child");
