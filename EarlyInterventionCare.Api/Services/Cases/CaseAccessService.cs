@@ -11,19 +11,34 @@ public sealed record CaseActor(Guid UserId, Guid OrganizationId, string Role, st
 { public bool IsMedical => Role is "ADMIN" or "CASE_MANAGER" or "MEDICAL_STAFF"; }
 public sealed class CaseAccessService(ApplicationDbContext db)
 {
-    public async Task<CaseActor> ActorAsync(ClaimsPrincipal principal, CancellationToken ct = default)
+    // Medical identity lookup must also work against the first five migrations.
+    public async Task<CaseActor> MedicalActorAsync(ClaimsPrincipal principal, CancellationToken ct = default)
     {
         var ids = principal.FindAll("userId").ToArray();
         if (ids.Length != 1 || !Guid.TryParse(ids[0].Value, out var id) || id == Guid.Empty) throw new CaseAccessException("UNAUTHENTICATED", 401, "請重新登入。");
-        var row = await (from u in db.Users.AsNoTracking() join r in db.Roles on u.RoleId equals r.Id join o in db.Organizations on u.OrganizationId equals o.Id where u.Id == id && u.Status == "ACTIVE" && o.Status == "ACTIVE" select new { u, r.Name }).SingleOrDefaultAsync(ct);
+        var row = await (from u in db.Users.AsNoTracking() join r in db.Roles on u.RoleId equals r.Id join o in db.Organizations on u.OrganizationId equals o.Id where u.Id == id && u.Status == "ACTIVE" && o.Status == "ACTIVE" select new { u.OrganizationId, r.Name }).SingleOrDefaultAsync(ct);
         if (row == null) throw new CaseAccessException("UNAUTHENTICATED", 401, "請重新登入。");
+        return new(id, row.OrganizationId, row.Name, null, false);
+    }
+
+    public async Task<CaseActor> ActorAsync(ClaimsPrincipal principal, CancellationToken ct = default)
+    {
+        var actor = await MedicalActorAsync(principal, ct);
+        if (actor.Role != "PARENT") return actor;
+
+        var contact = await db.Users.AsNoTracking()
+            .Where(u => u.Id == actor.UserId && u.OrganizationId == actor.OrganizationId && u.Status == "ACTIVE")
+            .Select(u => new { u.Phone, u.PhoneVerifiedAtUtc, u.Email, u.NormalizedEmail, u.EmailVerifiedAtUtc })
+            .SingleOrDefaultAsync(ct);
+        if (contact == null) throw new CaseAccessException("UNAUTHENTICATED", 401, "請重新登入。");
         var verifiedEmail = false;
-        if (row.u.EmailVerifiedAtUtc != null && row.u.Email != null && row.u.NormalizedEmail != null)
+        if (contact.EmailVerifiedAtUtc != null && contact.Email != null && contact.NormalizedEmail != null)
         {
-            try { verifiedEmail = EmailAddressIdentity.LookupKey(row.u.Email) == row.u.NormalizedEmail; }
+            try { verifiedEmail = EmailAddressIdentity.LookupKey(contact.Email) == contact.NormalizedEmail; }
             catch (CaseAccessException) { /* An invalid account address cannot grant parent scope. */ }
         }
-        return new(id, row.u.OrganizationId, row.Name, row.u.Phone, row.u.PhoneVerifiedAtUtc != null, row.u.Email, verifiedEmail);
+        return actor with { Phone = contact.Phone, PhoneVerified = contact.PhoneVerifiedAtUtc != null,
+            Email = contact.Email, EmailVerified = verifiedEmail };
     }
     public IQueryable<CaseRecord> ReadableCases(CaseActor actor)
     {

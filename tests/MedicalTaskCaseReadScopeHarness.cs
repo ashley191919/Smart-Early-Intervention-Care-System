@@ -93,6 +93,26 @@ var denied = await Throws<CaseAccessException>(() =>
     adapter.CanReadCaseAsync(new ClaimsPrincipal(), rows.CaseId, CancellationToken.None));
 Check(denied.Status == 401 && denied.Code == "UNAUTHENTICATED" && rows.Requests.Count == before,
     "CaseAccess identity exception propagates without a query");
+var duplicateIdentity = new ClaimsPrincipal(new ClaimsIdentity(
+    [new Claim("userId", rows.UserId.ToString()), new Claim("userId", rows.UserId.ToString())], "synthetic"));
+var duplicateDenied = await Throws<CaseAccessException>(() =>
+    caseAccess.MedicalActorAsync(duplicateIdentity));
+Check(duplicateDenied.Status == 401 && rows.Requests.Count == before,
+    "duplicate identity claims are rejected before querying the schema");
+rows.OrganizationActive = false;
+var inactiveOrganization = await Throws<CaseAccessException>(() => caseAccess.MedicalActorAsync(principal));
+Check(inactiveOrganization.Status == 401 && inactiveOrganization.Code == "UNAUTHENTICATED",
+    "inactive organization is rejected by the minimal identity query");
+rows.OrganizationActive = true;
+rows.Role = "PARENT";
+var parent = await caseAccess.ActorAsync(principal);
+Check(parent.EmailVerified && parent.Email == "parent@example.test",
+    "parent identity still queries and validates persisted email verification");
+rows.NormalizedEmail = "different@example.test";
+var unverifiedParent = await caseAccess.ActorAsync(principal);
+Check(!unverifiedParent.EmailVerified,
+    "mismatched persisted email cannot grant parent verification");
+rows.Role = "CASE_MANAGER";
 rows.CaseFailure = new ScopeQueryException();
 var failure = await Throws<ScopeQueryException>(() =>
     adapter.CanReadCaseAsync(principal, rows.CaseId, cancellation.Token));
@@ -215,6 +235,8 @@ sealed class ScopeRows : DbCommandInterceptor
     private Guid ForeignOrganizationId { get; } = Guid.NewGuid();
     public bool CaseVisible { get; set; } = true;
     public bool AccountActive { get; set; } = true;
+    public bool OrganizationActive { get; set; } = true;
+    public string NormalizedEmail { get; set; } = "parent@example.test";
     public string Role { get; set; } = "CASE_MANAGER";
     public ScopeQueryException? CaseFailure { get; set; }
     public List<(DbContext? Context, CancellationToken Token)> Requests { get; } = [];
@@ -234,11 +256,7 @@ sealed class ScopeRows : DbCommandInterceptor
         {
             var row = new Dictionary<string, object?>
             {
-                ["user_id"] = UserId, ["role_id"] = Guid.NewGuid(), ["organization_id"] = OrganizationId,
-                ["username"] = "fixture", ["password_hash"] = "unused", ["status"] = "ACTIVE",
-                ["created_at_utc"] = DateTime.UnixEpoch, ["updated_at_utc"] = DateTime.UnixEpoch,
-                ["last_login_at_utc"] = null, ["phone"] = null, ["phone_verified_at_utc"] = null,
-                ["email"] = null, ["normalized_email"] = null, ["email_verified_at_utc"] = null,
+                ["organization_id"] = OrganizationId,
                 ["name"] = Role
             };
             var selectEnd = sql.IndexOf("FROM", StringComparison.Ordinal);
@@ -247,8 +265,17 @@ sealed class ScopeRows : DbCommandInterceptor
             foreach (var column in columns)
                 table.Columns.Add(column, column.EndsWith("_id", StringComparison.Ordinal) ? typeof(Guid) :
                     column.EndsWith("_utc", StringComparison.Ordinal) ? typeof(DateTime) : typeof(string));
-            if (AccountActive)
+            if (AccountActive && OrganizationActive)
                 table.Rows.Add(columns.Select(column => row[column] ?? DBNull.Value).ToArray());
+        }
+        else if (sql.Contains("FROM `users`") && !sql.Contains("JOIN") && parameters.Contains(UserId) && Role == "PARENT")
+        {
+            table.Columns.Add("phone", typeof(string));
+            table.Columns.Add("phone_verified_at_utc", typeof(DateTime));
+            table.Columns.Add("email", typeof(string));
+            table.Columns.Add("normalized_email", typeof(string));
+            table.Columns.Add("email_verified_at_utc", typeof(DateTime));
+            table.Rows.Add(DBNull.Value, DBNull.Value, "parent@example.test", NormalizedEmail, DateTime.UnixEpoch);
         }
         else if (sql.Contains("EXISTS", StringComparison.OrdinalIgnoreCase) &&
                  sql.Contains("FROM `cases`") && sql.Contains("`organization_id`") &&

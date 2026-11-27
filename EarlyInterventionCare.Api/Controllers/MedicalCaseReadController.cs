@@ -43,7 +43,7 @@ public sealed class MedicalCaseReadController(CaseAccessService access) : Contro
 
     private async Task<IQueryable<CaseRecord>> ReadableCasesAsync(CancellationToken ct)
     {
-        var actor = await access.ActorAsync(User, ct);
+        var actor = await access.MedicalActorAsync(User, ct);
         if (!StaffSessionAuthorization.CanCreateStaffSession(actor.Role))
             throw new CaseAccessException("FORBIDDEN", StatusCodes.Status403Forbidden, "無法執行此操作。");
 
