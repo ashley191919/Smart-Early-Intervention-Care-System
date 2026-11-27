@@ -12,6 +12,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using EarlyInterventionCare.Api.Services.Authentication;
 using EarlyInterventionCare.Api.Services.Cases;
+using EarlyInterventionCare.Api.Services.CaseTracking;
 using EarlyInterventionCare.Api.Security;
 using EarlyInterventionCare.Api.Services.Authorization;
 // EF tooling uses the offline factory; do not initialize the runtime host or its secrets.
@@ -152,6 +153,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 // Add services to the container.
 
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddContactRecordModule();
 builder.Services.AddControllers();
 builder.Services.AddScoped<AuthenticationService>();
 builder.Services.AddScoped<IAuthenticationService>(serviceProvider =>
