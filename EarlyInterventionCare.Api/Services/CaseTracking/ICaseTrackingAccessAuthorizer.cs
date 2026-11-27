@@ -2,7 +2,7 @@ using System.Security.Claims;
 
 namespace EarlyInterventionCare.Api.Services.CaseTracking;
 
-public enum CaseTrackingOperation { ReadContactRecords, CreateContactRecord }
+public enum CaseTrackingOperation { ReadContactRecords, CreateContactRecord, ReadAppointments, WriteAppointments }
 
 /// <summary>Server-only scope. Never bind this from requests or derive it from a Case's existence.</summary>
 public sealed record CaseTrackingAccess(Guid CaseId, Guid ActorUserId, Guid OrganizationId,
@@ -18,6 +18,11 @@ public interface ICaseTrackingAccessAuthorizer
 {
     Task<CaseTrackingAccess> AuthorizeReadAsync(ClaimsPrincipal user, Guid caseId, CancellationToken ct);
     Task<CaseTrackingAccess> AuthorizeCreateAsync(ClaimsPrincipal user, Guid caseId, CancellationToken ct);
+    // Existing adapters never inherit an appointment grant from contact access.
+    Task<CaseTrackingAccess> AuthorizeAppointmentReadAsync(ClaimsPrincipal user, Guid caseId, CancellationToken ct)
+        => throw new ContactRecordOperationException("CASE_ACCESS_NOT_INTEGRATED", "無法執行此操作。", 403);
+    Task<CaseTrackingAccess> AuthorizeAppointmentWriteAsync(ClaimsPrincipal user, Guid caseId, CancellationToken ct)
+        => throw new ContactRecordOperationException("CASE_ACCESS_NOT_INTEGRATED", "無法執行此操作。", 403);
 }
 
 public sealed class DenyAllCaseTrackingAccessAuthorizer : ICaseTrackingAccessAuthorizer
@@ -29,4 +34,6 @@ public sealed class DenyAllCaseTrackingAccessAuthorizer : ICaseTrackingAccessAut
     }
     public Task<CaseTrackingAccess> AuthorizeReadAsync(ClaimsPrincipal user, Guid caseId, CancellationToken ct) => Denied(ct);
     public Task<CaseTrackingAccess> AuthorizeCreateAsync(ClaimsPrincipal user, Guid caseId, CancellationToken ct) => Denied(ct);
+    public Task<CaseTrackingAccess> AuthorizeAppointmentReadAsync(ClaimsPrincipal user, Guid caseId, CancellationToken ct) => Denied(ct);
+    public Task<CaseTrackingAccess> AuthorizeAppointmentWriteAsync(ClaimsPrincipal user, Guid caseId, CancellationToken ct) => Denied(ct);
 }
