@@ -10,6 +10,7 @@ public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> 
     public DbSet<ContactRecord> ContactRecords => Set<ContactRecord>();
     public DbSet<Appointment> Appointments => Set<Appointment>();
     public DbSet<AppointmentChange> AppointmentChanges => Set<AppointmentChange>();
+    public DbSet<FollowUpTask> FollowUpTasks => Set<FollowUpTask>();
     public DbSet<GuardianContact> Guardians => Set<GuardianContact>();
     public DbSet<CaseGuardian> CaseGuardians => Set<CaseGuardian>();
     public DbSet<ParentBindingInvitation> ParentBindingInvitations => Set<ParentBindingInvitation>();

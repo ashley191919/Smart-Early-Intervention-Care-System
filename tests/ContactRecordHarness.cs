@@ -121,8 +121,8 @@ Check(second.Select(x => x.ContactRecordId.ToString()[^1]).SequenceEqual(new[] {
 using (var db = new ApplicationDbContextFactory().CreateDbContext([]))
 {
     var model = db.GetService<IDesignTimeModel>().Model;
-    // UC-07 adds two independent tables; retain UC-06's exact 20-table baseline projection.
-    Check(model.GetRelationalModel().Tables.Count(t => t.Name is not ("appointments" or "appointment_changes")) == 20, "UC-06 baseline 20 tables excluding UC-07");
+    // Retain UC-06's baseline projection; UC-08's source Alternate Key is separately verified.
+    Check(model.GetRelationalModel().Tables.Count(t => t.Name is not ("appointments" or "appointment_changes" or "follow_up_tasks")) == 20, "UC-06 baseline 20 tables excluding UC-07/08");
     var e = model.FindEntityType(typeof(ContactRecord))!;
     Check(e.GetTableName() == "contact_records" && e.GetProperties().Count() == 12, "exact 12 contact columns");
     Check(e.FindPrimaryKey()!.Properties.Single().Name == nameof(ContactRecord.ContactRecordId), "contact PK");
@@ -139,8 +139,8 @@ using (var db = new ApplicationDbContextFactory().CreateDbContext([]))
     var snapshot = db.GetService<IModelRuntimeInitializer>().Initialize(assembly.ModelSnapshot!.Model, true);
     Check(snapshot.GetRelationalModel().Tables.Count() == 15 && assembly.Migrations.Count == 4, "unchanged snapshot/migrations");
     var ops = db.GetService<IMigrationsModelDiffer>().GetDifferences(snapshot.GetRelationalModel(), model.GetRelationalModel())
-        .Where(o => !(o is CreateTableOperation at && at.Name is "appointments" or "appointment_changes") &&
-            !(o is CreateIndexOperation ai && ai.Table is "appointments" or "appointment_changes")).ToArray();
+        .Where(o => !(o is CreateTableOperation at && at.Name is "appointments" or "appointment_changes" or "follow_up_tasks") &&
+            !(o is CreateIndexOperation ai && ai.Table is "appointments" or "appointment_changes" or "follow_up_tasks")).ToArray();
     var contactOps = ops.Where(o => o is CreateTableOperation t && t.Name == "contact_records" || o is CreateIndexOperation i && i.Table == "contact_records").ToArray();
     Check(contactOps.Length == 4 && ops.Length == 30, "26 existing + contact create table / 3 indexes = 30");
     Check(ops.Except(contactOps).GroupBy(o => o.GetType().Name).ToDictionary(g => g.Key, g => g.Count()) is var counts &&

@@ -155,6 +155,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddContactRecordModule();
 builder.Services.AddAppointmentModule();
+builder.Services.AddFollowUpTaskModule();
 builder.Services.AddControllers();
 builder.Services.AddScoped<AuthenticationService>();
 builder.Services.AddScoped<IAuthenticationService>(serviceProvider =>

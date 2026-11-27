@@ -163,7 +163,7 @@ await Error(()=>legacy.AuthorizeAppointmentWriteAsync(new(),AppIds.Case,default)
 using(var db=new ApplicationDbContextFactory().CreateDbContext([]))
 {
     var model=db.GetService<IDesignTimeModel>().Model;
-    Check(model.GetRelationalModel().Tables.Count()==22,"Runtime 22 tables");
+    Check(model.GetRelationalModel().Tables.Count(t=>t.Name!="follow_up_tasks")==22,"UC-07 baseline 22 tables excluding UC-08");
     var a=model.FindEntityType(typeof(Appointment))!; var h=model.FindEntityType(typeof(AppointmentChange))!;
     Check(a.GetProperties().Count()==13 && h.GetProperties().Count()==8,"13 appointment + 8 change columns");
     Check(a.FindProperty("Revision")!.IsConcurrencyToken,"application-managed revision concurrency token");
@@ -176,10 +176,11 @@ using(var db=new ApplicationDbContextFactory().CreateDbContext([]))
     foreach(var entity in new[]{a,h}) foreach(var p in entity.GetProperties().Where(p=>p.ClrType==typeof(Guid)||p.ClrType==typeof(Guid?)))
         Check(p.GetColumnType()=="char(36)" && p.GetCollation()=="ascii_bin","UUID mapping "+p.Name);
     var assembly=db.GetService<IMigrationsAssembly>(); var snapshot=db.GetService<IModelRuntimeInitializer>().Initialize(assembly.ModelSnapshot!.Model,true);
-    var ops=db.GetService<IMigrationsModelDiffer>().GetDifferences(snapshot.GetRelationalModel(),model.GetRelationalModel());
+    var ops=db.GetService<IMigrationsModelDiffer>().GetDifferences(snapshot.GetRelationalModel(),model.GetRelationalModel())
+        .Where(o=>!(o is CreateTableOperation ft && ft.Name=="follow_up_tasks") && !(o is CreateIndexOperation fi && fi.Table=="follow_up_tasks")).ToArray();
     var names=new[]{"appointments","appointment_changes"};
     var own=ops.Where(o=>o is CreateTableOperation t && names.Contains(t.Name) || o is CreateIndexOperation i && names.Contains(i.Table)).ToArray();
-    Check(snapshot.GetRelationalModel().Tables.Count()==15 && assembly.Migrations.Count==4 && ops.Count==38 && own.Length==8,"30 existing + 2 tables/6 indexes = 38");
+    Check(snapshot.GetRelationalModel().Tables.Count()==15 && assembly.Migrations.Count==4 && ops.Length==38 && own.Length==8,"30 existing + 2 tables/6 indexes = 38");
     var ef=new EfAppointmentStore(db);
     var query=(IQueryable<Appointment>)typeof(EfAppointmentStore).GetMethod("Records",BindingFlags.NonPublic|BindingFlags.Instance)!.Invoke(ef,[read])!;
     var sql=query.Skip(20).Take(20).ToQueryString();

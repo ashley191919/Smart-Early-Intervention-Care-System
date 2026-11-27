@@ -22,6 +22,8 @@ internal sealed class ContactRecordConfiguration : IEntityTypeConfiguration<Cont
         IdentityMapping.Uuid(e.Property(x => x.CreatedByUserId), "created_by_user_id");
         IdentityMapping.Uuid(e.Property(x => x.UpdatedByUserId), "updated_by_user_id");
         e.HasKey(x => x.ContactRecordId);
+        // UC-08: composite source FK must retain the source Case, without changing contact behavior.
+        e.HasAlternateKey(x => new { x.ContactRecordId, x.CaseId }).HasName("uq_contact_records_case");
         e.Property(x => x.ContactDate).HasColumnName("contact_date").HasColumnType("date").IsRequired();
         e.Property(x => x.ContactTime).HasColumnName("contact_time").HasColumnType("time(0)").IsRequired();
         Code(e.Property(x => x.ContactMethod), "contact_method", 16);
