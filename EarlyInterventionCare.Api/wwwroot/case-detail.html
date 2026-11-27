@@ -126,6 +126,7 @@
                     <button id="detail-tab-basic" class="detail-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="detail-panel-basic" tabindex="0">基本資料</button>
                     <button id="detail-tab-tracking" class="detail-tab" type="button" role="tab" aria-selected="false" aria-controls="detail-panel-tracking" tabindex="-1">追蹤紀錄</button>
                     <button id="detail-tab-forms" class="detail-tab" type="button" role="tab" aria-selected="false" aria-controls="detail-panel-forms" tabindex="-1">表單紀錄</button>
+                    <button id="detail-tab-assignments" class="detail-tab" type="button" role="tab" aria-selected="false" aria-controls="detail-panel-assignments" tabindex="-1">評估人員分配</button>
                 </div>
 
                 <section id="detail-panel-basic" class="detail-tab-panel" role="tabpanel" aria-labelledby="detail-tab-basic" tabindex="0">
@@ -274,10 +275,54 @@
                     </section>
                 </section>
 
-                <noscript><p class="detail-demo-note">請啟用 JavaScript，以切換基本資料、追蹤紀錄與表單紀錄頁籤，並新增聯絡紀錄。</p></noscript>
+                <section id="detail-panel-assignments" class="detail-tab-panel" role="tabpanel" aria-labelledby="detail-tab-assignments" tabindex="0" data-case-id="DEMO-001" hidden>
+                    <section class="panel assignment-panel" aria-labelledby="assignment-title">
+                        <div class="panel-heading assignment-heading">
+                            <div><h2 id="assignment-title">評估人員分配</h2><p>管理此個案的負責評估人員。</p></div>
+                            <button id="assignment-add" class="primary-button" type="button" aria-haspopup="dialog" aria-controls="assignment-modal" hidden>＋ 分配人員</button>
+                        </div>
+                        <p id="assignment-access" class="detail-empty" role="status">正在載入…</p>
+                        <div id="assignment-content" hidden>
+                            <div class="assignment-summary" aria-label="評估人員統計">
+                                <div><span>評估人員總數</span><strong id="assignment-count-total">0</strong></div>
+                                <div><span>醫師</span><strong id="assignment-count-doctors">0</strong></div>
+                                <div><span>治療師</span><strong id="assignment-count-therapists">0</strong></div>
+                            </div>
+                            <p id="assignment-feedback" class="case-todo-feedback" role="status" aria-live="polite" hidden></p>
+                            <p id="assignment-empty" class="detail-empty" hidden>目前尚未分配評估人員</p>
+                            <ul id="assignment-list" class="assignment-list" aria-label="目前負責評估人員"></ul>
+                        </div>
+                    </section>
+                </section>
+                <noscript><p class="detail-demo-note">請啟用 JavaScript，以切換個案資料頁籤。</p></noscript>
             </main>
         </div>
     </div>
+    <dialog id="assignment-modal" class="contact-modal assignment-modal" aria-labelledby="assignment-modal-title">
+        <div class="contact-modal-card">
+            <div class="contact-modal-heading">
+                <div><h2 id="assignment-modal-title">分配評估人員</h2><p>選擇此個案的負責評估人員。</p></div>
+                <button id="assignment-close" class="contact-modal-close" type="button" aria-label="關閉分配評估人員">×</button>
+            </div>
+            <div class="assignment-search"><label for="assignment-search">搜尋人員姓名或專業類別</label><input id="assignment-search" type="search" placeholder="搜尋人員姓名或專業類別" autocomplete="off"></div>
+            <div class="assignment-groups">
+                <fieldset><legend>醫師</legend><div id="assignment-options-DOCTOR"></div></fieldset>
+                <fieldset><legend>治療師</legend><div id="assignment-options-THERAPIST"></div></fieldset>
+            </div>
+            <div class="assignment-dialog-footer">
+                <p aria-live="polite">已選擇 <strong id="assignment-selected-count">0</strong> 位人員</p>
+                <div class="contact-modal-actions"><button id="assignment-cancel" class="contact-secondary-button" type="button">取消</button><button id="assignment-save" class="primary-button" type="button">儲存分配</button></div>
+            </div>
+        </div>
+    </dialog>
+    <dialog id="assignment-confirm-modal" class="contact-modal assignment-confirm-modal" aria-labelledby="assignment-confirm-title" aria-describedby="assignment-confirm-description assignment-confirm-summary">
+        <div class="contact-modal-card">
+            <div class="contact-modal-heading"><div><h2 id="assignment-confirm-title">解除分配確認</h2></div><button id="assignment-confirm-close" class="contact-modal-close" type="button" aria-label="關閉解除分配確認">×</button></div>
+            <p id="assignment-confirm-description" class="assignment-confirm-description">確定要解除此人員與個案的評估分配嗎？</p>
+            <p id="assignment-confirm-summary" class="case-todo-confirm-summary"></p>
+            <div class="contact-modal-actions"><button id="assignment-confirm-cancel" class="contact-secondary-button" type="button">取消</button><button id="assignment-confirm-save" class="primary-button" type="button">確認解除</button></div>
+        </div>
+    </dialog>
     <dialog id="contact-modal" class="contact-modal" role="dialog" aria-modal="true" aria-labelledby="contact-modal-title" aria-describedby="contact-modal-description">
         <div class="contact-modal-card">
             <header class="contact-modal-heading">
@@ -477,6 +522,8 @@
     </dialog>
     <script src="js/staff-auth.js?v=20261024-client1" defer></script>
     <script src="js/case-detail.js?v=20261024-case-read1" defer></script>
+    <script src="js/case-assignment-model.js?v=20261128-assignment1" defer></script>
+    <script src="js/case-assignments.js?v=20261128-assignment1" defer></script>
     <script src="js/medical-case-detail.js?v=20261024-task-read1" defer></script>
     <script src="js/staff-header.js?v=20261024-case-read1" defer></script>
 </body>

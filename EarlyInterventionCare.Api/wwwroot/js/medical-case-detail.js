@@ -73,14 +73,15 @@
             buttons.forEach((b, i) => { b.setAttribute("aria-selected", String(i === index)); b.tabIndex = i === index ? 0 : -1; b.classList.toggle("is-active", i === index); });
             if (focus) buttons[index].focus();
         }
-        ["基本資料", "追蹤紀錄", "表單紀錄"].forEach((title, index) => {
+        const tabTitles = ["基本資料", "追蹤紀錄", "表單紀錄", "評估人員分配"];
+        tabTitles.forEach((title, index) => {
             const button = node("button", title, "detail-tab"); button.type = "button"; button.id = "case-api-tab-" + index;
             button.setAttribute("role", "tab"); button.setAttribute("aria-controls", "case-api-panel-" + index);
             const content = node("section", undefined, "detail-tab-panel"); content.id = "case-api-panel-" + index; content.tabIndex = 0;
             content.setAttribute("role", "tabpanel"); content.setAttribute("aria-labelledby", button.id);
             button.addEventListener("click", () => activate(index));
             button.addEventListener("keydown", event => {
-                const next = { ArrowRight: (index + 1) % 3, ArrowLeft: (index + 2) % 3, Home: 0, End: 2 }[event.key];
+                const next = { ArrowRight: (index + 1) % tabTitles.length, ArrowLeft: (index + tabTitles.length - 1) % tabTitles.length, Home: 0, End: tabTitles.length - 1 }[event.key];
                 if (next !== undefined) { event.preventDefault(); activate(next, true); }
             });
             buttons.push(button); panels.push(content); tabs.append(button);
@@ -89,6 +90,7 @@
         basic.append(panel("兒童基本資料", [["姓名", value.name], ["性別", value.sex], ["出生日期", value.birthDate], ["身分證字號", value.nationalId], ["聯絡地址", value.address]]),
             panel("家長／主要聯絡人", [["聯絡人姓名", value.contactName], ["與兒童關係", value.relationship], ["手機號碼", value.phone], ["電子郵件", value.email]]));
         panels[0].append(basic); panels[1].append(panel("追蹤摘要", [["聯絡紀錄", model.missing], ["預約資訊", model.missing], ["後續待辦", model.missing]]));
+        panels[3].append(panel("評估人員分配", [["狀態", "目前無法使用此功能。"]]));
         main.append(tabs, ...panels); activate(0);
         taskView = window.MedicalTaskView.mount(panels[2], summary.children[1].querySelector("strong"), loadTasks);
         loadTasks();

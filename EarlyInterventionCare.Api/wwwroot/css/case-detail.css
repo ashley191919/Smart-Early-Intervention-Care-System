@@ -1,4 +1,51 @@
 /* Shared Dashboard CSS owns the shell, content alignment, Avatar and Card geometry. */
+/* Assessment assignment components are scoped to the Case detail page. */
+.assignment-panel [hidden] { display: none !important; }
+.assignment-heading { align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.assignment-heading p { margin: 7px 0 0; color: var(--text-secondary); font-size: 13px; }
+.assignment-heading .primary-button { flex-shrink: 0; }
+.assignment-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 20px 0; }
+.assignment-summary > div { padding: 16px 18px; background: var(--page-background); border: 1px solid var(--line-color); border-radius: 12px; }
+.assignment-summary span { display: block; color: var(--text-secondary); font-size: 12px; }
+.assignment-summary strong { display: block; margin-top: 6px; color: var(--brand-teal-dark); font-size: 24px; }
+.assignment-list { padding: 0; margin: 0; list-style: none; }
+.assignment-person { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; border-top: 1px solid var(--line-color); }
+.assignment-person-identity { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.assignment-person-identity > div { min-width: 0; overflow-wrap: anywhere; }
+.assignment-person strong { display: block; font-size: 14px; }
+.assignment-specialty { display: block; margin-top: 4px; color: var(--text-secondary); font-size: 12px; }
+.assignment-remove { flex-shrink: 0; }
+.assignment-modal { max-width: 640px; }
+.assignment-confirm-modal { max-width: 480px; }
+.assignment-search { margin: 22px 0 18px; }
+.assignment-search label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 600; }
+.assignment-search input { box-sizing: border-box; width: 100%; min-height: 44px; padding: 10px 12px; font: inherit; font-size: 14px; color: inherit; background: var(--page-background); border: 1px solid #d3e2df; border-radius: 9px; }
+.assignment-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.assignment-groups fieldset { min-width: 0; padding: 12px; margin: 0; border: 1px solid var(--line-color); border-radius: 12px; }
+.assignment-groups legend { padding: 0 6px; color: var(--brand-teal-dark); font-size: 14px; font-weight: 700; }
+.assignment-option { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 10px 8px; border-radius: 8px; cursor: pointer; }
+.assignment-option:hover { background: var(--brand-teal-pale); }
+.assignment-option:has(input:checked) { background: var(--brand-teal-pale); }
+.assignment-option input { flex-shrink: 0; width: 18px; height: 18px; margin: 0; accent-color: var(--brand-teal-dark); }
+.assignment-option span { min-width: 0; overflow-wrap: anywhere; }
+.assignment-option strong { display: block; font-size: 14px; }
+.assignment-option small { display: block; margin-top: 4px; color: var(--text-secondary); font-size: 12px; }
+.assignment-search-empty { color: var(--text-secondary); font-size: 13px; line-height: 1.8; }
+.assignment-dialog-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.assignment-dialog-footer p { margin: 0; font-size: 13px; }
+.assignment-dialog-footer .contact-modal-actions { margin: 0; }
+.assignment-confirm-description { margin: 22px 0 0; font-size: 14px; line-height: 1.8; }
+@media (max-width: 520px) {
+    .assignment-groups { grid-template-columns: minmax(0, 1fr); }
+    .assignment-summary { gap: 8px; }
+    .assignment-summary > div { padding: 12px 8px; }
+    .assignment-summary strong { font-size: 22px; }
+    .assignment-heading .primary-button { width: 100%; justify-content: center; }
+    .assignment-person { flex-wrap: wrap; }
+    .assignment-dialog-footer { align-items: stretch; flex-direction: column; }
+    .assignment-dialog-footer .contact-modal-actions { display: flex; }
+    .assignment-dialog-footer .contact-modal-actions > button { flex: 1; }
+}
 [data-case-source="api"] .detail-identity .case-person { min-width: 0; max-width: 100%; }
 [data-case-source="api"] .detail-identity strong,
 [data-case-source="api"] .detail-identity small { overflow-wrap: anywhere; }
