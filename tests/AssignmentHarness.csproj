@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <IntermediateOutputPath>obj/AssignmentHarness/</IntermediateOutputPath>
+    <OutputPath>bin/AssignmentHarness/</OutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="AssignmentHarness.cs" />
+    <Compile Include="AssignmentHarnessFakes.cs" />
+    <ProjectReference Include="../EarlyInterventionCare.Api/EarlyInterventionCare.Api.csproj" />
+  </ItemGroup>
+</Project>
