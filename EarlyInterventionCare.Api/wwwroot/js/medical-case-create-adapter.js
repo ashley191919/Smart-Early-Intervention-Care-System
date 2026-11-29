@@ -9,7 +9,6 @@
     "use strict";
     const genders = Object.freeze({ male: "MALE", female: "FEMALE", unspecified: "UNKNOWN" });
     const relationships = Object.freeze({ father: "FATHER", mother: "MOTHER", grandparent: "GRANDPARENT", relative: "RELATIVE", other: "OTHER" });
-    const relationshipLabels = Object.freeze({ FATHER: "父親", MOTHER: "母親", GRANDPARENT: "祖父母", RELATIVE: "其他親屬", GUARDIAN: "監護人", CAREGIVER: "照顧者", OTHER: "其他" });
     const fields = Object.freeze(["childName", "gender", "birthDate", "nationalId", "address", "contactName", "relationship", "phone", "email"]);
     const own = (object, key) => Object.hasOwn(object, key);
     const nonblank = value => typeof value === "string" && value.trim().length > 0;
@@ -99,26 +98,7 @@
             const dto = childDto(value);
             if (!api.uuid(expectedId) || dto.caseId !== expectedId) fail(0, "INVALID_RESPONSE");
             const base = cases.toViewModel(dto);
-            const contact = value.primaryContact;
-            // No legacy Demo lookup. Missing or malformed contact never destroys valid child data.
-            const missing = { contactName: cases.missing, relationship: cases.missing, phone: cases.missing, email: cases.missing };
-            if (contact == null) return Object.freeze({ ...base, ...missing, primaryContactState: own(value, "primaryContact") ? "none" : "omitted" });
-            if (!api.uuid(contact?.guardianId) || contact?.isPrimaryContact !== true || contact?.linkStatus !== "ACTIVE" ||
-                !Number.isInteger(contact?.revision) || contact.revision < 0 || contact.revision > 4294967295 ||
-                typeof contact !== "object" || Array.isArray(contact) || !nonblank(contact.displayName) ||
-                !own(relationshipLabels, contact.relationship) || !/^09\d{8}$/.test(contact.phone) ||
-                contact.email != null && (typeof contact.email !== "string" ||
-                    contact.email !== "" && !validEmail(contact.email)))
-                return Object.freeze({ ...base, ...missing, primaryContactState: "invalid" });
-            const chars = Array.from(contact.displayName.trim());
-            const email = contact.email;
-            return Object.freeze({ ...base,
-                contactName: chars.length < 2 ? "○" : chars[0] + "○".repeat(Math.max(1, chars.length - 2)) + (chars.length > 2 ? chars.at(-1) : ""),
-                relationship: relationshipLabels[contact.relationship],
-                phone: contact.phone.slice(0, 4) + "***" + contact.phone.slice(-3),
-                email: email ? email[0] + "***@" + email.split("@")[1] : cases.missing,
-                guardianId: contact.guardianId, isPrimaryContact: contact.isPrimaryContact, linkStatus: contact.linkStatus,
-                contactRevision: contact.revision, primaryContactState: "provided" });
+            return Object.freeze({ ...base, ...cases.primaryContactView(value) });
         }
         return Object.freeze({ request, created, detail, listItem: childDto });
     }

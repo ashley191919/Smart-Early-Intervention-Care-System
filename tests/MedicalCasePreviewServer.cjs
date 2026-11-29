@@ -3,6 +3,7 @@
 const http = require('node:http');
 const { createMedicalDemoPreviewServer } = require('./MedicalDemoPreviewServer.cjs');
 const { records, legacyRecords } = require('./MedicalCaseFixtures.cjs');
+const { contactRecord } = require('./MedicalPrimaryContactFixtures.cjs');
 const taskFixture = require('./MedicalTaskFixtures.cjs');
 function createMedicalCasePreviewServer({ requireLogin = false } = {}) {
   const existing = createMedicalDemoPreviewServer('Development', { requireLogin });
@@ -40,6 +41,8 @@ function createMedicalCasePreviewServer({ requireLogin = false } = {}) {
         return reply(200, scenario === 'empty' ? [] : rows.slice((page - 1) * size, page * size));
       }
       const found = records.find(record => record.caseId === url.pathname.split('/')[3]);
+      if (found && ['contact', 'contact-no-email', 'contact-none', 'contact-invalid', 'contact-long'].includes(scenario))
+        return reply(200, contactRecord(scenario, found));
       if (found && scenario === 'legacy-fields') return reply(200, legacyRecords.find(record => record.caseId === found.caseId) || found);
       if (found && scenario === 'blank-fields') return reply(200, { ...found, nationalId: '', address: '', sex: 'UNKNOWN' });
       if (found && scenario === 'null-fields') return reply(200, { ...found, nationalId: null });

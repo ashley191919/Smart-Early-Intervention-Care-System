@@ -8,6 +8,32 @@
     const labels = { NEW: "新建", TO_CONTACT: "待聯繫", APPOINTED: "已預約", WAITING_FORM: "待填表",
         FORM_COMPLETED: "表單已完成", COMPLETED: "已結案" };
     const missing = "未提供";
+    const relationshipLabels = Object.freeze({ FATHER: "父親", MOTHER: "母親", GRANDPARENT: "祖父母", RELATIVE: "其他親屬", GUARDIAN: "監護人", CAREGIVER: "照顧者", OTHER: "其他" });
+    const own = (object, key) => Object.hasOwn(object, key);
+    const nonblank = value => typeof value === "string" && value.trim().length > 0;
+    const validEmail = value => /^[a-zA-Z0-9.!#$%&'*+\/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?)*$/.test(value);
+    function primaryContactView(dto) {
+        const contact = dto.primaryContact;
+        // No legacy Demo lookup. Missing or malformed contact never destroys valid child data.
+        const absent = { contactName: missing, relationship: missing, phone: missing, email: missing };
+        if (contact == null) return Object.freeze({ ...absent, primaryContactState: own(dto, "primaryContact") ? "none" : "omitted" });
+        if (!api.uuid(contact?.guardianId) || contact?.isPrimaryContact !== true || contact?.linkStatus !== "ACTIVE" ||
+            !Number.isInteger(contact?.revision) || contact.revision < 0 || contact.revision > 4294967295 ||
+            typeof contact !== "object" || Array.isArray(contact) || !nonblank(contact.displayName) ||
+            !own(relationshipLabels, contact.relationship) || typeof contact.phone !== "string" || !/^09\d{8}$/.test(contact.phone) ||
+            contact.email != null && (typeof contact.email !== "string" ||
+                contact.email !== "" && !validEmail(contact.email)))
+            return Object.freeze({ ...absent, primaryContactState: "invalid" });
+        const chars = Array.from(contact.displayName.trim());
+        const email = contact.email;
+        return Object.freeze({
+            contactName: chars.length < 2 ? "○" : chars[0] + "○".repeat(Math.max(1, chars.length - 2)) + (chars.length > 2 ? chars.at(-1) : ""),
+            relationship: relationshipLabels[contact.relationship],
+            phone: contact.phone.slice(0, 4) + "***" + contact.phone.slice(-3),
+            email: email ? email[0] + "***@" + email.split("@")[1] : missing,
+            guardianId: contact.guardianId, isPrimaryContact: contact.isPrimaryContact, linkStatus: contact.linkStatus,
+            contactRevision: contact.revision, primaryContactState: "provided" });
+    }
     function route(search = "", config = {}) {
         const params = new URLSearchParams(search);
         const sources = params.getAll("source"), ids = params.getAll("caseId");
@@ -23,10 +49,10 @@
         return Object.freeze({ id: value.caseId, name: value.childName, status: value.caseStatus,
             statusLabel: labels[value.caseStatus], statusClass: value.caseStatus === "COMPLETED" ? "completed" :
                 ["NEW", "TO_CONTACT"].includes(value.caseStatus) ? "pending-contact" : "in-progress",
-            code: value.caseCode, updatedAt: new Date(value.updatedAtUtc).toISOString(), priority: null, contactName: missing,
+            code: value.caseCode, updatedAt: new Date(value.updatedAtUtc).toISOString(), priority: null,
             sex: { MALE: "男", FEMALE: "女", UNKNOWN: "未知" }[value.sex], birthDate: value.birthDate.replaceAll("-", "/"),
-            nationalId: value.nationalId, address: value.address, revision: value.revision, createdAtUtc: value.createdAtUtc, relationship: missing,
-            phone: missing, email: missing,
+            nationalId: value.nationalId, address: value.address, revision: value.revision, createdAtUtc: value.createdAtUtc,
+            ...primaryContactView(dto),
             detailHref: "case-detail.html?source=api&caseId=" + encodeURIComponent(value.caseId) });
     }
     function createApiAdapter(client) {
@@ -92,5 +118,5 @@
         }
         return { snapshot, clearData, invalidate, fail, list: (page = 1, pageSize = defaultPageSize) => load("list", page, pageSize), detail: id => load("detail", id) };
     }
-    return { route, labels, missing, toViewModel, createApiAdapter, createDemoAdapter, selectRows, createStore };
+    return { route, labels, missing, primaryContactView, toViewModel, createApiAdapter, createDemoAdapter, selectRows, createStore };
 });

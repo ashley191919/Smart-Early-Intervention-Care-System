@@ -169,8 +169,18 @@
                 return unique(values.map(caseDto), "caseId");
             },
             async caseDetail(caseId, signal) {
-                const result = caseDto(await get(`/api/cases/${id(caseId)}`, signal));
-                if (result.caseId !== caseId) invalid(); return result;
+                const value = await get(`/api/cases/${id(caseId)}`, signal);
+                const result = caseDto(value);
+                if (result.caseId !== caseId) invalid();
+                // Detail-only allowlist. Lists keep their original child-only projection.
+                if (Object.hasOwn(value, "primaryContact")) {
+                    const contact = value.primaryContact;
+                    result.primaryContact = contact === null ? null :
+                        contact && typeof contact === "object" && !Array.isArray(contact) ?
+                            Object.fromEntries(["guardianId", "displayName", "phone", "email", "relationship", "isPrimaryContact", "linkStatus", "revision"]
+                                .filter(key => Object.hasOwn(contact, key)).map(key => [key, contact[key]])) : {};
+                }
+                return result;
             },
             async tasks(caseId, signal) {
                 const values = await get(`/api/cases/${id(caseId)}/tasks`, signal);
