@@ -259,3 +259,20 @@ test('preparation detail retains contact projection while sharing nullable child
   // Formal consumer still projects eleven child fields; contact hookup stays a separate task.
   assert.equal(Object.hasOwn(api.caseDto(detail), 'primaryContact'), false);
 });
+
+
+test('Guardian directory contract denies all non-manager roles without UI fallback or metadata', async () => {
+  const fixtures = require('./MedicalExistingContactFixtures.js');
+  const { createContext } = require('../EarlyInterventionCare.Api/wwwroot/js/medical-demo-capabilities.js');
+  const { createFixture } = require('./MedicalRoleFixtures.cjs');
+  const { createStore } = require('../EarlyInterventionCare.Api/wwwroot/js/medical-contact-selection.js');
+  for (const role of ['MEDICAL_STAFF', 'ADMIN', 'PARENT', 'TEACHER']) {
+    const fixture = fixtures.createFixture({ actor: { ...fixtures.session, role } });
+    await assert.rejects(fixture.client.guardians(), e => e.status === 403 && e.code === 'FORBIDDEN');
+    const identity = createFixture(); identity.actor.role = role;
+    const capability = createContext({ ...identity, isolated: true, mode: 'demo' });
+    const store = createStore({ canSelect: () => capability.can('case.create'), loadPage: fixture.client.guardians });
+    await assert.rejects(store.load(), /DENIED/); assert.deepEqual(store.snapshot().rows, []);
+    assert.equal(fixture.calls.length, 1);
+  }
+});

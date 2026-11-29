@@ -1,3 +1,97 @@
+# UC-02 契約更新：Guardian GET 個管師限制與舊案 nullable 讀取
+
+日期：2026-11-30。本節為最新核對結果；下方兩模式 UI／九欄紀錄為前輪歷史證據，涉及「Guardian GET 權限仍待修正」與「MedicalApi 拒絕 nullable」的描述以本節取代。新增／PUT Request 必填、正式接線與安全 Gate 界線不變。
+
+## 版本與成果保護
+
+- 本機分支：`feature/medical-backend`；目前 HEAD：`0f4e63f5838df28190af2337f2ae432f58d994fe`。選用既有聯絡人十二檔已獨立提交，並非使用者訊息中的較早 HEAD e3f1c9d；開始時工作目錄只有原四項成果。
+- 07 遠端分支即時查得：`170b08e3f362e37fc36e7bd42fdc3b1a8e69aabb`。本機領先 6、落後 0。
+- 11 遠端 `codex/integration-parent-model-union` 查得並取得 objects：`4246ed17eb81c170f7072db7a3d4016fd2bfb353`；短 SHA 4246ed1 完整解析相符。比較基準 `5034b3dd648beac2e7f36bffbfc29c90fb98a567`。只 fetch，不 pull／merge／rebase／checkout。
+- 原四項成果：docs/v5.3/integration-manifest.md、docs/database/init-0-to-04.generated.sql、docs/v5.3/07-01-medical-minimum-api-contract.md、git，開始時記錄 SHA-256，結束比對一致。本輪沒有 stage／commit／push。
+
+## Guardian GET：實際程式及證據
+
+已唯讀核對 11 SHA 的 CasesController.Contacts、CaseContracts、CaseGuardianService.ContactListAsync、CaseAccessService.MedicalActorAsync、GuardianDirectoryAccessChecks.cs、CaseGuardianHarness.cs／csproj 與交付文件。
+
+| 項目 | 5034b3dd → 4246ed17 | 核對結論 |
+| --- | --- | --- |
+| GET /api/guardians | Controller 從 ActorAsync 改 MedicalActorAsync；Service 從 Medical(actor) 改為 actor.Role 必須 CASE_MANAGER | 後端已有實際角色拒絕，不是僅前端隱藏 |
+| CASE_MANAGER | DB users／roles／organizations 重新查詢，User／Organization 都須 ACTIVE | 成功 200，仍僅當前可信院所 |
+| MEDICAL_STAFF／ADMIN／PARENT／TEACHER | 明確 403 FORBIDDEN {code,message} | 四種 HTTP 拒絕測試確認回應沒有 Guardian metadata；PARENT 不先載入 Email 驗證資料 |
+| 同院所 | Where(g.OrganizationId == actor.OrganizationId) 完整保留 | 兩院互斥查詢測試保留，不以 caller 傳入院所 |
+| 未登入／無效帳號／院所 | [Authorize] challenge 或 MedicalActorAsync 的 401 UNAUTHENTICATED | 不存在、停用帳號已有目錄 HTTP 測試；失效／不存在院所由 inner join＋ACTIVE 條件拒絕。新目錄檢查檔未見獨立的停用院所 HTTP 案例，不能宣稱該情境已在共同 Host 實測 |
+| DTO | ParentProfileDto 裸陣列，guardianId／displayName／phone／nullable email／uint revision | 無欄位變更，現有 Adapter 相容，revision=0 仍合法 |
+| 分頁 | page 1..100000、pageSize 1..100，預設 1／20 | 無 total／search，非法分頁仍 400 INVALID_PAGE |
+| 其他錯誤 | CaseErrors 原 503 SERVICE_UNAVAILABLE 等格式保留 | 未新增權限 Permission 名稱，不虛構新錯誤碼 |
+
+11 的 GuardianDirectoryAccessChecks 含 Service 與 TestServer HTTP：非個管師拒絕、無聯絡資料洩漏、同院所、兩院互斥、未認證／不存在／停用帳號、分頁。交付文件記錄新增 20 項、Case／Guardian／Email 359 PASS、Definition 76 PASS、ParentV53 406 PASS。這是 11 已交付的 SQLite／測試認證證據，本輪沒有重跑 11 .NET Harness，也沒有共同 Kestrel／Cookie／MySQL 驗收。
+
+07 的選擇 model／UI／Mock 已只允許 CASE_MANAGER；角色能力模組未改。此次增加四種後端角色的 403 consumer／能力拒絕測試，沒有將前端能力視為正式授權。正式 Guardian GET 仍未接入或啟用；待共同 Host 合入最新 action／Service 並驗證實際 Cookie／Session 及院所失效情境。醫師／治療師的個案分配 Scope 不因目錄收緊而完成。
+
+## nationalId／address nullable 核對與最小修正
+
+已閱讀 11 CaseDto／ParentCaseDto、CaseInput／CaseUpdateInput、CaseGuardianService.Validate／UpdateAsync、CaseRecord／Mapping、LegacyCaseIdentifierChecks.cs。新回應 NationalId 為 string?，舊案可明確回 null；Address 已為 nullable。新增與 PUT 仍用 CaseInput 的 Required、10 碼格式、檢查碼與 Service 驗證，沒有 nullable 寫入例外。revision Mapping 另明確為 int unsigned、NOT NULL、DEFAULT 0、ConcurrencyToken；舊非零版本必須保留。
+
+| 本機檔案／路徑 | 修正前 | 本輪結果／限制 |
+| --- | --- | --- |
+| medical-api.js caseDto／mask | nationalId 與 address 限 string，null 導致整頁拒絕 | 接受 string 或明確 null；null 投影「未提供」。省略欄位、number／boolean／array／object 仍拒絕，不以假證號補值、不修改原始 JSON |
+| medical-case-model.js | toViewModel 再驗證／投影；搜尋姓名／caseCode、排序 updatedAt | 共用 validator 修正後直接相容；搜尋排序不碰 nationalId／address，無需增加不必要 coercion |
+| medical-case-detail.js | 用 textContent 顯示 ViewModel 值 | 顯示「未提供」，不出現 null／undefined；不改 DOM／UI／RWD |
+| cases.js | API 列表依共用 store、model.selectRows 與頁碼處理 | mixed list 保留所有合法 row，null 不使整頁失敗；無需改動 |
+| case-detail.js | API mode 開頭 return，僅 Demo 行為 | 不讀正式 Case DTO；原 Demo／角色限制保留 |
+| case-edit.js | 僅 DEMO-001／024 合成表單，非正式 API PUT consumer | 不新增正式編輯入口。未來舊案 PUT 仍須補合法 nationalId 並送實際 Case revision；缺值不能只改其他欄位。不可把遮罩／未提供送回後端或將 revision 歸零 |
+| medical-case-create-adapter.js | 只有 address 的局部轉空字串 workaround | 移除該轉換，直接用共用 nullable read validator；兩種新增模式的身分證必填保持，201 回應另要求有效證號，讀取放寬不影響新案成功驗證 |
+| primaryContact | MedicalApi 仍只投影原 11 欄；Case Model 固定聯絡人未提供 | 本輪不擴大正式聯絡資料接線。離線 Adapter 直接讀 raw primaryContact，完整／null／省略與列表 null／詳細重查測試保留；正式 contact projection／頁面接線仍待共同 Host |
+
+因此本輪修正 nationalId:null 與 address:null 的讀取相容性，沒有修改新增／PUT 契約、正式角色／Permission／Case Scope 或啟用聯絡人 API。primaryContact 正式資料流仍是明確待辦，不因 nullable 修正而宣稱完成。
+
+11 LegacyCaseIdentifierChecks 實際涵蓋 legacy NULL 保存／fresh context／列表／詳細、跨院／未認證拒絕、POST 缺值／非法證號 400、PUT null 400、不變更舊 revision=7、合法 PUT 7→8 及 stale 409、nullable／revision EF metadata；仍非真 MySQL 驗收。
+
+## 本輪檔案與驗證
+
+只修改五個既有檔案，沒有新增 repository 檔案：
+
+1. EarlyInterventionCare.Api/wwwroot/js/medical-api.js：讀取 nullable 與遮罩空值處理。
+2. EarlyInterventionCare.Api/wwwroot/js/medical-case-create-adapter.js：共用讀取處理、維持有效新案 201 證號。
+3. tests/MedicalCaseFixtures.cjs：新增合成 mixed legacyRecords export，不改原 records。
+4. tests/MedicalCaseGetContract.test.cjs：調整舊有 null 斷言為新契約，新增 10 項 nullable／mixed list／詳細／搜尋排序／新案必填／Guardian 拒絕測試。
+5. docs/v5.3/UC-02-case-create-api-preparation.md：本節交接。
+
+完整回歸 **455 PASS、0 FAIL、0 SKIP**（原 445 項依新 nullable 契約修正兩項舊斷言欄位，另新增 10 個 test）。兩種建案模式、Revision 0／衝突、Session／CSRF、防重與 Demo／API 隔離全部隨既有完整前端組執行。這些是離線 Mock／JavaScript 測試，沒有執行正式 Guardian GET／POST、Migration 或資料庫存取。
+
+瀏覽器另以現有 MedicalCasePreviewServer 的 null-fields 合成情境執行原詳細頁，1440×900：nationalId 顯示「未提供」、詳細頁正常、文件 clientWidth=scrollWidth=1440、height=900，main clientHeight=scrollHeight=820；沒有 dialog／新增按鈕，本輪也沒有修改 HTML／CSS。address:null 與混合列表由離線測試驗證，沒有宣稱此既有 browser fixture 已提供 address:null。暫時 viewport 已還原。這是隔離 Node HTTP／Mock 身分，非正式 Host。
+
+證據位於 repository 外 `C:/Users/Sy/.codex/outputs/uc02-nullable-contract-20261130/`：frontend-tests.log、browser-result.json、legacy-null-detail.jpg、uc02-nullable-contract.patch、verification.json、commit-list.txt。git diff --check 與原四檔 SHA-256 檢查通過，HEAD／index 不變。
+
+## 固定版本發布準備
+
+從共同基準 170b08e3 到目前已提交的 07 HEAD：
+
+```text
+eefae6cc84decb775440be37842599178feb9aea feat(medical): prepare case creation API integration
+224958acb20886815f8481c0c3a3e1ea62cd108c feat(medical): add case evaluator assignment demo
+5c9cf7d66f79ca33c998d4e0994327c9fc513ac1 feat(medical): implement offline evaluator assignment core
+862c52d64b0e19d823b8864f0b968f9d60c14672 feat(medical): align case creation adapter with nine-field API contract
+e3f1c9d90135a7b7395c5f95b9dd716851468a22 feat(medical): add role-based frontend demo controls
+0f4e63f5838df28190af2337f2ae432f58d994fe feat(medical): support existing primary contact in case creation
+```
+
+前端／離線核心增量：UC-02 初版準備、評估人員分配 Demo／離線核心、九欄固定契約、角色能力 Demo，以及雙聯絡人模式 UI／Adapter／測試。分配 Demo 與核心未成為正式醫師／治療師 Case Scope。最新 nullable 相容與此文件尚未提交，不包含於 0f4e63f。
+
+可立即引用的已提交醫療候選 SHA 是 `0f4e63f5838df28190af2337f2ae432f58d994fe`，具有已核定雙模式與 445 項離線證據；但它仍有舊 nullable 讀取限制。若交付目的是涵蓋 4246ed17 的最新契約，應待使用者確認本輪五檔、另建獨立 Commit 後再引用其完整 SHA；目前不存在該新 SHA，不可用未提交工作樹冒稱固定版本。具備「本輪修正可審查與待提交」條件，尚不具備最新相容版已發布或共同正式 Host 可用的條件。
+
+本輪未提交功能只有這五檔；原四項未提交成果另保護，不應混入新版 Commit。暫不 Push；完成獨立 Commit 後，發布若要包含全部增量會推送本機先前未推的六筆加新 Commit，仍待使用者確認，不能當本輪已授權。
+
+共同 SHA 待確認、HTTPS 網址待建立、共同啟動方式待整合、隔離 MySQL 等待 16、正式可測 API 尚未共同驗收。16 需依 4246ed17 的 national_id nullable、address／email nullable、revision unsigned/default／非零保留與 Guardian 唯一索引等重新比對共同 Schema／Migration／Snapshot，不沿用舊差異數；本輪不新增或套用 migration。共同 Permission／實際醫護分配 Scope、Gateway／Bridge、同源 Cookie／CSRF／失效身分與院所、跨院 404、並行 Revision／交易鎖與重啟讀回仍待驗證。保留所有 Gate。
+
+## 可直接回覆 11 的技術摘要
+
+已取得並核對 `4246ed17eb81c170f7072db7a3d4016fd2bfb353`。Guardian GET 現以 MedicalActorAsync 查有效 DB 帳號／院所，再由 Service 僅允許 CASE_MANAGER；ADMIN／MEDICAL_STAFF／PARENT／TEACHER 拒絕，DTO／同院所／分頁未變，07 雙模式 Adapter 相容。新版 nationalId:null／既有 address:null 會被原 consumer 拒絕，07 本輪已做最小讀取修正，顯示未提供；mixed list、詳細、搜尋排序與兩種新案必填維持，新增成功 DTO 不接受 null 證號。PUT 仍必須合法證號及既有 Case revision，不自行提供 nullable 編輯例外。正式 primaryContact 接線仍待共同 Host，未啟用 Guardian GET 或 Case POST。
+
+本機雙模式已固定於 `0f4e63f5838df28190af2337f2ae432f58d994fe`，本輪五檔相容修正尚未 commit；原 445 加新增 10 共 455 PASS，另有 1440×900 隔離 null 證號頁面實測。共同 HTTPS／MySQL、實際 Cookie／CSRF、目錄停用院所 HTTP 情境及有效分配 Scope 待 11／16 共同驗收。本輪沒有修改後端／Auth／RBAC／Gate／Schema 或原四項未提交成果，也未 commit／push／merge。使用者確認後再產生包含本輪修正的固定 SHA。
+
+---
+
 # UC-02 選用既有主要聯絡人：UI 與離線串接準備
 
 更新：2026-11-30。最新契約固定 `codex/integration-parent-model-union`／`5034b3dd648beac2e7f36bffbfc29c90fb98a567`，取代前次 `ee64bf78dbf310d8269de391b72823e9dddc709d`。實際 DTO／Service／Controller／ExistingPrimaryContactChecks 已於前輪唯讀核對，本輪不修改後端。下方保留前次九欄核對紀錄作歷史證據；其中「同家長多孩子缺口」已由本節的新契約取代。
