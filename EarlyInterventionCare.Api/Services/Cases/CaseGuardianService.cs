@@ -50,6 +50,16 @@ public sealed class CaseGuardianService(ApplicationDbContext db, CaseAccessServi
     {
         if (actor.Role != "CASE_MANAGER") throw new CaseAccessException("FORBIDDEN", 403, "無法執行此操作。");
         Validate(input);
+        var create = input as CaseCreateInput;
+        var existing = create?.ExistingPrimaryContact;
+        if (existing is not null && (create!.PrimaryContact is not null ||
+            existing.GuardianId == Guid.Empty || existing.Revision is null))
+            throw new CaseAccessException("INVALID_PRIMARY_CONTACT", 400, "請擇一新增聯絡人或選用已確認的既有聯絡人與版本。");
+        if (existing is not null) Relationship(existing.Relationship);
+        // Keep the selected Guardian read stable until the new Case/link are committed.
+        // This standalone create transaction is not the future parent Submit lock protocol.
+        await using var transaction = existing is null ? null :
+            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
         var id = Guid.NewGuid();
         var now = Now;
         var c = new CaseRecord
@@ -62,7 +72,23 @@ public sealed class CaseGuardianService(ApplicationDbContext db, CaseAccessServi
         };
         GuardianContact? guardian = null;
         CaseGuardian? link = null;
-        if (input is CaseCreateInput { PrimaryContact: { } contact })
+        var newGuardian = false;
+        if (existing is not null)
+        {
+            // Never reuse by phone, accept caller-supplied contact details, or infer binding.
+            guardian = await db.Guardians.AsNoTracking().SingleOrDefaultAsync(g =>
+                g.GuardianId == existing.GuardianId && g.OrganizationId == actor.OrganizationId, ct)
+                ?? throw new CaseAccessException("GUARDIAN_NOT_FOUND", 404, "找不到可選用的聯絡人。");
+            if (guardian.Revision != existing.Revision)
+                throw new CaseAccessException("REVISION_CONFLICT", 409, "聯絡資料已更新，請重新確認後再建立個案。");
+            link = new CaseGuardian
+            {
+                CaseId = id, GuardianId = guardian.GuardianId, Relationship = existing.Relationship,
+                IsPrimaryContact = true, LinkStatus = "ACTIVE", CreatedAtUtc = now
+            };
+            db.CaseGuardians.Add(link);
+        }
+        else if (create?.PrimaryContact is { } contact)
         {
             Relationship(contact.Relationship);
             var phone = NormalizePhone(contact.Phone);
@@ -82,19 +108,22 @@ public sealed class CaseGuardianService(ApplicationDbContext db, CaseAccessServi
                 IsPrimaryContact = true, LinkStatus = "ACTIVE", CreatedAtUtc = now
             };
             db.Guardians.Add(guardian);
+            newGuardian = true;
             db.CaseGuardians.Add(link);
         }
         db.Cases.Add(c);
         try
         {
-            // One SaveChanges uses EF's relational transaction for all three inserts.
+            // New contact: EF's implicit transaction. Reused contact: the explicit
+            // transaction also covers the Guardian lookup and revision check above.
             await db.SaveChangesAsync(ct);
+            if (transaction is not null) await transaction.CommitAsync(ct);
         }
         catch
         {
             db.Entry(c).State = EntityState.Detached;
             if (link is not null) db.Entry(link).State = EntityState.Detached;
-            if (guardian is not null) db.Entry(guardian).State = EntityState.Detached;
+            if (newGuardian && guardian is not null) db.Entry(guardian).State = EntityState.Detached;
             throw;
         }
         return Dto(c) with { PrimaryContact = guardian is null ? null :

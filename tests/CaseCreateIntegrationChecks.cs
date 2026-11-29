@@ -155,6 +155,7 @@ internal static class CaseCreateIntegrationChecks
         check((await client.PostAsJsonAsync("/api/cases", Input("0980000011"))).StatusCode == HttpStatusCode.Unauthorized,
             "HTTP anonymous creation requires authentication");
         client.DefaultRequestHeaders.Add("X-Test-User", staff.UserId.ToString());
+        await ExistingPrimaryContactChecks.HttpAsync(client, staff, parent, outsider, check);
     }
 
     private static async Task Denied(Func<Task> action, string code, Action<bool, string> check)

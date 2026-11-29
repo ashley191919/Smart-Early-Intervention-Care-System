@@ -2,6 +2,8 @@
 
 日期：2026-11-29。用途：統一順序一至十目前可獨立完成的來源、彩排方式、測試與整合缺口。
 
+後續 UC-02 補強另見 [選用既有主要聯絡人](case-create-existing-primary-contact-20261129.md)：原發布基準為 `ee64bf7`，新增模式以該交接文件首次加入 Git 的固定提交為準；不可將舊 SHA 視為已包含該功能。本輪沒有啟用正式家長 Gateway 或共同 MySQL。
+
 **本批固定於本功能分支，供組員取得並比對；這是整合候選，不是三人共同正式服務。**
 
 前期文件保留各輪當時的「未 Commit／Push」狀態；本批發布狀態以本入口、Manifest 對應的提交與 GitHub 分支為準。
@@ -121,13 +123,15 @@ node tests/ParentDraftBrowserCheck.cjs --submit
 | --- | --- |
 | API Release Build | 0 警告、0 錯誤 |
 | ParentV53 | 406 PASS，含新增安全矩陣 73 項 |
-| Case／Guardian／Email | 265 PASS，含 Definition 76 項 |
+| Case／Guardian／Email | UC-02 後續補強重跑為 308 PASS（含新增 43 項）；同次 Definition 76 項 |
 | 預設 Gateway 關閉 | 256 PASS，含 6 項 HTTP 拒絕與無保存副作用檢查 |
 | Node 前端 | 99 PASS、0 FAIL |
 | 三尺寸完整 Chrome 流程 | 桌機 61、手機 67、平板 67 PASS |
 | 提交中斷、原 Key 重送與回執 | Chrome 43 PASS |
 
 這些是順序九當次測試結果，不代表本文件編寫時又全部重跑；順序十另外驗證檔案完整性、交付工具及啟動／彩排步驟。不同測試有重疊，不累加為唯一案例數。
+
+UC-02 選用既有聯絡人補強後，已重新執行 API Release Build、ParentV53、Case／Guardian／Email 及 Node 前端；瀏覽器尺寸與 Gateway 關閉紀錄沿用先前結果，本次沒有重新執行。逐檔檢視本次 DTO、Service、測試與文件後更新 Manifest，與本次補強一起固定提交；這仍是整合候選，不代表共同環境已驗收。
 
 ## 文件索引
 

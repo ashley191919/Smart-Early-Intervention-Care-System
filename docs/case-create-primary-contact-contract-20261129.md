@@ -1,5 +1,7 @@
 # 個案與主要聯絡人一次保存契約
 
+後續補強：選用既有 Guardian 的原子建案 Request、版本檢查與錯誤碼見 [UC-02 既有聯絡人交接](case-create-existing-primary-contact-20261129.md)。原九欄新增格式繼續相容；相同手機不會自動選用或覆寫聯絡資料。
+
 日期為 2026 年 11 月 29 日。程式基於 `codex/integration-parent-model-union` 的 `29708e13b11f90f2b7e556086737f020c1593ff6`，本輪工作目錄加入以下修改，尚待建立新的固定 Commit。
 
 ## 附件核對結果

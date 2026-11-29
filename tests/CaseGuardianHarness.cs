@@ -487,6 +487,7 @@ try{
  var races=await Task.WhenAll(Task.Run(Redeem),Task.Run(Redeem));Check(races.Count(ok=>ok)==1,"concurrent invitation redemption exactly once");
  await using var readBack=new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>().UseSqlite("Data Source="+file).UseModel(testModel).Options);Check((await readBack.ParentBindingInvitations.AsNoTracking().SingleAsync(i=>i.InvitationId==raceInvite.InvitationId)).ConsumedByUserId==parent.UserId,"binding persists in fresh context");
 }finally{SqliteConnection.ClearAllPools();File.Delete(file);}
+await ExistingPrimaryContactChecks.ServiceAsync(db, options, service, staff, parent, outsider, Check);
 var principal=Principal(parent.UserId);await db.Users.Where(u=>u.Id==parent.UserId).ExecuteUpdateAsync(s=>s.SetProperty(u=>u.Status,"DISABLED"));await Error(async()=>{await access.ActorAsync(principal);},"UNAUTHENTICATED");
 await using var mysql=new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>().UseMySql("Server=localhost;Database=offline;User=x;Password=x",new MySqlServerVersion(new Version(8,4,11))).Options);
 Check(mysql.Model.FindEntityType(typeof(CaseGuardian))!.FindPrimaryKey()!.Properties.Count==2,"production composite key");Check(mysql.Model.FindEntityType(typeof(ParentBindingInvitation))!.GetIndexes().Any(i=>i.IsUnique),"production unique hash");Check(mysql.Model.GetEntityTypes().SelectMany(e=>e.GetForeignKeys()).All(f=>f.DeleteBehavior==DeleteBehavior.Restrict),"restricted deletes");

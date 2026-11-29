@@ -11,6 +11,14 @@ public class CaseInput
 public sealed class CaseCreateInput : CaseInput
 {
     public PrimaryContactInput? PrimaryContact { get; init; }
+    public ExistingPrimaryContactInput? ExistingPrimaryContact { get; init; }
+}
+public sealed class ExistingPrimaryContactInput
+{
+    public Guid GuardianId { get; init; }
+    [Required] public uint? Revision { get; init; }
+    [Required, RegularExpression("^(FATHER|MOTHER|GRANDPARENT|RELATIVE|GUARDIAN|CAREGIVER|OTHER)$")]
+    public string Relationship { get; init; } = "";
 }
 public sealed class PrimaryContactInput
 {
