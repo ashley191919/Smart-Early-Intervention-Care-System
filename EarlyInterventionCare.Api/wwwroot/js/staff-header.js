@@ -33,6 +33,7 @@
         { title: "提醒家長完成表單", name: "王○安", caseId: "DEMO-001", date: "2026-10-14", status: "pending" },
         { title: "首次聯絡家長", name: "林○宇", caseId: "DEMO-003", date: "2026-10-08", status: "pending" }
     ];
+    if (window.MedicalDemoAccess?.active && !window.MedicalDemoAccess.can("dashboard")) reminders.length = 0;
     const detailRoutes = { "DEMO-001": "case-detail.html", "DEMO-024": "case-detail-empty.html" };
     const list = header.querySelector("#staff-notification-list");
     const empty = header.querySelector("#staff-notification-empty");
@@ -141,6 +142,8 @@
     }
 
     let active = null;
+    const userDescription = () => window.MedicalDemoAccess?.active ?
+        [window.MedicalDemoAccess.actor?.name, window.MedicalDemoAccess.actor?.profession].filter(Boolean).join("，") : "醫療人員，個案管理師";
     function closePanels(restoreFocus = false) {
         const previous = active;
         remindersPanel.hidden = true;
@@ -148,7 +151,7 @@
         bell.setAttribute("aria-expanded", "false");
         user.setAttribute("aria-expanded", "false");
         bell.setAttribute("aria-label", "開啟提醒清單，共 " + bell.dataset.reminderCount + " 項待處理提醒");
-        user.setAttribute("aria-label", "開啟使用者選單：醫療人員，個案管理師");
+        user.setAttribute("aria-label", "開啟使用者選單：" + userDescription());
         active = null;
         if (restoreFocus && previous) previous.button.focus();
     }
@@ -158,7 +161,7 @@
         closePanels();
         panel.hidden = false;
         button.setAttribute("aria-expanded", "true");
-        button.setAttribute("aria-label", button === bell ? "關閉提醒清單，共 " + bell.dataset.reminderCount + " 項待處理提醒" : "關閉使用者選單：醫療人員，個案管理師");
+        button.setAttribute("aria-label", button === bell ? "關閉提醒清單，共 " + bell.dataset.reminderCount + " 項待處理提醒" : "關閉使用者選單：" + userDescription());
         feedback.hidden = true;
         active = { button, panel };
         if (focusContent) (panel.querySelector("a[href], button:not([disabled])") || panel).focus();

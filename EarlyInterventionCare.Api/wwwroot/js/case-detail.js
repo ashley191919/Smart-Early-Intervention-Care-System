@@ -48,6 +48,10 @@
     });
 
     function activateTab(target, moveFocus = false) {
+        if (window.MedicalDemoAccess?.active) {
+            const capability = { "detail-panel-tracking": "tracking.read", "detail-panel-assignments": "assignment.read", "detail-panel-forms": "questionnaire.progress" }[target.getAttribute("aria-controls")] || "case.read";
+            if (!window.MedicalDemoAccess.can(capability, window.MedicalDemoAccess.caseId)) return;
+        }
         if (target.getAttribute("aria-controls") !== "detail-panel-basic") {
             sensitiveFields.forEach((field) => setSensitiveVisibility(field, false));
         }
@@ -85,6 +89,7 @@
     const openButton = document.getElementById("add-contact-record");
     const timeline = document.getElementById("detail-contact-timeline");
     const summary = document.getElementById("detail-contact-summary");
+    const canContact = () => !window.MedicalDemoAccess?.active || window.MedicalDemoAccess.can("contact.create", window.MedicalDemoAccess.caseId);
     if (!modal || !form || !openButton || !timeline || !summary) return;
 
     const emptyState = document.getElementById("detail-contact-empty");
@@ -146,6 +151,7 @@
     }
 
     function openContactModal() {
+        if (!canContact()) return;
         if (modal.open) return;
         resetContactForm();
         modal.showModal(); // Native dialog contains keyboard focus and makes the background inert.
@@ -202,6 +208,7 @@
     }
 
     function createContactRecord() {
+        if (!canContact()) return null;
         return {
             id: nextRecordId++,
             contactDate: fields[0].value,
@@ -273,6 +280,7 @@
 
     form.addEventListener("submit", (event) => {
         event.preventDefault();
+        if (!canContact()) return;
         if (!modal.open) return; // Ignore repeated submissions after the first save closes it.
         if (!validateContactForm()) return;
         const record = createContactRecord();
@@ -298,6 +306,7 @@
 (() => {
     "use strict";
     const panel = document.getElementById("detail-appointment-panel");
+    const canAppointment = () => !window.MedicalDemoAccess?.active || window.MedicalDemoAccess.can("appointment.write", window.MedicalDemoAccess.caseId);
     if (window.MedicalCaseMode?.mode === "api") return;
     if (!panel) return;
     const summary = document.querySelector(".detail-tracking-summary-grid [data-appointment-status]");
@@ -398,6 +407,7 @@
     }
 
     function openAppointmentModal(isEdit, trigger) {
+        if (!canAppointment()) return;
         if (isEdit && !hasActiveAppointment()) return;
         editing = isEdit;
         modalTrigger = trigger;
@@ -542,6 +552,7 @@
 
     form.addEventListener("submit", (event) => {
         event.preventDefault();
+        if (!canAppointment()) return;
         updateDateLimit();
         let firstInvalid = null;
         fields.forEach((field) => {
@@ -567,6 +578,7 @@
     });
 
     cancelButton.addEventListener("click", () => {
+        if (!canAppointment()) return;
         if (!hasActiveAppointment()) return;
         document.getElementById("appointment-cancel-summary").textContent = "本次預約：" + appointmentText(state.current);
         cancelModal.showModal();
@@ -574,6 +586,7 @@
         document.getElementById("appointment-cancel-dismiss").focus({ preventScroll: true });
     });
     document.getElementById("appointment-cancel-confirm").addEventListener("click", () => {
+        if (!canAppointment()) return;
         if (!hasActiveAppointment()) {
             cancelModal.close();
             return;
@@ -792,6 +805,7 @@
         refreshDateLimit();
     }
     function openTaskModal(id, trigger, contactRecordId = null) {
+        if (window.MedicalDemoAccess?.active && !window.MedicalDemoAccess.can("todo.write", window.MedicalDemoAccess.caseId)) return;
         const task = id ? pendingTask(id) : null;
         if (id && !task) return;
         resetTaskForm();
@@ -817,6 +831,7 @@
         nameField.focus({ preventScroll: true });
     }
     function openConfirmation(id, action, trigger) {
+        if (window.MedicalDemoAccess?.active && !window.MedicalDemoAccess.can("todo.write", window.MedicalDemoAccess.caseId)) return;
         const task = pendingTask(id);
         if (!task) return;
         confirmation = { id, action };
@@ -861,6 +876,7 @@
             }
         });
         document.addEventListener("case-contact-saved", (event) => {
+            if (window.MedicalDemoAccess?.active && !window.MedicalDemoAccess.can("todo.write", window.MedicalDemoAccess.caseId)) return;
             const request = event.detail;
             if (!request || request.caseId !== caseId || !Number.isInteger(request.contactRecordId) ||
                 !["no-answer", "needs-follow-up"].includes(request.contactResult) ||
@@ -897,6 +913,7 @@
     }
     form.addEventListener("submit", (event) => {
         event.preventDefault();
+        if (window.MedicalDemoAccess?.active && !window.MedicalDemoAccess.can("todo.write", window.MedicalDemoAccess.caseId)) return;
         if (!modal.open) return;
         if (editingId && !pendingTask(editingId)) return;
         refreshDateLimit();
@@ -931,6 +948,7 @@
         showFeedback(existing ? "待辦已更新" : "待辦已新增");
     });
     document.getElementById("case-todo-confirm-save").addEventListener("click", () => {
+        if (window.MedicalDemoAccess?.active && !window.MedicalDemoAccess.can("todo.write", window.MedicalDemoAccess.caseId)) return;
         if (!confirmation) return;
         const task = pendingTask(confirmation.id);
         if (!task) {

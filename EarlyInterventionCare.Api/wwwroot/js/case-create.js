@@ -117,6 +117,7 @@
 
     form.addEventListener("submit", (event) => {
         event.preventDefault();
+        if (window.MedicalDemoAccess?.active && !window.MedicalDemoAccess.can("case.create")) return;
         // Normalize again for autofill, then run existing required/email checks before contact formats.
         // Do not truncate at submit: an overlong programmatic value must fail validation.
         contactFormatFields.forEach((field) => normalizeContactField(field));

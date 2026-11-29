@@ -113,12 +113,14 @@
             if (current !== revision) return;
             if (!entry) return showState("找不到這份填答紀錄，請返回表單紀錄重新選擇。");
             const task = entry.task;
+            if (window.MedicalDemoAccess?.active && !window.MedicalDemoAccess.can("questionnaire.result", task.caseId))
+                return showState("找不到可存取的填答紀錄。");
             $("response-back-top").href = fixtures.caseHref(task.caseId, location.search);
             $("response-back-bottom").href = fixtures.caseHref(task.caseId, location.search);
             const view = buildFixtureView(task);
             if (!view) return showState("找不到這份填答紀錄，請返回表單紀錄重新選擇。");
             if (!view.completed) return showState("問卷尚未提交，原始填答紀錄於提交後提供。");
-            $("response-demo-label").hidden = entry.source !== "medical-demo";
+            $("response-demo-label").hidden = window.MedicalDemoAccess?.active || entry.source !== "medical-demo";
             const respondent = typeof task.draft.respondent === "string" ? task.draft.respondent.trim() : "";
             text("response-respondent", respondent);
             $("response-respondent-row").hidden = !respondent;

@@ -142,6 +142,7 @@
     birthDate.addEventListener("focus", updateBirthDateLimit);
     form.addEventListener("submit", (event) => {
         event.preventDefault();
+        if (window.MedicalDemoAccess?.active && !window.MedicalDemoAccess.can("case.edit", window.MedicalDemoAccess.caseId)) return;
         resetUnauthorizedStatus();
         fields.forEach((field) => normalizeField(field));
         const invalidFields = fields.filter((field) => !validateField(field));

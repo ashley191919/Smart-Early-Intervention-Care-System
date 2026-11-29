@@ -11,8 +11,9 @@
     const add = document.getElementById("assignment-add"), search = document.getElementById("assignment-search");
     const feedback = document.getElementById("assignment-feedback");
     const selectedCount = document.getElementById("assignment-selected-count");
-    const getRole = () => window.StaffAuth?.getCurrentUser()?.role;
-    const canManage = () => window.MedicalCaseMode?.mode === "demo" && !window.MedicalCaseMode.invalid && getRole() === "CASE_MANAGER";
+    const getRole = () => window.MedicalDemoAccess?.active ? window.MedicalDemoAccess.actor?.role : window.StaffAuth?.getCurrentUser()?.role;
+    const canManage = () => window.MedicalCaseMode?.mode === "demo" && !window.MedicalCaseMode.invalid &&
+        (window.MedicalDemoAccess?.active ? window.MedicalDemoAccess.can("assignment.manage", caseId) : getRole() === "CASE_MANAGER");
     let store = null, draft = null, intent = null, loading = false;
     const node = (tag, text, className) => {
         const value = document.createElement(tag); if (text !== undefined) value.textContent = text;
@@ -78,6 +79,7 @@
         if (previous?.kind === "save" && canManage()) openEdit(true);
     }
     function saved(text) {
+        if (window.MedicalDemoAccess?.active) window.MedicalDemoAccess.replaceAssignments(caseId, store.rows(caseId).map(person => person.id));
         draft = null; intent = null; edit.close(); confirm.close(); render();
         feedback.textContent = text; feedback.hidden = false;
     }
@@ -119,7 +121,11 @@
         const script = document.createElement("script"); script.src = "js/case-assignment-demo-data.js?v=20261128-assignment1";
         script.onload = () => {
             loading = false;
-            if (canManage()) { store = window.CaseAssignmentModel.createStore({ mode: "demo", getRole, ...window.createCaseAssignmentDemoData() }); render(); }
+            if (canManage()) {
+                const data = window.createCaseAssignmentDemoData();
+                if (window.MedicalDemoAccess?.active) Object.assign(data, window.MedicalDemoAccess.assignmentData());
+                store = window.CaseAssignmentModel.createStore({ mode: "demo", getRole, ...data }); render();
+            }
         };
         script.onerror = () => { loading = false; message.textContent = "目前無法載入評估人員資料。"; };
         document.head.append(script);

@@ -51,7 +51,8 @@
         const time = node("time", apiMode ? new Date(item.updatedAt).toLocaleDateString("zh-TW", { timeZone: "Asia/Taipei" }) : item.updatedAt.replaceAll("-", "/"));
         time.dateTime = item.updatedAt; updated.append(time);
         const actions = cell();
-        const href = apiMode ? item.detailHref : item.id === "DEMO-001" ? "case-detail.html" : item.id === "DEMO-024" ? "case-detail-empty.html" : null;
+        const href = apiMode ? item.detailHref : window.MedicalDemoAccess?.active ? window.MedicalDemoAccess.detailHref(item.id) :
+            item.id === "DEMO-001" ? "case-detail.html" : item.id === "DEMO-024" ? "case-detail-empty.html" : null;
         const link = node(href ? "a" : "button", "查看個案 →", "text-button");
         if (href) link.href = href;
         else { link.type = "button"; link.disabled = true; actions.append(node("small", "尚未提供此個案詳細資料", "cases-detail-hint")); }
@@ -118,7 +119,7 @@
     else {
         // Demo data is loaded only on this explicit path, never as an API error fallback.
         const script = document.createElement("script"); script.src = "js/case-demo-data.js?v=20261024-case-read1";
-        script.onload = () => start(model.createDemoAdapter(window.MedicalCaseDemo));
+        script.onload = () => start(model.createDemoAdapter(window.MedicalDemoAccess?.active ? window.MedicalDemoAccess.list() : window.MedicalCaseDemo));
         script.onerror = () => { start(model.createDemoAdapter([])); store.fail({ status: 503 }); };
         document.head.append(script); render();
     }

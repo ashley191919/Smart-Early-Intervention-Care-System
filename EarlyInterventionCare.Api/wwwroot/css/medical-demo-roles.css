@@ -1,0 +1,9 @@
+/* Loaded exclusively by the isolated role preview host. Product layouts stay unchanged. */
+html[data-medical-role-preview] [hidden] { display: none !important; }
+.role-questionnaire-row { display: flex; align-items: center; gap: 20px; padding: 18px 0; border-bottom: 1px solid #dde8e8; }
+.role-questionnaire-row .text-button { margin-left: auto; }
+@media (max-width: 600px) {
+    .role-questionnaire-row { flex-direction: column; align-items: flex-start; gap: 10px; }
+    .role-questionnaire-row .text-button { margin-left: 0; }
+    html[data-medical-role-preview] .detail-tabs { flex-wrap: wrap; }
+}
