@@ -88,12 +88,12 @@
         }
         function created(value) {
             const mapped = detail(value, value?.caseId);
-            if (value.caseStatus !== "NEW" || value.revision !== 0 || mapped.primaryContactState !== "provided") fail(0, "INVALID_RESPONSE");
+            if (!validNationalId(value.nationalId) || value.caseStatus !== "NEW" || value.revision !== 0 || mapped.primaryContactState !== "provided") fail(0, "INVALID_RESPONSE");
             return Object.freeze({ caseId: value.caseId.toLowerCase() });
         }
         function childDto(value) {
-            // MedicalApi still targets the older non-null address contract. Normalize only here.
-            return api.caseDto(value && { ...value, address: value.address === null ? "" : value.address });
+            // Nullable legacy fields are handled by the shared read validator without fabricating wire values.
+            return api.caseDto(value);
         }
         function detail(value, expectedId) {
             const dto = childDto(value);

@@ -38,20 +38,22 @@
             chars[0] + "○".repeat(chars.length - 2) + chars[chars.length - 1];
     }
     function maskNationalId(value) {
-        if (!value.trim() || value === "未提供") return "未提供";
+        if (value === null || !value.trim() || value === "未提供") return "未提供";
         return /^[A-Z]\d{9}$/.test(value) || /^[A-Z]\d{2}\*{7}$/.test(value) ? value.slice(0, 3) + "*******" : "已遮罩";
     }
     function maskAddress(value) {
-        if (!value.trim() || value === "未提供") return "未提供";
+        if (value === null || !value.trim() || value === "未提供") return "未提供";
         const city = value.match(/^([^\s]{2}[市縣])/);
         return city ? city[1] + "○○區○○路" : "已遮罩";
     }
     function caseDto(value) {
         if (!value || !uuid(value.caseId) || !text(value.caseCode) || !text(value.childName) ||
             !birthDate(value.birthDate) || !["MALE", "FEMALE", "UNKNOWN"].includes(value.sex) ||
-            typeof value.nationalId !== "string" || typeof value.address !== "string" ||
+            (value.nationalId !== null && typeof value.nationalId !== "string") ||
+            (value.address !== null && typeof value.address !== "string") ||
             !caseStatuses.has(value.caseStatus) || !Number.isInteger(value.revision) || value.revision < 0 || value.revision > 4294967295 ||
             !caseTime(value.createdAtUtc) || !caseTime(value.updatedAtUtc)) invalid();
+        // Producer 4246ed17 permits explicit null identifiers/addresses on reads; missing keys still fail.
         // Validate all eleven producer fields, but never return unmasked child identifiers to a page.
         return { caseId: value.caseId, caseCode: value.caseCode, childName: maskName(value.childName),
             birthDate: value.birthDate, sex: value.sex, nationalId: maskNationalId(value.nationalId), address: maskAddress(value.address),

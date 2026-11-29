@@ -23,4 +23,10 @@ class FakeCaseAdapter {
   }
   check() { if (this.status) throw new MedicalApiError(this.status, 'SYNTHETIC_FAILURE'); }
 }
-module.exports = { records, FakeCaseAdapter };
+// Synthetic mixed read page; existing records and Demo identities remain unchanged.
+const legacyRecords = Object.freeze([
+  Object.freeze({ ...records[0], nationalId: null, address: null, revision: 7 }),
+  Object.freeze({ ...records[1] }),
+  Object.freeze({ ...records[2], address: null })
+]);
+module.exports = { records, legacyRecords, FakeCaseAdapter };

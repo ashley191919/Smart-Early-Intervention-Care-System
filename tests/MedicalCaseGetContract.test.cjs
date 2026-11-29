@@ -1,11 +1,11 @@
 'use strict';
-// Consumer contract reviewed against GitHub source at 11 commit d268b7d70be33e04d44bdfa044b13339448815f6.
-// The Git object is NOT locally available. These synthetic tests do not execute its producer.
+// Read contract reviewed from local Git objects at producer 4246ed17eb81c170f7072db7a3d4016fd2bfb353.
+// Synthetic consumer tests; they do not execute the producer or a shared Host.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const api = require('../EarlyInterventionCare.Api/wwwroot/js/medical-api.js');
 const model = require('../EarlyInterventionCare.Api/wwwroot/js/medical-case-model.js');
-const { records } = require('./MedicalCaseFixtures.cjs');
+const { records, legacyRecords } = require('./MedicalCaseFixtures.cjs');
 const fields = ['caseId', 'caseCode', 'childName', 'birthDate', 'sex', 'nationalId', 'address', 'caseStatus', 'revision', 'createdAtUtc', 'updatedAtUtc'];
 const record = { ...records[0], childName: '王測安', sex: 'MALE', revision: 4294967295 };
 const rejected = status => error => error.name === 'MedicalApiError' && error.status === status;
@@ -138,7 +138,7 @@ test('blank optional personal strings and missing non-contract UI fields render 
 });
 
 test('null in required wire fields is a safe error state, not a rendering exception or reuse of a previous child', async () => {
-  for (const field of ['birthDate', 'nationalId', 'address', 'revision', 'createdAtUtc', 'updatedAtUtc']) {
+  for (const field of ['birthDate', 'revision', 'createdAtUtc', 'updatedAtUtc']) {
     const f = fakeApi({ body: { ...record, [field]: null } });
     const store = model.createStore(model.createApiAdapter(f.client)); await store.detail(record.caseId);
     assert.equal(store.snapshot().phase, 'error', field); assert.equal(store.snapshot().detail, null);
@@ -199,4 +199,63 @@ test('UUID paths reject DEMO-001 and malformed IDs before network; a different C
   assert.equal(f.calls.length, 0);
   await assert.rejects(f.client.caseDetail(record.caseId), rejected(0));
   const store = model.createStore(model.createApiAdapter(f.client)); await store.detail(record.caseId); assert.equal(store.snapshot().detail, null);
+});
+
+
+for (const patch of [{ nationalId: null }, { address: null }, { nationalId: null, address: null }])
+  test('nullable legacy read fields ' + JSON.stringify(patch), async () => {
+    const value = { ...record, ...patch, revision: 7 }, before = structuredClone(value);
+    const client = fakeApi({ body: value }).client;
+    const dto = await client.caseDetail(record.caseId), vm = model.toViewModel(dto);
+    for (const key of Object.keys(patch)) assert.equal(vm[key], '未提供');
+    assert.equal(vm.revision, 7); assert.deepEqual(value, before);
+    assert.deepEqual(api.caseDto(dto), dto);
+    assert.equal(Object.values(vm).some(value => value === 'null' || value === 'undefined' || value === undefined), false);
+  });
+
+test('mixed legacy list loads every row, preserves page metadata and supports local search/sort', async () => {
+  const store = model.createStore(model.createApiAdapter(fakeApi({ body: legacyRecords }).client));
+  await store.list(); const state = store.snapshot();
+  assert.equal(state.phase, 'ready'); assert.equal(state.rows.length, 3);
+  assert.equal(state.rows[0].nationalId, '未提供'); assert.equal(state.rows[0].address, '未提供'); assert.equal(state.rows[0].revision, 7);
+  assert.equal(state.page, 1); assert.equal(state.hasNext, false);
+  for (const sort of ['default', 'code', 'oldest']) assert.equal(model.selectRows(state.rows, { sort, mode: 'api' }).length, 3);
+  assert.equal(model.selectRows(state.rows, { search: legacyRecords[0].caseCode, mode: 'api' })[0].id, legacyRecords[0].caseId);
+  assert.equal(model.selectRows(state.rows, { search: 'no match', mode: 'api' }).length, 0);
+});
+
+test('store detailed legacy record remains ready and never substitutes a Demo record', async () => {
+  const store = model.createStore(model.createApiAdapter(fakeApi({ body: legacyRecords[0] }).client));
+  await store.detail(legacyRecords[0].caseId);
+  const state = store.snapshot(); assert.equal(state.phase, 'ready'); assert.equal(state.detail.id, legacyRecords[0].caseId);
+  assert.equal(state.detail.nationalId, '未提供'); assert.equal(state.detail.address, '未提供');
+});
+
+for (const field of ['nationalId', 'address']) test(field + ' accepts explicit null but still rejects omitted and invalid JSON types', async () => {
+  for (const invalid of [undefined, 42, false, {}, []]) {
+    const f = fakeApi({ body: [{ ...record, [field]: invalid }] });
+    await assert.rejects(f.client.cases(), rejected(0));
+  }
+});
+
+test('both create modes still require real nationalId, and nullable read does not authorize nullable 201', () => {
+  const draft = require('../EarlyInterventionCare.Api/wwwroot/js/medical-case-create-adapter.js');
+  const { form, detail } = require('./MedicalCaseCreateFixtures.cjs');
+  const adapter = draft.createContractAdapter();
+  for (const nationalId of [null, undefined, '', '   ', 'A123456788'])
+    for (const contactMode of ['new', 'existing'])
+      assert.throws(() => adapter.request({ ...form, nationalId, contactMode, ...(contactMode === 'existing' ? {
+        existingPrimaryContact: { guardianId: detail.primaryContact.guardianId, revision: 0, relationship: 'mother' }
+      } : {}) }, '2026-11-30'), rejected(400));
+  assert.throws(() => adapter.created({ ...detail, nationalId: null, caseStatus: 'NEW', revision: 0 }), rejected(0));
+});
+
+test('preparation detail retains contact projection while sharing nullable child reads', () => {
+  const draft = require('../EarlyInterventionCare.Api/wwwroot/js/medical-case-create-adapter.js');
+  const { detail, caseId } = require('./MedicalCaseCreateFixtures.cjs');
+  const value = draft.createContractAdapter().detail({ ...detail, nationalId: null, address: null }, caseId);
+  assert.equal(value.nationalId, '未提供'); assert.equal(value.address, '未提供');
+  assert.equal(value.primaryContactState, 'provided'); assert.equal(value.guardianId, detail.primaryContact.guardianId);
+  // Formal consumer still projects eleven child fields; contact hookup stays a separate task.
+  assert.equal(Object.hasOwn(api.caseDto(detail), 'primaryContact'), false);
 });
