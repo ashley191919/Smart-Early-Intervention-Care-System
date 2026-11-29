@@ -9,7 +9,7 @@
     "use strict";
     const genders = Object.freeze({ male: "MALE", female: "FEMALE", unspecified: "UNKNOWN" });
     const relationships = Object.freeze({ father: "FATHER", mother: "MOTHER", grandparent: "GRANDPARENT", relative: "RELATIVE", other: "OTHER" });
-    const relationshipLabels = Object.freeze({ FATHER: "父親", MOTHER: "母親", GRANDPARENT: "祖父母", RELATIVE: "其他親屬", OTHER: "其他" });
+    const relationshipLabels = Object.freeze({ FATHER: "父親", MOTHER: "母親", GRANDPARENT: "祖父母", RELATIVE: "其他親屬", GUARDIAN: "監護人", CAREGIVER: "照顧者", OTHER: "其他" });
     const fields = Object.freeze(["childName", "gender", "birthDate", "nationalId", "address", "contactName", "relationship", "phone", "email"]);
     const own = (object, key) => Object.hasOwn(object, key);
     const nonblank = value => typeof value === "string" && value.trim().length > 0;
@@ -40,23 +40,25 @@
             values[field] = typeof input?.[field] === "string" ? input[field].trim() : "";
         }
         values.nationalId = values.nationalId.toUpperCase();
-        values.phone = values.phone.replace(/[^0-9]/g, "");
+        values.phone = values.phone.replace(/[ -]/g, "").replace(/^\+886/, "0");
         for (const field of ["childName", "gender", "birthDate", "nationalId", "contactName", "relationship", "phone"])
             if (!values[field]) errors[field] = "此欄位為必填。";
         if (!own(genders, values.gender)) errors.gender = "請選擇有效性別。";
         if (!own(relationships, values.relationship)) errors.relationship = "請選擇有效關係。";
-        if (!validDate(values.birthDate) || values.birthDate > today) errors.birthDate = "請提供有效且非未來的出生日期。";
+        const oldest = today.slice(0, 4) - 120 + today.slice(4);
+        const minimumDate = validDate(oldest) ? oldest : oldest.slice(0, 8) + "28";
+        for (const [field, max] of Object.entries({ childName: 100, contactName: 100, address: 300, email: 254 }))
+            if (values[field].length > max) errors[field] = `此欄位最多 ${max} 字。`;
+        if (!validDate(values.birthDate) || values.birthDate > today || values.birthDate < minimumDate) errors.birthDate = "請提供有效且非未來的出生日期。";
         if (!validNationalId(values.nationalId)) errors.nationalId = "請輸入有效的身分證字號。";
         if (!/^09\d{8}$/.test(values.phone)) errors.phone = "請輸入有效的手機號碼。";
         if (values.email && !validEmail(values.email)) errors.email = "請輸入有效的電子郵件地址。";
         return { valid: !Object.keys(errors).length, values, errors };
     }
-    function createContractAdapter({ emptyAddress, emptyEmail, createdIdField = "caseId",
-        contactFields = {} } = {}) {
-        // Both null and empty string are candidates, not a silently selected production contract.
-        if (![null, ""].includes(emptyAddress) || ![null, ""].includes(emptyEmail)) fail(0, "CONTRACT_UNCONFIRMED");
-        const names = Object.freeze({ container: "primaryContact", name: "displayName", relationship: "relationship", phone: "phone", email: "email", ...contactFields });
-        if (![createdIdField, ...Object.values(names)].every(name => typeof name === "string" && /^[a-zA-Z][a-zA-Z0-9]*$/.test(name))) fail(0, "INVALID_CONFIGURATION");
+    function createContractAdapter(options = {}) {
+        // Fixed producer ee64bf78; do not allow guessed aliases or alternate wire policies.
+        if (Object.entries(options).some(([key, value]) => !["emptyAddress", "emptyEmail"].includes(key) || value !== null))
+            fail(0, "CONTRACT_UNCONFIRMED");
         function request(input, today) {
             const result = validateForm(input, today);
             if (!result.valid) {
@@ -65,35 +67,43 @@
             }
             const v = result.values;
             return { childName: v.childName, sex: genders[v.gender], birthDate: v.birthDate, nationalId: v.nationalId,
-                address: v.address || emptyAddress, contactName: v.contactName, relationship: relationships[v.relationship], phone: v.phone, email: v.email || emptyEmail };
+                address: v.address || null, primaryContact: { displayName: v.contactName, relationship: relationships[v.relationship], phone: v.phone, email: v.email || null } };
         }
         function created(value) {
-            if (!value || !api.uuid(value[createdIdField])) fail(0, "INVALID_RESPONSE");
-            return Object.freeze({ caseId: value[createdIdField].toLowerCase() });
+            const mapped = detail(value, value?.caseId);
+            if (value.caseStatus !== "NEW" || value.revision !== 0 || mapped.primaryContactState !== "provided") fail(0, "INVALID_RESPONSE");
+            return Object.freeze({ caseId: value.caseId.toLowerCase() });
+        }
+        function childDto(value) {
+            // MedicalApi still targets the older non-null address contract. Normalize only here.
+            return api.caseDto(value && { ...value, address: value.address === null ? "" : value.address });
         }
         function detail(value, expectedId) {
-            const dto = api.caseDto(value);
+            const dto = childDto(value);
             if (!api.uuid(expectedId) || dto.caseId !== expectedId) fail(0, "INVALID_RESPONSE");
             const base = cases.toViewModel(dto);
-            const contact = value[names.container];
+            const contact = value.primaryContact;
             // No legacy Demo lookup. Missing or malformed contact never destroys valid child data.
             const missing = { contactName: cases.missing, relationship: cases.missing, phone: cases.missing, email: cases.missing };
-            if (contact == null) return Object.freeze({ ...base, ...missing, primaryContactState: "none" });
-            if (typeof contact !== "object" || Array.isArray(contact) || !nonblank(contact[names.name]) ||
-                !own(relationshipLabels, contact[names.relationship]) || !/^09\d{8}$/.test(contact[names.phone]) ||
-                contact[names.email] != null && (typeof contact[names.email] !== "string" ||
-                    contact[names.email] !== "" && !validEmail(contact[names.email])))
+            if (contact == null) return Object.freeze({ ...base, ...missing, primaryContactState: own(value, "primaryContact") ? "none" : "omitted" });
+            if (!api.uuid(contact?.guardianId) || contact?.isPrimaryContact !== true || contact?.linkStatus !== "ACTIVE" ||
+                !Number.isInteger(contact?.revision) || contact.revision < 0 || contact.revision > 4294967295 ||
+                typeof contact !== "object" || Array.isArray(contact) || !nonblank(contact.displayName) ||
+                !own(relationshipLabels, contact.relationship) || !/^09\d{8}$/.test(contact.phone) ||
+                contact.email != null && (typeof contact.email !== "string" ||
+                    contact.email !== "" && !validEmail(contact.email)))
                 return Object.freeze({ ...base, ...missing, primaryContactState: "invalid" });
-            const chars = Array.from(contact[names.name].trim());
-            const email = contact[names.email];
+            const chars = Array.from(contact.displayName.trim());
+            const email = contact.email;
             return Object.freeze({ ...base,
                 contactName: chars.length < 2 ? "○" : chars[0] + "○".repeat(Math.max(1, chars.length - 2)) + (chars.length > 2 ? chars.at(-1) : ""),
-                relationship: relationshipLabels[contact[names.relationship]],
-                phone: contact[names.phone].slice(0, 4) + "***" + contact[names.phone].slice(-3),
+                relationship: relationshipLabels[contact.relationship],
+                phone: contact.phone.slice(0, 4) + "***" + contact.phone.slice(-3),
                 email: email ? email[0] + "***@" + email.split("@")[1] : cases.missing,
-                primaryContactState: "provided" });
+                guardianId: contact.guardianId, isPrimaryContact: contact.isPrimaryContact, linkStatus: contact.linkStatus,
+                contactRevision: contact.revision, primaryContactState: "provided" });
         }
-        return Object.freeze({ request, created, detail });
+        return Object.freeze({ request, created, detail, listItem: childDto });
     }
     function detailHref(caseId) {
         if (!api.uuid(caseId)) fail(0, "INVALID_RESPONSE");
@@ -106,7 +116,13 @@
         let url;
         try { url = new URL(origin); } catch { fail(0, "API_ORIGIN_NOT_APPROVED"); }
         if (url.protocol !== "https:" || url.origin !== origin) fail(0, "API_ORIGIN_NOT_APPROVED");
-        const reads = api.createClient({ cookieFetch });
+        const reads = api.createClient({ cookieFetch: async (...args) => {
+            const response = await cookieFetch(...args);
+            const values = await api.readJson(response);
+            // Lists deliberately do not establish detail contact presence or absence.
+            const normalized = Array.isArray(values) ? values.map(adapter.listItem) : values;
+            return { ok: true, status: response.status, json: async () => normalized };
+        } });
         return Object.freeze({
             async create(input, today) {
                 const payload = adapter.request(input, today);
@@ -114,7 +130,12 @@
                     headers: { "Accept": "application/json", "Content-Type": "application/json" }, body: JSON.stringify(payload) });
                 const value = await api.readJson(response);
                 if (response.status !== 201) fail(0, "INVALID_RESPONSE");
-                return adapter.created(value);
+                const result = adapter.created(value);
+                let location;
+                try { location = new URL(response.headers.get("Location"), origin); } catch { fail(0, "INVALID_RESPONSE"); }
+                if (location.origin !== origin || location.search || location.hash || location.username || location.password ||
+                    !location.pathname.endsWith("/api/cases/" + result.caseId)) fail(0, "INVALID_RESPONSE");
+                return result;
             },
             async detail(caseId) {
                 if (!api.uuid(caseId)) fail(400, "INVALID_INPUT");
@@ -135,7 +156,7 @@
                 try {
                     const actor = getSession();
                     if (!api.uuid(actor?.userId) || !["CASE_MANAGER", "MEDICAL_STAFF"].includes(actor?.role)) fail(401, "SESSION_REQUIRED");
-                    if (!canCreate(actor)) fail(403, "FORBIDDEN");
+                    if (actor.role !== "CASE_MANAGER" || !canCreate(actor)) fail(403, "FORBIDDEN");
                     const day = today();
                     const validation = validateForm(input, day);
                     if (!validation.valid) {

@@ -6,7 +6,7 @@ const path = require('node:path');
 const draft = require('../EarlyInterventionCare.Api/wwwroot/js/medical-case-create-adapter.js');
 const { form, actor, caseId, detail, staffHarness } = require('./MedicalCaseCreateFixtures.cjs');
 const today = '2026-11-27';
-const adapter = (overrides = {}) => draft.createContractAdapter({ emptyAddress: '', emptyEmail: null, ...overrides });
+const adapter = (overrides = {}) => draft.createContractAdapter({ emptyAddress: null, emptyEmail: null, ...overrides });
 const errorCode = code => error => error.code === code;
 function client(harness, overrides = {}) {
   return draft.createPreparationClient({ adapter: adapter(), cookieFetch: harness.auth.cookieFetch,
@@ -34,14 +34,14 @@ test('request contains exactly nine mapped fields, with no client identity or au
   const input = { ...form, childName: ' 測試\n幼兒 ', nationalId: ' a123456789 ', phone: '0912-000-000', caseId: 'DEMO-001', organizationId: 'forged' };
   const before = structuredClone(input), value = adapter().request(input, today);
   assert.deepEqual(value, { childName: '測試\n幼兒', sex: 'MALE', birthDate: form.birthDate,
-    nationalId: form.nationalId, address: '', contactName: form.contactName, relationship: 'MOTHER', phone: form.phone, email: null });
+    nationalId: form.nationalId, address: null, primaryContact: { displayName: form.contactName, relationship: 'MOTHER', phone: form.phone, email: null } });
   assert.deepEqual(input, before);
 });
 
 for (const [gender, sex] of Object.entries({ male: 'MALE', female: 'FEMALE', unspecified: 'UNKNOWN' }))
   test('gender mapping ' + gender, () => assert.equal(adapter().request({ ...form, gender }, today).sex, sex));
 for (const relationship of ['father', 'mother', 'grandparent', 'relative', 'other'])
-  test('relationship mapping ' + relationship, () => assert.equal(adapter().request({ ...form, relationship }, today).relationship, relationship.toUpperCase()));
+  test('relationship mapping ' + relationship, () => assert.equal(adapter().request({ ...form, relationship }, today).primaryContact.relationship, relationship.toUpperCase()));
 for (const field of ['childName', 'gender', 'birthDate', 'nationalId', 'contactName', 'relationship', 'phone'])
   test('required field ' + field, () => {
     for (const value of ['', '   ', undefined, null])
@@ -58,14 +58,13 @@ for (const [field, values] of Object.entries({ gender: ['MALE', '__proto__'], re
   test('reject malformed ' + field, () => {
     for (const value of values) assert.ok(draft.validateForm({ ...form, [field]: value }, today).errors[field]);
   });
-test('empty wire policies must be explicit and both candidate combinations are covered', () => {
-  assert.throws(() => draft.createContractAdapter(), errorCode('CONTRACT_UNCONFIRMED'));
-  assert.equal(adapter().request(form, today).email, null);
-  const other = adapter({ emptyAddress: null, emptyEmail: '' }).request(form, today);
-  assert.equal(other.address, null); assert.equal(other.email, '');
-  assert.equal(draft.validateForm({ ...form, address: undefined, email: null }, today).valid, true);
-  const filled = adapter().request({ ...form, address: ' 新北市測試路1號 ', email: ' test@example.invalid ' }, today);
-  assert.equal(filled.address, '新北市測試路1號'); assert.equal(filled.email, 'test@example.invalid');
+test('fixed nullable wire policies and nested contact cannot be overridden', () => {
+  assert.equal(draft.createContractAdapter().request(form, today).address, null);
+  assert.equal(adapter().request(form, today).primaryContact.email, null);
+  assert.throws(() => adapter({ emptyAddress: '' }), errorCode('CONTRACT_UNCONFIRMED'));
+  assert.throws(() => adapter({ contactFields: { name: 'name' } }), errorCode('CONTRACT_UNCONFIRMED'));
+  const filled = adapter().request({ ...form, address: ' 測試地址 ', email: ' test@example.invalid ' }, today);
+  assert.equal(filled.address, '測試地址'); assert.equal(filled.primaryContact.email, 'test@example.invalid');
 });
 
 test('contact maps safe values; missing Email does not reject the child', () => {
@@ -87,11 +86,10 @@ test('null, omitted or invalid contacts cannot substitute Demo values or fail va
   assert.throws(() => adapter().detail({ ...detail, caseId: 'bad' }, caseId), errorCode('INVALID_RESPONSE'));
   assert.throws(() => adapter().detail(detail, '20000000-0000-4000-8000-000000000002'), errorCode('INVALID_RESPONSE'));
 });
-test('unconfirmed response names are configured only in the adapter', () => {
-  const mapped = adapter({ createdIdField: 'id', contactFields: { container: 'mainContact', name: 'name' } });
-  assert.equal(mapped.created({ id: caseId }).caseId, caseId);
-  assert.equal(mapped.detail({ ...detail, mainContact: { ...detail.primaryContact, name: '測試家長' } }, caseId).contactName, '測○○長');
-  assert.throws(() => adapter().created({ id: caseId }), errorCode('INVALID_RESPONSE'));
+test('fixed success DTO requires NEW, revision zero and a complete primary contact', () => {
+  for (const body of [{ caseId }, { ...detail, primaryContact: null }, { ...detail, caseStatus: 'COMPLETED' },
+    { ...detail, revision: 1 }, { ...detail, primaryContact: { ...detail.primaryContact, guardianId: 'bad' } }])
+    assert.throws(() => adapter().created(body), errorCode('INVALID_RESPONSE'));
 });
 
 test('mock POST uses existing StaffAuth CSRF then navigates; detail and returning list each issue a fresh GET', async () => {
@@ -100,6 +98,7 @@ test('mock POST uses existing StaffAuth CSRF then navigates; detail and returnin
   assert.equal(result.ok, true); assert.deepEqual(h.redirects, [draft.detailHref(caseId)]);
   assert.equal(h.calls.filter(call => call.options.method === 'GET' && call.url.includes('/api/cases/')).length, 0);
   const loaded = await reads.detail(result.caseId); await reads.list();
+  assert.deepEqual(JSON.parse(h.calls.find(c => c.options.method === 'POST').options.body), adapter().request(form, today));
   assert.equal(loaded.name, '測○○○1'); // Server fixture, never the submitted child's value.
   assert.deepEqual(h.calls.map(call => call.url), ['/gateway/api/auth/me', '/gateway/api/auth/csrf', '/gateway/api/cases',
     '/gateway/api/cases/' + caseId, '/gateway/api/cases?page=1&pageSize=20']);
@@ -192,4 +191,59 @@ test('transport dependencies and API HTTPS mode fail closed, including cross-ori
   assert.throws(() => client(h, { cookieFetch: undefined }), errorCode('CONTRACT_UNCONFIRMED'));
   await assert.rejects(h.auth.cookieFetch('https://another.invalid/api/cases', { method: 'POST' }), errorCode('API_ORIGIN_NOT_APPROVED'));
   assert.equal(h.calls.length, 1);
+});
+
+test('MEDICAL_STAFF cannot create even with a caller supplied write callback', async () => {
+  const h = await staffHarness({ session: { ...actor, role: 'MEDICAL_STAFF' } });
+  assert.equal((await submission(h).submit(form)).status, 403);
+  assert.equal(h.calls.length, 1);
+});
+test('duplicate phone preserves conflict and never retries or links another guardian', async () => {
+  const h = await staffHarness({ failure: 409 });
+  assert.equal((await submission(h).submit(form)).code, 'CONTACT_ALREADY_EXISTS');
+  assert.equal(h.calls.filter(c => c.options.method === 'POST').length, 1);
+  assert.equal(h.calls.some(c => c.url.includes('/guardians')), false);
+});
+test('length limits and 120-year date floor match producer validation', () => {
+  for (const [field, max] of Object.entries({ childName: 100, contactName: 100, address: 300, email: 254 }))
+    assert.ok(draft.validateForm({ ...form, [field]: 'x'.repeat(max + 1) }, today).errors[field]);
+  assert.equal(draft.validateForm({ ...form, birthDate: '1906-11-27' }, today).valid, true);
+  assert.ok(draft.validateForm({ ...form, birthDate: '1906-11-26' }, today).errors.birthDate);
+});
+test('phone normalization accepts +886 and rejects arbitrary punctuation or letters', () => {
+  assert.equal(adapter().request({ ...form, phone: '+886 912-000-000' }, today).primaryContact.phone, form.phone);
+  for (const phone of ['abc0912000000', '(0912)000000', '0912/000/000'])
+    assert.ok(draft.validateForm({ ...form, phone }, today).errors.phone);
+});
+test('nullable address, all eight contact fields, legacy omission and invalid metadata', () => {
+  const value = adapter().detail({ ...detail, address: null }, caseId);
+  assert.equal(value.address, '未提供'); assert.equal(value.guardianId, detail.primaryContact.guardianId);
+  assert.equal(value.contactRevision, 0); assert.equal(value.isPrimaryContact, true); assert.equal(value.linkStatus, 'ACTIVE');
+  const legacy = { ...detail }; delete legacy.primaryContact;
+  assert.equal(adapter().detail(legacy, caseId).primaryContactState, 'omitted');
+  assert.equal(adapter().detail({ ...detail, primaryContact: null }, caseId).primaryContactState, 'none');
+  for (const patch of [{ guardianId: null }, { revision: -1 }, { isPrimaryContact: false }, { linkStatus: 'REVOKED' }])
+    assert.equal(adapter().detail({ ...detail, primaryContact: { ...detail.primaryContact, ...patch } }, caseId).primaryContactState, 'invalid');
+});
+test('list null contact does not suppress the subsequent fresh detailed contact', async () => {
+  const h = await staffHarness({ detailBody: { ...detail, address: null } });
+  const original = h.auth.cookieFetch;
+  const reads = client(h, { cookieFetch: (url, options) => url.includes('?page=')
+    ? Promise.resolve(new Response(JSON.stringify([{ ...detail, address: null, primaryContact: null }]))) : original(url, options) });
+  const rows = await reads.list(); assert.equal(rows[0].address, '未提供');
+  assert.equal(Object.hasOwn(rows[0], 'primaryContact'), false);
+  assert.equal((await reads.detail(caseId)).primaryContactState, 'provided');
+});
+
+test('201 Location must identify the same case on the approved origin', async () => {
+  for (const location of [null, 'https://other.invalid/api/cases/' + caseId, '/api/cases/20000000-0000-4000-8000-000000000002', '/api/cases/' + caseId + '?token=synthetic']) {
+    const h = await staffHarness({ location }), flow = submission(h);
+    assert.equal((await flow.submit(form)).code, 'INVALID_RESPONSE');
+    assert.equal((await flow.submit(form)).code, 'DUPLICATE_SUBMISSION');
+    assert.deepEqual(h.redirects, []);
+  }
+});
+test('response accepts producer legacy GUARDIAN and CAREGIVER relationship codes', () => {
+  for (const relationship of ['GUARDIAN', 'CAREGIVER'])
+    assert.equal(adapter().detail({ ...detail, primaryContact: { ...detail.primaryContact, relationship } }, caseId).primaryContactState, 'provided');
 });
