@@ -1,0 +1,32 @@
+using System.Data.Common;
+using EarlyInterventionCare.Api.DTOs.Cases;
+using EarlyInterventionCare.Api.Services.Cases;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.EntityFrameworkCore;
+namespace EarlyInterventionCare.Api.Controllers;
+public sealed class CaseErrorsAttribute : ExceptionFilterAttribute
+{
+    public override void OnException(ExceptionContext context)
+    {
+        if (context.Exception is CaseAccessException e) context.Result = new ObjectResult(new { code = e.Code, message = e.Message }) { StatusCode = e.Status };
+        else if (context.Exception is DbUpdateConcurrencyException) context.Result = new ObjectResult(new { code = "REVISION_CONFLICT", message = "資料已更新，請重新載入再修改。" }) { StatusCode = 409 };
+        else if (context.Exception is MySqlConnector.MySqlException { Number: 1062 }
+            or DbUpdateException { InnerException: MySqlConnector.MySqlException { Number: 1062 } })
+            context.Result = new ObjectResult(new { code = "DATA_CONFLICT", message = "資料已存在或已被其他操作更新，請重新載入。" }) { StatusCode = 409 };
+        else if (context.Exception is DbException or DbUpdateException or TimeoutException) context.Result = new ObjectResult(new { code = "SERVICE_UNAVAILABLE", message = "個案服務暫時無法使用。" }) { StatusCode = 503 };
+        else return;
+        context.ExceptionHandled = true;
+    }
+}
+[ApiController, Authorize, CaseErrors, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+public sealed class CasesController(CaseAccessService access, CaseGuardianService service) : ControllerBase
+{
+    [HttpGet("api/cases")]
+    public async Task<IActionResult> List(int page = 1, int pageSize = 20, CancellationToken ct = default) => Ok(await service.ListAsync(await access.MedicalActorAsync(User, ct), page, pageSize, ct));
+    [HttpGet("api/cases/{caseId:guid}")]
+    public async Task<IActionResult> Detail(Guid caseId, CancellationToken ct) => Ok(await service.DetailAsync(await access.MedicalActorAsync(User, ct), caseId, ct));
+    [HttpPost("api/cases")]
+    public async Task<IActionResult> Create(CaseCreateInput input, CancellationToken ct) { var c = await service.CreateAsync(await access.MedicalActorAsync(User, ct), input, ct); return CreatedAtAction(nameof(Detail), new { caseId = c.CaseId }, c); }
+}

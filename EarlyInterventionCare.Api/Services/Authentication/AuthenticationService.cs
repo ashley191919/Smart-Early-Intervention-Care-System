@@ -25,7 +25,9 @@ public class AuthenticationService : IAuthenticationService
         }
 
         var user = await _db.Users.AsNoTracking()
-            .SingleOrDefaultAsync(u => u.Username == request.Username, cancellationToken);
+            .Where(u => u.Username == request.Username)
+            .Select(u => new { u.Id, u.Username, u.Status, u.PasswordHash, u.RoleId })
+            .SingleOrDefaultAsync(cancellationToken);
 
         if (user is null || !string.Equals(user.Status, "ACTIVE", StringComparison.Ordinal))
             return null;

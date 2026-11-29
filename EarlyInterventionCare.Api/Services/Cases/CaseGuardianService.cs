@@ -1,0 +1,147 @@
+using System.Net.Mail;
+using EarlyInterventionCare.Api.Data;
+using EarlyInterventionCare.Api.Data.Entities;
+using EarlyInterventionCare.Api.DTOs.Cases;
+using Microsoft.EntityFrameworkCore;
+namespace EarlyInterventionCare.Api.Services.Cases;
+public sealed class CaseGuardianService(ApplicationDbContext db, CaseAccessService access, TimeProvider clock)
+{
+    DateTime Now => clock.GetUtcNow().UtcDateTime;
+    static DateTime Utc(DateTime t) => DateTime.SpecifyKind(t, DateTimeKind.Utc);
+    public static CaseDto Dto(CaseRecord c) => new(c.CaseId, c.CaseCode, c.ChildName, c.BirthDate, c.Sex, c.NationalId, c.Address, c.CaseStatus, c.Revision, Utc(c.CreatedAtUtc), Utc(c.UpdatedAtUtc));
+    static CaseAccessException Missing() => new("CASE_NOT_FOUND", 404, "找不到可存取的個案。");
+    public static string NormalizePhone(string? value)
+    {
+        var p = (value ?? "").Trim().Replace(" ", "").Replace("-", "");
+        if (p.StartsWith("+886")) p = "0" + p[4..];
+        if (!System.Text.RegularExpressions.Regex.IsMatch(p, "^09[0-9]{8}$")) throw new CaseAccessException("INVALID_PHONE", 400, "請輸入有效的台灣手機號碼。");
+        return p;
+    }
+    static string Name(string? s) { var n = (s ?? "").Trim(); if (n.Length is < 1 or > 100) throw new CaseAccessException("INVALID_NAME", 400, "請輸入姓名。"); return n; }
+    void Validate(CaseInput input)
+    {
+        Name(input.ChildName);
+        if (!CaseFieldValidation.IsValidNationalId(input.NationalId) || input.Address?.Trim().Length > 300) throw new CaseAccessException("INVALID_INPUT", 400, "請確認身分證字號檢查碼與地址長度。");
+        var today = DateOnly.FromDateTime(Now.AddHours(8));
+        if (input.BirthDate == default || input.BirthDate > today || input.BirthDate < today.AddYears(-120) || input.Sex is not ("MALE" or "FEMALE" or "UNKNOWN")) throw new CaseAccessException("INVALID_INPUT", 400, "請確認出生日期與性別。");
+    }
+    public async Task<CaseRecord> ReadAsync(CaseActor actor, Guid id, CancellationToken ct = default) => await access.ReadableCases(actor).SingleOrDefaultAsync(c => c.CaseId == id, ct) ?? throw Missing();
+    public async Task<IReadOnlyList<CaseDto>> ListAsync(CaseActor actor, int page = 1, int size = 20, CancellationToken ct = default)
+    {
+        if (page < 1 || page > 100000 || size < 1 || size > 100) throw new CaseAccessException("INVALID_PAGE", 400, "請確認頁碼。");
+        var rows = await access.ReadableCases(actor).OrderByDescending(c => c.CreatedAtUtc).ThenBy(c => c.CaseId).Skip((page - 1) * size).Take(size).ToListAsync(ct);
+        return rows.Select(Dto).ToArray();
+    }
+    public async Task<CaseDto> CreateAsync(CaseActor actor, CaseCreateInput input, CancellationToken ct = default)
+    {
+        if (actor.Role != "CASE_MANAGER") throw new CaseAccessException("FORBIDDEN", 403, "無法執行此操作。");
+        Validate(input);
+        var existing = input.ExistingPrimaryContact;
+        if (existing is not null && (input.PrimaryContact is not null ||
+            existing.GuardianId == Guid.Empty || existing.Revision is null))
+            throw new CaseAccessException("INVALID_PRIMARY_CONTACT", 400, "請擇一新增聯絡人或選用已確認的既有聯絡人與版本。");
+        if (existing is not null) Relationship(existing.Relationship);
+        // Keep the selected Guardian read stable until the new Case/link are committed.
+        // This standalone create transaction is not the future parent Submit lock protocol.
+        await using var transaction = existing is null ? null :
+            await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+        var id = Guid.NewGuid();
+        var now = Now;
+        var c = new CaseRecord
+        {
+            CaseId = id, OrganizationId = actor.OrganizationId,
+            CaseCode = "CASE-" + id.ToString("N").ToUpperInvariant(),
+            ChildName = Name(input.ChildName), BirthDate = input.BirthDate, Sex = input.Sex,
+            NationalId = input.NationalId, Address = OptionalText(input.Address),
+            CaseStatus = "NEW", CreatedAtUtc = now, UpdatedAtUtc = now
+        };
+        GuardianContact? guardian = null;
+        CaseGuardian? link = null;
+        var newGuardian = false;
+        if (existing is not null)
+        {
+            // Never reuse by phone, accept caller-supplied contact details, or infer binding.
+            guardian = await db.Guardians.AsNoTracking().SingleOrDefaultAsync(g =>
+                g.GuardianId == existing.GuardianId && g.OrganizationId == actor.OrganizationId, ct)
+                ?? throw new CaseAccessException("GUARDIAN_NOT_FOUND", 404, "找不到可選用的聯絡人。");
+            if (guardian.Revision != existing.Revision)
+                throw new CaseAccessException("REVISION_CONFLICT", 409, "聯絡資料已更新，請重新確認後再建立個案。");
+            link = new CaseGuardian
+            {
+                CaseId = id, GuardianId = guardian.GuardianId, Relationship = existing.Relationship,
+                IsPrimaryContact = true, LinkStatus = "ACTIVE", CreatedAtUtc = now
+            };
+            db.CaseGuardians.Add(link);
+        }
+        else if (input.PrimaryContact is { } contact)
+        {
+            Relationship(contact.Relationship);
+            var phone = NormalizePhone(contact.Phone);
+            var email = OptionalEmail(contact.Email);
+            var name = Name(contact.DisplayName);
+            if (await db.Guardians.AnyAsync(g => g.OrganizationId == actor.OrganizationId && g.Phone == phone, ct))
+                throw new CaseAccessException("CONTACT_ALREADY_EXISTS", 409, "此手機已有聯絡資料，請選擇既有照顧者共用。");
+            guardian = new GuardianContact
+            {
+                GuardianId = Guid.NewGuid(), OrganizationId = actor.OrganizationId,
+                DisplayName = name, Phone = phone, Email = email,
+                CreatedAtUtc = now, UpdatedAtUtc = now
+            };
+            link = new CaseGuardian
+            {
+                CaseId = id, GuardianId = guardian.GuardianId, Relationship = contact.Relationship,
+                IsPrimaryContact = true, LinkStatus = "ACTIVE", CreatedAtUtc = now
+            };
+            db.Guardians.Add(guardian);
+            newGuardian = true;
+            db.CaseGuardians.Add(link);
+        }
+        db.Cases.Add(c);
+        try
+        {
+            // New contact: EF's implicit transaction. Reused contact: the explicit
+            // transaction also covers the Guardian lookup and revision check above.
+            await db.SaveChangesAsync(ct);
+            if (transaction is not null) await transaction.CommitAsync(ct);
+        }
+        catch
+        {
+            db.Entry(c).State = EntityState.Detached;
+            if (link is not null) db.Entry(link).State = EntityState.Detached;
+            if (newGuardian && guardian is not null) db.Entry(guardian).State = EntityState.Detached;
+            throw;
+        }
+        return Dto(c) with { PrimaryContact = guardian is null ? null :
+            new(guardian.GuardianId, guardian.DisplayName, guardian.Phone, guardian.Email,
+                link!.Relationship, true, link.LinkStatus, guardian.Revision) };
+    }
+    public async Task<CaseDto> DetailAsync(CaseActor actor, Guid caseId, CancellationToken ct = default)
+    {
+        var c = await ReadAsync(actor, caseId, ct);
+        var primary = await (from link in db.CaseGuardians.AsNoTracking()
+            join guardian in db.Guardians.AsNoTracking() on link.GuardianId equals guardian.GuardianId
+            where link.CaseId == caseId && link.LinkStatus == "ACTIVE" && link.RevokedAtUtc == null && link.IsPrimaryContact &&
+                guardian.OrganizationId == actor.OrganizationId
+            select new GuardianDto(guardian.GuardianId, guardian.DisplayName, guardian.Phone,
+                guardian.Email, link.Relationship, true, link.LinkStatus, guardian.Revision))
+            .SingleOrDefaultAsync(ct);
+        return Dto(c) with { PrimaryContact = primary };
+    }
+    static string? OptionalText(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    static string? OptionalEmail(string? value)
+    {
+        var email = OptionalText(value);
+        if (email is null) return null;
+
+        if (email.Length > 254 || email.Any(char.IsControl) ||
+            !MailAddress.TryCreate(email, out var parsed) ||
+            parsed.DisplayName.Length != 0 || !string.Equals(parsed.Address, email, StringComparison.Ordinal))
+            throw new CaseAccessException("INVALID_EMAIL", 400, "請輸入有效的電子郵件地址。");
+
+        return email.ToLowerInvariant();
+    }
+    static void Relationship(string value)
+    {
+        if (value is not ("FATHER" or "MOTHER" or "GRANDPARENT" or "RELATIVE" or "GUARDIAN" or "CAREGIVER" or "OTHER")) throw new CaseAccessException("INVALID_RELATIONSHIP", 400, "請選擇照顧者關係。");
+    }
+}

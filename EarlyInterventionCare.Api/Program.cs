@@ -26,6 +26,16 @@ if (args.Contains("--verify-db-read") && args.Contains("--create-dev-user"))
     return;
 }
 var builder = WebApplication.CreateBuilder(args.Where(arg => arg != "--verify-db-read" && arg != "--create-dev-user").ToArray());
+var casePhase1Local = builder.Environment.IsEnvironment("CasePhase1Local");
+if (casePhase1Local)
+{
+    if (args.Contains("--verify-db-read") || args.Contains("--create-dev-user"))
+        throw new InvalidOperationException("Database utility modes are unavailable in CasePhase1Local.");
+    if (builder.Configuration.GetSection("Kestrel:Endpoints").GetChildren().Any())
+        throw new InvalidOperationException("CasePhase1Local uses a fixed loopback API endpoint.");
+
+    builder.WebHost.ConfigureKestrel(options => options.Listen(System.Net.IPAddress.Loopback, 5186));
+}
 if (args.Contains("--create-dev-user"))
 {
     Environment.ExitCode = await DevelopmentUserCreator.RunAsync(builder);
@@ -60,9 +70,19 @@ builder.Services.AddRateLimiter(options =>
         builder.Configuration.GetValue<int?>("StaffLoginRateLimit:WindowSeconds") ?? StaffLoginRateLimitPolicy.DefaultWindowSeconds));
 });
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (casePhase1Local && string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException("CasePhase1Local requires an isolated database connection.");
 if (!string.IsNullOrWhiteSpace(connectionString))
 {
     var settings = new MySqlConnectionStringBuilder(connectionString) { DateTimeKind = MySqlDateTimeKind.Utc };
+    if (casePhase1Local &&
+        (settings.Server != "127.0.0.1" || settings.Port != 33326 ||
+         settings.Database != "earlycare_case_phase1_test" ||
+         settings.ConnectionProtocol != MySqlConnectionProtocol.Sockets ||
+         settings.ServerRedirectionMode != MySqlServerRedirectionMode.Disabled ||
+         string.IsNullOrWhiteSpace(settings.UserID) ||
+         string.Equals(settings.UserID, "root", StringComparison.OrdinalIgnoreCase)))
+        throw new InvalidOperationException("CasePhase1Local requires 127.0.0.1:33326, the isolated Case database, and a non-root account.");
     if (builder.Environment.IsDevelopment() &&
         (settings.Server is not ("localhost" or "127.0.0.1" or "::1") || settings.Database != "earlycare_dev"))
         throw new InvalidOperationException("Development teacher workflow requires a local earlycare_dev database.");
@@ -154,6 +174,8 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddControllers();
 builder.Services.AddScoped<AuthenticationService>();
+builder.Services.AddScoped<CaseAccessService>();
+builder.Services.AddScoped<CaseGuardianService>();
 builder.Services.AddScoped<IAuthenticationService>(serviceProvider =>
     serviceProvider.GetRequiredService<AuthenticationService>());
 builder.Services.AddScoped<ICaseStatusActorContext, HttpContextCaseStatusActorContext>();
@@ -193,7 +215,8 @@ if (app.Environment.IsDevelopment())
 // Reject Development-only routes before HTTPS redirects as well.
 app.UseDevelopmentTeacherAccess();
 
-app.UseHttpsRedirection();
+if (!casePhase1Local)
+    app.UseHttpsRedirection();
 
 // Serve the login prototype and its local assets from wwwroot.
 app.UseDefaultFiles();
