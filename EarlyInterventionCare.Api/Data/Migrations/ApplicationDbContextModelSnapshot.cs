@@ -91,6 +91,73 @@ namespace EarlyInterventionCare.Api.Data.Migrations
                     MySqlEntityTypeBuilderExtensions.UseCollation(b, "utf8mb4_unicode_ci");
                 });
 
+            modelBuilder.Entity("EarlyInterventionCare.Api.Data.Entities.CaseGuardian", b =>
+                {
+                    b.Property<Guid>("CaseId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("case_id")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid>("CaseId"), "ascii");
+
+                    b.Property<Guid>("GuardianId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("guardian_id")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid>("GuardianId"), "ascii");
+
+                    b.Property<Guid?>("ActiveCaseId")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("char(36)")
+                        .HasColumnName("active_case_id")
+                        .HasComputedColumnSql("CASE WHEN link_status = 'ACTIVE' AND is_primary_contact = 1 THEN case_id ELSE NULL END", true)
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid?>("ActiveCaseId"), "ascii");
+
+                    b.Property<DateTime?>("BoundAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("bound_at_utc");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<bool>("IsPrimaryContact")
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("is_primary_contact");
+
+                    b.Property<string>("LinkStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("link_status");
+
+                    b.Property<string>("Relationship")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)")
+                        .HasColumnName("relationship");
+
+                    b.Property<DateTime?>("RevokedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("revoked_at_utc");
+
+                    b.HasKey("CaseId", "GuardianId");
+
+                    b.HasIndex("ActiveCaseId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_case_guardians_active_case");
+
+                    b.HasIndex("GuardianId");
+
+                    b.ToTable("case_guardians", (string)null);
+
+                    MySqlEntityTypeBuilderExtensions.HasCharSet(b, "utf8mb4");
+                    MySqlEntityTypeBuilderExtensions.UseCollation(b, "utf8mb4_unicode_ci");
+                });
+
             modelBuilder.Entity("EarlyInterventionCare.Api.Data.Entities.CaseRecord", b =>
                 {
                     b.Property<Guid>("CaseId")
@@ -99,6 +166,23 @@ namespace EarlyInterventionCare.Api.Data.Migrations
                         .UseCollation("ascii_bin");
 
                     MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid>("CaseId"), "ascii");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(300)
+                        .HasColumnType("varchar(300)")
+                        .HasColumnName("address");
+
+                    b.Property<string>("NationalId")
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)")
+                        .HasColumnName("national_id");
+
+                    b.Property<uint>("Revision")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int unsigned")
+                        .HasColumnName("revision")
+                        .HasDefaultValue(0u);
 
                     b.Property<DateOnly>("BirthDate")
                         .HasColumnType("date")
@@ -127,6 +211,13 @@ namespace EarlyInterventionCare.Api.Data.Migrations
                         .HasColumnType("datetime(6)")
                         .HasColumnName("created_at_utc");
 
+                    b.Property<Guid?>("OrganizationId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("organization_id")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid?>("OrganizationId"), "ascii");
+
                     b.Property<string>("Sex")
                         .IsRequired()
                         .HasColumnType("ENUM('MALE', 'FEMALE', 'UNKNOWN')")
@@ -141,6 +232,9 @@ namespace EarlyInterventionCare.Api.Data.Migrations
                     b.HasIndex("CaseCode")
                         .IsUnique()
                         .HasDatabaseName("uq_cases_code");
+
+                    b.HasIndex("OrganizationId")
+                        .HasDatabaseName("IX_cases_organization_id");
 
                     b.ToTable("cases", (string)null);
 
@@ -203,6 +297,75 @@ namespace EarlyInterventionCare.Api.Data.Migrations
                         .HasDatabaseName("ix_case_status_histories_case_time");
 
                     b.ToTable("case_status_histories", (string)null);
+
+                    MySqlEntityTypeBuilderExtensions.HasCharSet(b, "utf8mb4");
+                    MySqlEntityTypeBuilderExtensions.UseCollation(b, "utf8mb4_unicode_ci");
+                });
+
+            modelBuilder.Entity("EarlyInterventionCare.Api.Data.Entities.GuardianContact", b =>
+                {
+                    b.Property<Guid>("GuardianId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("guardian_id")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid>("GuardianId"), "ascii");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("display_name");
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(254)
+                        .HasColumnType("varchar(254)")
+                        .HasColumnName("email");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("organization_id")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid>("OrganizationId"), "ascii");
+
+                    b.Property<Guid?>("ParentUserId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("parent_user_id")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid?>("ParentUserId"), "ascii");
+
+                    b.Property<string>("Phone")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("phone");
+
+                    b.Property<uint>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int unsigned")
+                        .HasColumnName("revision");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.HasKey("GuardianId");
+
+                    b.HasIndex("ParentUserId");
+
+                    b.HasIndex("OrganizationId", "ParentUserId");
+
+                    b.HasIndex("OrganizationId", "Phone")
+                        .IsUnique()
+                        .HasDatabaseName("uq_guardians_organization_phone");
+
+                    b.ToTable("guardians", (string)null);
 
                     MySqlEntityTypeBuilderExtensions.HasCharSet(b, "utf8mb4");
                     MySqlEntityTypeBuilderExtensions.UseCollation(b, "utf8mb4_unicode_ci");
@@ -973,6 +1136,30 @@ namespace EarlyInterventionCare.Api.Data.Migrations
                     MySqlEntityTypeBuilderExtensions.UseCollation(b, "utf8mb4_unicode_ci");
                 });
 
+            modelBuilder.Entity("EarlyInterventionCare.Api.Data.Entities.CaseGuardian", b =>
+                {
+                    b.HasOne("EarlyInterventionCare.Api.Data.Entities.CaseRecord", null)
+                        .WithMany()
+                        .HasForeignKey("CaseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EarlyInterventionCare.Api.Data.Entities.GuardianContact", null)
+                        .WithMany()
+                        .HasForeignKey("GuardianId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("EarlyInterventionCare.Api.Data.Entities.CaseRecord", b =>
+                {
+                    b.HasOne("EarlyInterventionCare.Api.Models.Authentication.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_cases_organizations_organization_id");
+                });
+
             modelBuilder.Entity("EarlyInterventionCare.Api.Data.Entities.CaseStatusHistory", b =>
                 {
                     b.HasOne("EarlyInterventionCare.Api.Data.Entities.CaseRecord", null)
@@ -989,6 +1176,20 @@ namespace EarlyInterventionCare.Api.Data.Migrations
                         .HasConstraintName("fk_case_status_histories_changed_by_user");
 
                     b.Navigation("ChangedByUser");
+                });
+
+            modelBuilder.Entity("EarlyInterventionCare.Api.Data.Entities.GuardianContact", b =>
+                {
+                    b.HasOne("EarlyInterventionCare.Api.Models.Authentication.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EarlyInterventionCare.Api.Models.Authentication.User", null)
+                        .WithMany()
+                        .HasForeignKey("ParentUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("EarlyInterventionCare.Api.Data.Entities.QuestionnaireDraft", b =>

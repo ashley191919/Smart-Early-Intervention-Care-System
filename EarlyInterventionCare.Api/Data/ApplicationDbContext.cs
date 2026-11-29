@@ -8,6 +8,8 @@ namespace EarlyInterventionCare.Api.Data;
 public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : DbContext(options)
 {
     public DbSet<CaseRecord> Cases => Set<CaseRecord>();
+    public DbSet<GuardianContact> Guardians => Set<GuardianContact>();
+    public DbSet<CaseGuardian> CaseGuardians => Set<CaseGuardian>();
     public DbSet<Questionnaire> Questionnaires => Set<Questionnaire>();
     public DbSet<QuestionnaireVersion> QuestionnaireVersions => Set<QuestionnaireVersion>();
     public DbSet<QuestionnaireTask> QuestionnaireTasks => Set<QuestionnaireTask>();
