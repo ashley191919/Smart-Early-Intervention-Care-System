@@ -111,6 +111,11 @@ internal static class ParentDefinitionIntegrationChecks
         await db.CaseGuardians.Where(l => l.CaseId == caseId && l.GuardianId == guardianId).ExecuteUpdateAsync(s => s.SetProperty(l => l.BoundAtUtc, (DateTime?)null)); await Reject(HttpStatusCode.NotFound);
         await db.CaseGuardians.Where(l => l.CaseId == caseId && l.GuardianId == guardianId).ExecuteUpdateAsync(s => s.SetProperty(l => l.BoundAtUtc, DateTime.UtcNow));
 
+        await db.CaseGuardians.Where(l => l.CaseId == caseId && l.GuardianId == guardianId).ExecuteUpdateAsync(s => s.SetProperty(l => l.RevokedAtUtc, (DateTime?)DateTime.UtcNow));
+        await Reject(HttpStatusCode.NotFound);
+        Check((await client.GetAsync($"/api/parent/cases/{caseId}/tasks")).StatusCode == HttpStatusCode.NotFound, "Revoked timestamp excludes task list even with inconsistent ACTIVE status");
+        await db.CaseGuardians.Where(l => l.CaseId == caseId && l.GuardianId == guardianId).ExecuteUpdateAsync(s => s.SetProperty(l => l.RevokedAtUtc, (DateTime?)null));
+
         var scope = new GuardianQuestionnaireDefinitionAccess(new CaseAccessService(db));
         var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim("userId", parentId.ToString())], "Bearer"));
         var realStore = new EfQuestionnaireDefinitionStore(db);

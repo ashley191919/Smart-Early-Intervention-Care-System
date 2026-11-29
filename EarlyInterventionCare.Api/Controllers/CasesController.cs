@@ -27,9 +27,9 @@ public sealed class CasesController(CaseAccessService access, CaseGuardianServic
     [HttpGet("api/cases")]
     public async Task<IActionResult> List(int page = 1, int pageSize = 20, CancellationToken ct = default) => Ok(await service.ListAsync(await access.ActorAsync(User, ct), page, pageSize, ct));
     [HttpGet("api/cases/{caseId:guid}")]
-    public async Task<IActionResult> Detail(Guid caseId, CancellationToken ct) => Ok(CaseGuardianService.Dto(await service.ReadAsync(await access.ActorAsync(User, ct), caseId, ct)));
+    public async Task<IActionResult> Detail(Guid caseId, CancellationToken ct) => Ok(await service.DetailAsync(await access.ActorAsync(User, ct), caseId, ct));
     [HttpPost("api/cases")]
-    public async Task<IActionResult> Create(CaseInput input, CancellationToken ct) { var c = await service.CreateAsync(await access.ActorAsync(User, ct), input, ct); return CreatedAtAction(nameof(Detail), new { caseId = c.CaseId }, c); }
+    public async Task<IActionResult> Create(CaseCreateInput input, CancellationToken ct) { var c = await service.CreateAsync(await access.MedicalActorAsync(User, ct), input, ct); return CreatedAtAction(nameof(Detail), new { caseId = c.CaseId }, c); }
     [HttpPut("api/cases/{caseId:guid}")]
     public async Task<IActionResult> Update(Guid caseId, CaseUpdateInput input, CancellationToken ct) => Ok(await service.UpdateAsync(await access.ActorAsync(User, ct), caseId, input, ct));
     [HttpGet("api/cases/{caseId:guid}/guardians")]

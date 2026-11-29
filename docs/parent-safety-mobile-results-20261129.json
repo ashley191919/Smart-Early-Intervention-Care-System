@@ -1,0 +1,1032 @@
+{
+  "date": "2026-11-29",
+  "branch": "codex/integration-parent-model-union",
+  "baseHead": "29708e13b11f90f2b7e556086737f020c1593ff6",
+  "workingTreeUncommitted": true,
+  "scope": "SQLite/TestServer and Chrome synthetic fixture; answer Gateway is Fake; no MySQL/SMTP/production acceptance",
+  "backend": {
+    "ParentV53": {
+      "pass": 406,
+      "newSecurityChecks": 73
+    },
+    "CaseGuardianEmail": {
+      "pass": 265,
+      "includesDefinition": 76
+    },
+    "DefaultGatewayClosed": {
+      "pass": 256,
+      "includesHttpChecks": 6
+    }
+  },
+  "frontend": {
+    "pass": 99,
+    "fail": 0
+  },
+  "build": {
+    "configuration": "Release",
+    "warnings": 0,
+    "errors": 0
+  },
+  "browserReports": [
+    {
+      "result": "PASS",
+      "mode": "journey",
+      "viewport": "1440x900",
+      "checks": 61,
+      "artifactDirectory": "C:\\Users\\ashle\\AppData\\Local\\Temp\\earlycare-step7-browser-gnvbz7",
+      "evidence": [
+        {
+          "label": "fresh server consent is required",
+          "result": "PASS"
+        },
+        {
+          "label": "no protected HTTP data before consent",
+          "result": "PASS"
+        },
+        {
+          "label": "data-use consent mandatory before entry",
+          "result": "PASS"
+        },
+        {
+          "label": "exact viewport consent",
+          "result": "PASS"
+        },
+        {
+          "label": "no horizontal overflow consent",
+          "result": "PASS"
+        },
+        {
+          "label": "dialog bounds consent",
+          "result": "PASS"
+        },
+        {
+          "label": "reachable consent .parent-entry-consent button[type=\"submit\"]",
+          "result": "PASS"
+        },
+        {
+          "label": "44px touch target consent .parent-entry-consent button[type=\"submit\"]",
+          "result": "PASS"
+        },
+        {
+          "label": "server saves teacher refusal without blocking parent",
+          "result": "PASS"
+        },
+        {
+          "label": "all assigned questions rendered",
+          "result": "PASS"
+        },
+        {
+          "label": "relationship is not inferred from Guardian",
+          "result": "PASS"
+        },
+        {
+          "label": "five relationship choices remain available",
+          "result": "PASS"
+        },
+        {
+          "label": "all form controls have labels",
+          "result": "PASS"
+        },
+        {
+          "label": "form text not reduced below 14px",
+          "result": "PASS"
+        },
+        {
+          "label": "incomplete form never submits",
+          "result": "PASS"
+        },
+        {
+          "label": "exact viewport partial-draft",
+          "result": "PASS"
+        },
+        {
+          "label": "no horizontal overflow partial-draft",
+          "result": "PASS"
+        },
+        {
+          "label": "dialog bounds partial-draft",
+          "result": "PASS"
+        },
+        {
+          "label": "reachable partial-draft #close-modal",
+          "result": "PASS"
+        },
+        {
+          "label": "44px touch target partial-draft #close-modal",
+          "result": "PASS"
+        },
+        {
+          "label": "reachable partial-draft [data-form-save]",
+          "result": "PASS"
+        },
+        {
+          "label": "44px touch target partial-draft [data-form-save]",
+          "result": "PASS"
+        },
+        {
+          "label": "partial draft and chosen relationship saved via HTTP",
+          "result": "PASS"
+        },
+        {
+          "label": "page reload resumes name and relationship",
+          "result": "PASS"
+        },
+        {
+          "label": "exact viewport leave-reminder",
+          "result": "PASS"
+        },
+        {
+          "label": "no horizontal overflow leave-reminder",
+          "result": "PASS"
+        },
+        {
+          "label": "dialog bounds leave-reminder",
+          "result": "PASS"
+        },
+        {
+          "label": "reachable leave-reminder [data-keep]",
+          "result": "PASS"
+        },
+        {
+          "label": "44px touch target leave-reminder [data-keep]",
+          "result": "PASS"
+        },
+        {
+          "label": "reachable leave-reminder [data-discard]",
+          "result": "PASS"
+        },
+        {
+          "label": "44px touch target leave-reminder [data-discard]",
+          "result": "PASS"
+        },
+        {
+          "label": "safe keep-editing choice initially focused",
+          "result": "PASS"
+        },
+        {
+          "label": "keep editing preserves unsaved date",
+          "result": "PASS"
+        },
+        {
+          "label": "conflict retains unsaved input",
+          "result": "PASS"
+        },
+        {
+          "label": "exact viewport revision-conflict",
+          "result": "PASS"
+        },
+        {
+          "label": "no horizontal overflow revision-conflict",
+          "result": "PASS"
+        },
+        {
+          "label": "dialog bounds revision-conflict",
+          "result": "PASS"
+        },
+        {
+          "label": "reachable revision-conflict [data-form-reload]",
+          "result": "PASS"
+        },
+        {
+          "label": "44px touch target revision-conflict [data-form-reload]",
+          "result": "PASS"
+        },
+        {
+          "label": "reachable revision-conflict #modal [data-close-definition]",
+          "result": "PASS"
+        },
+        {
+          "label": "44px touch target revision-conflict #modal [data-close-definition]",
+          "result": "PASS"
+        },
+        {
+          "label": "reload warns before discarding local changes",
+          "result": "PASS"
+        },
+        {
+          "label": "server revision advances with saved answer and relationship",
+          "result": "PASS"
+        },
+        {
+          "label": "unavailable service does not erase unsaved text",
+          "result": "PASS"
+        },
+        {
+          "label": "exact viewport unavailable",
+          "result": "PASS"
+        },
+        {
+          "label": "no horizontal overflow unavailable",
+          "result": "PASS"
+        },
+        {
+          "label": "dialog bounds unavailable",
+          "result": "PASS"
+        },
+        {
+          "label": "reachable unavailable [data-form-reload]",
+          "result": "PASS"
+        },
+        {
+          "label": "44px touch target unavailable [data-form-reload]",
+          "result": "PASS"
+        },
+        {
+          "label": "reachable unavailable #modal [data-close-definition]",
+          "result": "PASS"
+        },
+        {
+          "label": "44px touch target unavailable #modal [data-close-definition]",
+          "result": "PASS"
+        },
+        {
+          "label": "submission locks form",
+          "result": "PASS"
+        },
+        {
+          "label": "duplicate click cannot issue second submission",
+          "result": "PASS"
+        },
+        {
+          "label": "exact viewport receipt",
+          "result": "PASS"
+        },
+        {
+          "label": "no horizontal overflow receipt",
+          "result": "PASS"
+        },
+        {
+          "label": "dialog bounds receipt",
+          "result": "PASS"
+        },
+        {
+          "label": "reachable receipt #modal [data-close-definition]",
+          "result": "PASS"
+        },
+        {
+          "label": "44px touch target receipt #modal [data-close-definition]",
+          "result": "PASS"
+        },
+        {
+          "label": "authorized API receipt matches UI",
+          "result": "PASS"
+        },
+        {
+          "label": "history entry reopens the original receipt",
+          "result": "PASS"
+        },
+        {
+          "label": "receipt/history views never submit again",
+          "result": "PASS"
+        }
+      ],
+      "scope": "Actual Chrome + local HTTP SQLite Consent / Fake answer Gateway; no MySQL persistence"
+    },
+    {
+      "result": "PASS",
+      "mode": "journey",
+      "viewport": "390x844",
+      "checks": 67,
+      "artifactDirectory": "C:\\Users\\ashle\\AppData\\Local\\Temp\\earlycare-step7-browser-66DT9e",
+      "evidence": [
+        {
+          "label": "fresh server consent is required",
+          "result": "PASS"
+        },
+        {
+          "label": "no protected HTTP data before consent",
+          "result": "PASS"
+        },
+        {
+          "label": "data-use consent mandatory before entry",
+          "result": "PASS"
+        },
+        {
+          "label": "exact viewport consent",
+          "result": "PASS"
+        },
+        {
+          "label": "no horizontal overflow consent",
+          "result": "PASS"
+        },
+        {
+          "label": "dialog bounds consent",
+          "result": "PASS"
+        },
+        {
+          "label": "reachable consent .parent-entry-consent button[type=\"submit\"]",
+          "result": "PASS"
+        },
+        {
+          "label": "44px touch target consent .parent-entry-consent button[type=\"submit\"]",
+          "result": "PASS"
+        },
+        {
+          "label": "mobile menu opens",
+          "result": "PASS"
+        },
+        {
+          "label": "mobile menu closes after navigation",
+          "result": "PASS"
+        },
+        {
+          "label": "server saves teacher refusal without blocking parent",
+          "result": "PASS"
+        },
+        {
+          "label": "all assigned questions rendered",
+          "result": "PASS"
+        },
+        {
+          "label": "relationship is not inferred from Guardian",
+          "result": "PASS"
+        },
+        {
+          "label": "five relationship choices remain available",
+          "result": "PASS"
+        },
+        {
+          "label": "all form controls have labels",
+          "result": "PASS"
+        },
+        {
+          "label": "form text not reduced below 14px",
+          "result": "PASS"
+        },
+        {
+          "label": "incomplete form never submits",
+          "result": "PASS"
+        },
+        {
+          "label": "exact viewport partial-draft",
+          "result": "PASS"
+        },
+        {
+          "label": "no horizontal overflow partial-draft",
+          "result": "PASS"
+        },
+        {
+          "label": "dialog bounds partial-draft",
+          "result": "PASS"
+        },
+        {
+          "label": "reachable partial-draft #close-modal",
+          "result": "PASS"
+        },
+        {
+          "label": "44px touch target partial-draft #close-modal",
+          "result": "PASS"
+        },
+        {
+          "label": "reachable partial-draft [data-form-save]",
+          "result": "PASS"
+        },
+        {
+          "label": "44px touch target partial-draft [data-form-save]",
+          "result": "PASS"
+        },
+        {
+          "label": "partial draft and chosen relationship saved via HTTP",
+          "result": "PASS"
+        },
+        {
+          "label": "mobile menu opens",
+          "result": "PASS"
+        },
+        {
+          "label": "mobile menu closes after navigation",
+          "result": "PASS"
+        },
+        {
+          "label": "page reload resumes name and relationship",
+          "result": "PASS"
+        },
+        {
+          "label": "exact viewport leave-reminder",
+          "result": "PASS"
+        },
+        {
+          "label": "no horizontal overflow leave-reminder",
+          "result": "PASS"
+        },
+        {
+          "label": "dialog bounds leave-reminder",
+          "result": "PASS"
+        },
+        {
+          "label": "reachable leave-reminder [data-keep]",
+          "result": "PASS"
+        },
+        {
+          "label": "44px touch target leave-reminder [data-keep]",
+          "result": "PASS"
+        },
+        {
+          "label": "reachable leave-reminder [data-discard]",
+          "result": "PASS"
+        },
+        {
+          "label": "44px touch target leave-reminder [data-discard]",
+          "result": "PASS"
+        },
+        {
+          "label": "safe keep-editing choice initially focused",
+          "result": "PASS"
+        },
+        {
+          "label": "keep editing preserves unsaved date",
+          "result": "PASS"
+        },
+        {
+          "label": "conflict retains unsaved input",
+          "result": "PASS"
+        },
+        {
+          "label": "exact viewport revision-conflict",
+          "result": "PASS"
+        },
+        {
+          "label": "no horizontal overflow revision-conflict",
+          "result": "PASS"
+        },
+        {
+          "label": "dialog bounds revision-conflict",
+          "result": "PASS"
+        },
+        {
+          "label": "reachable revision-conflict [data-form-reload]",
+          "result": "PASS"
+        },
+        {
+          "label": "44px touch target revision-conflict [data-form-reload]",
+          "result": "PASS"
+        },
+        {
+          "label": "reachable revision-conflict #modal [data-close-definition]",
+          "result": "PASS"
+        },
+        {
+          "label": "44px touch target revision-conflict #modal [data-close-definition]",
+          "result": "PASS"
+        },
+        {
+          "label": "reload warns before discarding local changes",
+          "result": "PASS"
+        },
+        {
+          "label": "server revision advances with saved answer and relationship",
+          "result": "PASS"
+        },
+        {
+          "label": "unavailable service does not erase unsaved text",
+          "result": "PASS"
+        },
+        {
+          "label": "exact viewport unavailable",
+          "result": "PASS"
+        },
+        {
+          "label": "no horizontal overflow unavailable",
+          "result": "PASS"
+        },
+        {
+          "label": "dialog bounds unavailable",
+          "result": "PASS"
+        },
+        {
+          "label": "reachable unavailable [data-form-reload]",
+          "result": "PASS"
+        },
+        {
+          "label": "44px touch target unavailable [data-form-reload]",
+          "result": "PASS"
+        },
+        {
+          "label": "reachable unavailable #modal [data-close-definition]",
+          "result": "PASS"
+        },
+        {
+          "label": "44px touch target unavailable #modal [data-close-definition]",
+          "result": "PASS"
+        },
+        {
+          "label": "submission locks form",
+          "result": "PASS"
+        },
+        {
+          "label": "duplicate click cannot issue second submission",
+          "result": "PASS"
+        },
+        {
+          "label": "exact viewport receipt",
+          "result": "PASS"
+        },
+        {
+          "label": "no horizontal overflow receipt",
+          "result": "PASS"
+        },
+        {
+          "label": "dialog bounds receipt",
+          "result": "PASS"
+        },
+        {
+          "label": "reachable receipt #modal [data-close-definition]",
+          "result": "PASS"
+        },
+        {
+          "label": "44px touch target receipt #modal [data-close-definition]",
+          "result": "PASS"
+        },
+        {
+          "label": "authorized API receipt matches UI",
+          "result": "PASS"
+        },
+        {
+          "label": "mobile menu opens",
+          "result": "PASS"
+        },
+        {
+          "label": "mobile menu closes after navigation",
+          "result": "PASS"
+        },
+        {
+          "label": "history entry reopens the original receipt",
+          "result": "PASS"
+        },
+        {
+          "label": "receipt/history views never submit again",
+          "result": "PASS"
+        }
+      ],
+      "scope": "Actual Chrome + local HTTP SQLite Consent / Fake answer Gateway; no MySQL persistence"
+    },
+    {
+      "result": "PASS",
+      "mode": "journey",
+      "viewport": "768x1024",
+      "checks": 67,
+      "artifactDirectory": "C:\\Users\\ashle\\AppData\\Local\\Temp\\earlycare-step7-browser-oFvnLo",
+      "evidence": [
+        {
+          "label": "fresh server consent is required",
+          "result": "PASS"
+        },
+        {
+          "label": "no protected HTTP data before consent",
+          "result": "PASS"
+        },
+        {
+          "label": "data-use consent mandatory before entry",
+          "result": "PASS"
+        },
+        {
+          "label": "exact viewport consent",
+          "result": "PASS"
+        },
+        {
+          "label": "no horizontal overflow consent",
+          "result": "PASS"
+        },
+        {
+          "label": "dialog bounds consent",
+          "result": "PASS"
+        },
+        {
+          "label": "reachable consent .parent-entry-consent button[type=\"submit\"]",
+          "result": "PASS"
+        },
+        {
+          "label": "44px touch target consent .parent-entry-consent button[type=\"submit\"]",
+          "result": "PASS"
+        },
+        {
+          "label": "mobile menu opens",
+          "result": "PASS"
+        },
+        {
+          "label": "mobile menu closes after navigation",
+          "result": "PASS"
+        },
+        {
+          "label": "server saves teacher refusal without blocking parent",
+          "result": "PASS"
+        },
+        {
+          "label": "all assigned questions rendered",
+          "result": "PASS"
+        },
+        {
+          "label": "relationship is not inferred from Guardian",
+          "result": "PASS"
+        },
+        {
+          "label": "five relationship choices remain available",
+          "result": "PASS"
+        },
+        {
+          "label": "all form controls have labels",
+          "result": "PASS"
+        },
+        {
+          "label": "form text not reduced below 14px",
+          "result": "PASS"
+        },
+        {
+          "label": "incomplete form never submits",
+          "result": "PASS"
+        },
+        {
+          "label": "exact viewport partial-draft",
+          "result": "PASS"
+        },
+        {
+          "label": "no horizontal overflow partial-draft",
+          "result": "PASS"
+        },
+        {
+          "label": "dialog bounds partial-draft",
+          "result": "PASS"
+        },
+        {
+          "label": "reachable partial-draft #close-modal",
+          "result": "PASS"
+        },
+        {
+          "label": "44px touch target partial-draft #close-modal",
+          "result": "PASS"
+        },
+        {
+          "label": "reachable partial-draft [data-form-save]",
+          "result": "PASS"
+        },
+        {
+          "label": "44px touch target partial-draft [data-form-save]",
+          "result": "PASS"
+        },
+        {
+          "label": "partial draft and chosen relationship saved via HTTP",
+          "result": "PASS"
+        },
+        {
+          "label": "mobile menu opens",
+          "result": "PASS"
+        },
+        {
+          "label": "mobile menu closes after navigation",
+          "result": "PASS"
+        },
+        {
+          "label": "page reload resumes name and relationship",
+          "result": "PASS"
+        },
+        {
+          "label": "exact viewport leave-reminder",
+          "result": "PASS"
+        },
+        {
+          "label": "no horizontal overflow leave-reminder",
+          "result": "PASS"
+        },
+        {
+          "label": "dialog bounds leave-reminder",
+          "result": "PASS"
+        },
+        {
+          "label": "reachable leave-reminder [data-keep]",
+          "result": "PASS"
+        },
+        {
+          "label": "44px touch target leave-reminder [data-keep]",
+          "result": "PASS"
+        },
+        {
+          "label": "reachable leave-reminder [data-discard]",
+          "result": "PASS"
+        },
+        {
+          "label": "44px touch target leave-reminder [data-discard]",
+          "result": "PASS"
+        },
+        {
+          "label": "safe keep-editing choice initially focused",
+          "result": "PASS"
+        },
+        {
+          "label": "keep editing preserves unsaved date",
+          "result": "PASS"
+        },
+        {
+          "label": "conflict retains unsaved input",
+          "result": "PASS"
+        },
+        {
+          "label": "exact viewport revision-conflict",
+          "result": "PASS"
+        },
+        {
+          "label": "no horizontal overflow revision-conflict",
+          "result": "PASS"
+        },
+        {
+          "label": "dialog bounds revision-conflict",
+          "result": "PASS"
+        },
+        {
+          "label": "reachable revision-conflict [data-form-reload]",
+          "result": "PASS"
+        },
+        {
+          "label": "44px touch target revision-conflict [data-form-reload]",
+          "result": "PASS"
+        },
+        {
+          "label": "reachable revision-conflict #modal [data-close-definition]",
+          "result": "PASS"
+        },
+        {
+          "label": "44px touch target revision-conflict #modal [data-close-definition]",
+          "result": "PASS"
+        },
+        {
+          "label": "reload warns before discarding local changes",
+          "result": "PASS"
+        },
+        {
+          "label": "server revision advances with saved answer and relationship",
+          "result": "PASS"
+        },
+        {
+          "label": "unavailable service does not erase unsaved text",
+          "result": "PASS"
+        },
+        {
+          "label": "exact viewport unavailable",
+          "result": "PASS"
+        },
+        {
+          "label": "no horizontal overflow unavailable",
+          "result": "PASS"
+        },
+        {
+          "label": "dialog bounds unavailable",
+          "result": "PASS"
+        },
+        {
+          "label": "reachable unavailable [data-form-reload]",
+          "result": "PASS"
+        },
+        {
+          "label": "44px touch target unavailable [data-form-reload]",
+          "result": "PASS"
+        },
+        {
+          "label": "reachable unavailable #modal [data-close-definition]",
+          "result": "PASS"
+        },
+        {
+          "label": "44px touch target unavailable #modal [data-close-definition]",
+          "result": "PASS"
+        },
+        {
+          "label": "submission locks form",
+          "result": "PASS"
+        },
+        {
+          "label": "duplicate click cannot issue second submission",
+          "result": "PASS"
+        },
+        {
+          "label": "exact viewport receipt",
+          "result": "PASS"
+        },
+        {
+          "label": "no horizontal overflow receipt",
+          "result": "PASS"
+        },
+        {
+          "label": "dialog bounds receipt",
+          "result": "PASS"
+        },
+        {
+          "label": "reachable receipt #modal [data-close-definition]",
+          "result": "PASS"
+        },
+        {
+          "label": "44px touch target receipt #modal [data-close-definition]",
+          "result": "PASS"
+        },
+        {
+          "label": "authorized API receipt matches UI",
+          "result": "PASS"
+        },
+        {
+          "label": "mobile menu opens",
+          "result": "PASS"
+        },
+        {
+          "label": "mobile menu closes after navigation",
+          "result": "PASS"
+        },
+        {
+          "label": "history entry reopens the original receipt",
+          "result": "PASS"
+        },
+        {
+          "label": "receipt/history views never submit again",
+          "result": "PASS"
+        }
+      ],
+      "scope": "Actual Chrome + local HTTP SQLite Consent / Fake answer Gateway; no MySQL persistence"
+    },
+    {
+      "result": "PASS",
+      "mode": "submit",
+      "viewport": "multiple",
+      "checks": 43,
+      "artifactDirectory": "C:\\Users\\ashle\\AppData\\Local\\Temp\\earlycare-step7-browser-N6fbWH",
+      "evidence": [
+        {
+          "label": "missing required relationship never POSTs",
+          "result": "PASS"
+        },
+        {
+          "label": "submit remains disabled while awaiting response",
+          "result": "PASS"
+        },
+        {
+          "label": "double click produces one POST",
+          "result": "PASS"
+        },
+        {
+          "label": "unknown submit retains name",
+          "result": "PASS"
+        },
+        {
+          "label": "unknown result prevents changed payload or draft save",
+          "result": "PASS"
+        },
+        {
+          "label": "exact submit-pending viewport 1440x900",
+          "result": "PASS"
+        },
+        {
+          "label": "no horizontal submit-pending overflow 1440x900",
+          "result": "PASS"
+        },
+        {
+          "label": "submit-pending dialog within viewport 1440x900",
+          "result": "PASS"
+        },
+        {
+          "label": "submit-pending button reachable [data-form-submit] 1440x900",
+          "result": "PASS"
+        },
+        {
+          "label": "submit-pending button reachable [data-form-receipt] 1440x900",
+          "result": "PASS"
+        },
+        {
+          "label": "exact submit-pending viewport 390x844",
+          "result": "PASS"
+        },
+        {
+          "label": "no horizontal submit-pending overflow 390x844",
+          "result": "PASS"
+        },
+        {
+          "label": "submit-pending dialog within viewport 390x844",
+          "result": "PASS"
+        },
+        {
+          "label": "submit-pending button reachable [data-form-submit] 390x844",
+          "result": "PASS"
+        },
+        {
+          "label": "submit-pending button reachable [data-form-receipt] 390x844",
+          "result": "PASS"
+        },
+        {
+          "label": "exact submit-pending viewport 768x1024",
+          "result": "PASS"
+        },
+        {
+          "label": "no horizontal submit-pending overflow 768x1024",
+          "result": "PASS"
+        },
+        {
+          "label": "submit-pending dialog within viewport 768x1024",
+          "result": "PASS"
+        },
+        {
+          "label": "submit-pending button reachable [data-form-submit] 768x1024",
+          "result": "PASS"
+        },
+        {
+          "label": "submit-pending button reachable [data-form-receipt] 768x1024",
+          "result": "PASS"
+        },
+        {
+          "label": "only explicit retry sends second POST",
+          "result": "PASS"
+        },
+        {
+          "label": "retry keeps original key",
+          "result": "PASS"
+        },
+        {
+          "label": "retry keeps exact serialized body",
+          "result": "PASS"
+        },
+        {
+          "label": "summary failure cannot erase confirmed submission",
+          "result": "PASS"
+        },
+        {
+          "label": "exact submit-receipt viewport 1440x900",
+          "result": "PASS"
+        },
+        {
+          "label": "no horizontal submit-receipt overflow 1440x900",
+          "result": "PASS"
+        },
+        {
+          "label": "submit-receipt dialog within viewport 1440x900",
+          "result": "PASS"
+        },
+        {
+          "label": "submit-receipt button reachable [data-form-refresh-status] 1440x900",
+          "result": "PASS"
+        },
+        {
+          "label": "submit-receipt button reachable #modal [data-close-definition] 1440x900",
+          "result": "PASS"
+        },
+        {
+          "label": "exact submit-receipt viewport 390x844",
+          "result": "PASS"
+        },
+        {
+          "label": "no horizontal submit-receipt overflow 390x844",
+          "result": "PASS"
+        },
+        {
+          "label": "submit-receipt dialog within viewport 390x844",
+          "result": "PASS"
+        },
+        {
+          "label": "submit-receipt button reachable [data-form-refresh-status] 390x844",
+          "result": "PASS"
+        },
+        {
+          "label": "submit-receipt button reachable #modal [data-close-definition] 390x844",
+          "result": "PASS"
+        },
+        {
+          "label": "exact submit-receipt viewport 768x1024",
+          "result": "PASS"
+        },
+        {
+          "label": "no horizontal submit-receipt overflow 768x1024",
+          "result": "PASS"
+        },
+        {
+          "label": "submit-receipt dialog within viewport 768x1024",
+          "result": "PASS"
+        },
+        {
+          "label": "submit-receipt button reachable [data-form-refresh-status] 768x1024",
+          "result": "PASS"
+        },
+        {
+          "label": "submit-receipt button reachable #modal [data-close-definition] 768x1024",
+          "result": "PASS"
+        },
+        {
+          "label": "manual refresh does not submit again",
+          "result": "PASS"
+        },
+        {
+          "label": "server task state drives completion count",
+          "result": "PASS"
+        },
+        {
+          "label": "authorized receipt GET returns original response ID",
+          "result": "PASS"
+        },
+        {
+          "label": "historical receipt lookup sends no new POST",
+          "result": "PASS"
+        }
+      ],
+      "scope": "Actual Chrome + local HTTP SQLite Consent / Fake answer Gateway; no MySQL persistence"
+    }
+  ],
+  "blocked": [
+    "real Gateway and MySQL persistence / restart",
+    "shared transaction concurrency / ABA / Stamp / lock protocol",
+    "approved consent text and scope",
+    "approved Email OTP and real shared login / binding environment",
+    "medical-side submitted-state integration",
+    "physical mobile device / Safari / soft-keyboard checks"
+  ]
+}

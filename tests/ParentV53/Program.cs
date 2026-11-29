@@ -115,6 +115,7 @@ var policy = new ParentQuestionnaireAccess(db, actors, access, consents, new Fak
 var context = await policy.RequireAsync(principal, tasks[0].TaskId, true, db);
 Check(context.GuardianId != Guid.Empty && ReferenceEquals(context.Principal, principal), "server guardian precheck retains original principal");
 Check(context.Evidence is null, "current precheck does not fabricate missing persistent evidence");
+await ParentTransactionAdapterChecks.RunAsync(db, options, policy, context, tasks[0].TaskId, Check);
 await Error(async () => { await new UnavailableParentQuestionnaireGateway().GetDraftAsync(context, tasks[0].TaskId); }, "PARENT_GATEWAY_UNAVAILABLE");
 var duplicateGuardian = new GuardianContact { GuardianId = Guid.NewGuid(), OrganizationId = org.Id,
     ParentUserId = users[0].Id, DisplayName = "ambiguous synthetic contact", Phone = "0900000999", Email = users[0].Email! };
@@ -197,6 +198,7 @@ Check((await caseConsents.ContextAsync(principal)).Targets.Single().CaseId == ch
 await Error(async () => { await caseConsents.RecordAsync(principal, record with { DocumentVersionId = caseDoc.DocumentVersionId, RequestId = Guid.NewGuid(), CaseId = foreignChild.CaseId }); }, "CASE_NOT_FOUND");
 await caseConsents.RecordAsync(principal, record with { DocumentVersionId = caseDoc.DocumentVersionId, RequestId = Guid.NewGuid(), CaseId = child.CaseId });
 Check((await caseConsents.RequireAsync(actor, child.CaseId)).CaseId == child.CaseId, "CASE consent persisted");
+await ConsentPreparationChecks.RunAsync(db, options, clock, users, child, Check);
 
 // HTTP host uses real signed JWT validation, EF Consent and the Guardian adapter.
 // TestServer can exercise the default Gateway or the fixture-only Gateway without loading secrets.
@@ -236,6 +238,24 @@ if (serve)
     await db.QuestionnaireTasks.Where(t => t.TaskId != tasks[1].TaskId).ExecuteUpdateAsync(s => s.SetProperty(t => t.TaskStatus, "CANCELLED"));
     app.UseStaticFiles(new StaticFileOptions { FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(Path.GetFullPath("EarlyInterventionCare.Api/wwwroot")) });
     app.MapGet("/fixture-login", () => Microsoft.AspNetCore.Http.Results.Content("<meta charset='utf-8'><script src='/js/parent-session.js'></script><script>EarlyCareParentSession.signIn({role:'PARENT',accessToken:'" + tokens.CreateToken(users[3].Id, users[3].Username, "PARENT").AccessToken + "'});</script>", "text/html"));
+}
+// Explicit synthetic document-change scenario for browser verification only.
+if (serve && args.Contains("--consent-version-change"))
+{
+    var changed = false;
+    app.Use(async (requestContext, next) =>
+    {
+        if (!changed && requestContext.Request.Method == "POST" && requestContext.Request.Path == "/api/parent/consent")
+        {
+            changed = true;
+            const string updatedText = "第二版隔離測試文件，僅供操作驗證，非院方核准本文。";
+            await using var fixtureDb = new ApplicationDbContext(options);
+            await fixtureDb.Set<ConsentDocumentVersion>().Where(d => d.DocumentVersionId == doc.DocumentVersionId)
+                .ExecuteUpdateAsync(s => s.SetProperty(d => d.Version, "test-2")
+                    .SetProperty(d => d.Content, updatedText).SetProperty(d => d.ContentHash, ParentConsentService.Hash(updatedText)));
+        }
+        await next();
+    });
 }
 app.UseAuthentication(); app.UseAuthorization(); app.UseRateLimiter(); app.MapControllers(); await app.StartAsync();
 if (serve) { Console.WriteLine("ISOLATED SQLite Consent + Fake answer Gateway: http://127.0.0.1:5185/fixture-login. No MySQL/SMTP. Consent text NOT hospital-approved."); await app.WaitForShutdownAsync(); return; }
@@ -290,6 +310,8 @@ if (gatewayClosedCheck)
     Console.WriteLine($"PASS: {checks} V5.3 checks including 6 default-Gateway HTTP checks; SQLite and TestServer only.");
     return;
 }
+await ParentSecurityAcceptanceChecks.RunAsync(http, db, fakeState, users[3].Id, tasks[1].TaskId,
+    foreignChild.CaseId, doc.DocumentVersionId, Check);
 // Cross-author responses must not reveal task state even before Gateway execution.
 var hiddenTask = tasks[2]; var hiddenRoute = "/api/parent/tasks/" + hiddenTask.TaskId;
 foreach (var status in new[] { "PENDING", "IN_PROGRESS", "SUBMITTED", "ARCHIVED" })

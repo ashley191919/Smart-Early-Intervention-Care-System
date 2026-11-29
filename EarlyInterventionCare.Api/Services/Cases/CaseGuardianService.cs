@@ -23,7 +23,7 @@ public sealed class CaseGuardianService(ApplicationDbContext db, CaseAccessServi
     void Validate(CaseInput input)
     {
         Name(input.ChildName);
-        if (!CaseFieldValidation.IsValidNationalId(input.NationalId) || string.IsNullOrWhiteSpace(input.Address) || input.Address.Trim().Length > 300) throw new CaseAccessException("INVALID_INPUT", 400, "請確認身分證字號檢查碼與必填地址。");
+        if (!CaseFieldValidation.IsValidNationalId(input.NationalId) || input.Address?.Trim().Length > 300) throw new CaseAccessException("INVALID_INPUT", 400, "請確認身分證字號檢查碼與地址長度。");
         var today = DateOnly.FromDateTime(Now.AddHours(8));
         if (input.BirthDate == default || input.BirthDate > today || input.BirthDate < today.AddYears(-120) || input.Sex is not ("MALE" or "FEMALE" or "UNKNOWN")) throw new CaseAccessException("INVALID_INPUT", 400, "請確認出生日期與性別。");
     }
@@ -48,20 +48,88 @@ public sealed class CaseGuardianService(ApplicationDbContext db, CaseAccessServi
     }
     public async Task<CaseDto> CreateAsync(CaseActor actor, CaseInput input, CancellationToken ct = default)
     {
-        CaseAccessService.Medical(actor); Validate(input);
-        var id = Guid.NewGuid(); var c = new CaseRecord { CaseId = id, OrganizationId = actor.OrganizationId, CaseCode = "CASE-" + id.ToString("N").ToUpperInvariant(), ChildName = Name(input.ChildName), BirthDate = input.BirthDate, Sex = input.Sex, NationalId = input.NationalId, Address = input.Address.Trim(), CaseStatus = "NEW", CreatedAtUtc = Now, UpdatedAtUtc = Now };
-        db.Cases.Add(c); await db.SaveChangesAsync(ct); return Dto(c);
+        if (actor.Role != "CASE_MANAGER") throw new CaseAccessException("FORBIDDEN", 403, "無法執行此操作。");
+        Validate(input);
+        var id = Guid.NewGuid();
+        var now = Now;
+        var c = new CaseRecord
+        {
+            CaseId = id, OrganizationId = actor.OrganizationId,
+            CaseCode = "CASE-" + id.ToString("N").ToUpperInvariant(),
+            ChildName = Name(input.ChildName), BirthDate = input.BirthDate, Sex = input.Sex,
+            NationalId = input.NationalId, Address = OptionalText(input.Address),
+            CaseStatus = "NEW", CreatedAtUtc = now, UpdatedAtUtc = now
+        };
+        GuardianContact? guardian = null;
+        CaseGuardian? link = null;
+        if (input is CaseCreateInput { PrimaryContact: { } contact })
+        {
+            Relationship(contact.Relationship);
+            var phone = NormalizePhone(contact.Phone);
+            var email = OptionalEmail(contact.Email);
+            var name = Name(contact.DisplayName);
+            if (await db.Guardians.AnyAsync(g => g.OrganizationId == actor.OrganizationId && g.Phone == phone, ct))
+                throw new CaseAccessException("CONTACT_ALREADY_EXISTS", 409, "此手機已有聯絡資料，請選擇既有照顧者共用。");
+            guardian = new GuardianContact
+            {
+                GuardianId = Guid.NewGuid(), OrganizationId = actor.OrganizationId,
+                DisplayName = name, Phone = phone, Email = email,
+                CreatedAtUtc = now, UpdatedAtUtc = now
+            };
+            link = new CaseGuardian
+            {
+                CaseId = id, GuardianId = guardian.GuardianId, Relationship = contact.Relationship,
+                IsPrimaryContact = true, LinkStatus = "ACTIVE", CreatedAtUtc = now
+            };
+            db.Guardians.Add(guardian);
+            db.CaseGuardians.Add(link);
+        }
+        db.Cases.Add(c);
+        try
+        {
+            // One SaveChanges uses EF's relational transaction for all three inserts.
+            await db.SaveChangesAsync(ct);
+        }
+        catch
+        {
+            db.Entry(c).State = EntityState.Detached;
+            if (link is not null) db.Entry(link).State = EntityState.Detached;
+            if (guardian is not null) db.Entry(guardian).State = EntityState.Detached;
+            throw;
+        }
+        return Dto(c) with { PrimaryContact = guardian is null ? null :
+            new(guardian.GuardianId, guardian.DisplayName, guardian.Phone, guardian.Email,
+                link!.Relationship, true, link.LinkStatus, guardian.Revision) };
+    }
+    public async Task<CaseDto> DetailAsync(CaseActor actor, Guid caseId, CancellationToken ct = default)
+    {
+        var c = await ReadAsync(actor, caseId, ct);
+        if (!actor.IsMedical) return Dto(c);
+        var primary = await (from link in db.CaseGuardians.AsNoTracking()
+            join guardian in db.Guardians.AsNoTracking() on link.GuardianId equals guardian.GuardianId
+            where link.CaseId == caseId && link.LinkStatus == "ACTIVE" && link.IsPrimaryContact &&
+                guardian.OrganizationId == actor.OrganizationId
+            select new GuardianDto(guardian.GuardianId, guardian.DisplayName, guardian.Phone,
+                guardian.Email, link.Relationship, true, link.LinkStatus, guardian.Revision))
+            .SingleOrDefaultAsync(ct);
+        return Dto(c) with { PrimaryContact = primary };
     }
     public async Task<CaseDto> UpdateAsync(CaseActor actor, Guid id, CaseUpdateInput input, CancellationToken ct = default)
     {
         CaseAccessService.Medical(actor); Validate(input); await ReadAsync(actor, id, ct);
-        var changed = await db.Cases.Where(c => c.CaseId == id && c.OrganizationId == actor.OrganizationId && c.Revision == input.Revision).ExecuteUpdateAsync(s => s.SetProperty(c => c.ChildName, Name(input.ChildName)).SetProperty(c => c.BirthDate, input.BirthDate).SetProperty(c => c.Sex, input.Sex).SetProperty(c => c.NationalId, input.NationalId).SetProperty(c => c.Address, input.Address.Trim()).SetProperty(c => c.UpdatedAtUtc, Now).SetProperty(c => c.Revision, c => c.Revision + 1), ct);
+        var changed = await db.Cases.Where(c => c.CaseId == id && c.OrganizationId == actor.OrganizationId && c.Revision == input.Revision).ExecuteUpdateAsync(s => s.SetProperty(c => c.ChildName, Name(input.ChildName)).SetProperty(c => c.BirthDate, input.BirthDate).SetProperty(c => c.Sex, input.Sex).SetProperty(c => c.NationalId, input.NationalId).SetProperty(c => c.Address, OptionalText(input.Address)).SetProperty(c => c.UpdatedAtUtc, Now).SetProperty(c => c.Revision, c => c.Revision + 1), ct);
         if (changed != 1) throw new CaseAccessException("REVISION_CONFLICT", 409, "資料已更新，請重新載入再修改。");
         return Dto(await ReadAsync(actor, id, ct));
     }
     static string Email(string? value)
     {
         return EmailAddressIdentity.LookupKey(value);
+    }
+    static string? OptionalText(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    static string? OptionalEmail(string? value)
+    {
+        var email = OptionalText(value);
+        return email is null ? null : Email(email);
     }
     static void Relationship(string value)
     {
@@ -70,7 +138,7 @@ public sealed class CaseGuardianService(ApplicationDbContext db, CaseAccessServi
     public async Task<GuardianDto> AddGuardianAsync(CaseActor actor, Guid caseId, GuardianInput input, CancellationToken ct = default)
     {
         CaseAccessService.Medical(actor); await ReadAsync(actor, caseId, ct); Relationship(input.Relationship);
-        var phone = NormalizePhone(input.Phone); var email = Email(input.Email); var name = Name(input.DisplayName);
+        var phone = NormalizePhone(input.Phone); var email = OptionalEmail(input.Email); var name = Name(input.DisplayName);
         if (input.IsPrimaryContact && await db.CaseGuardians.AnyAsync(l => l.CaseId == caseId && l.LinkStatus == "ACTIVE" && l.IsPrimaryContact, ct)) throw new CaseAccessException("PRIMARY_CONTACT_EXISTS", 409, "此孩子已有主要聯絡人。");
         if (await db.Guardians.AnyAsync(g => g.OrganizationId == actor.OrganizationId && g.Phone == phone, ct)) throw new CaseAccessException("CONTACT_ALREADY_EXISTS", 409, "此手機已有聯絡資料，請選擇既有照顧者共用。");
         var g = new GuardianContact { GuardianId = Guid.NewGuid(), OrganizationId = actor.OrganizationId, DisplayName = name, Phone = phone, Email = email, CreatedAtUtc = Now, UpdatedAtUtc = Now };
@@ -105,14 +173,14 @@ public sealed class CaseGuardianService(ApplicationDbContext db, CaseAccessServi
         var g = await db.Guardians.AsNoTracking().SingleOrDefaultAsync(g => g.GuardianId == guardianId && g.OrganizationId == actor.OrganizationId && db.CaseGuardians.Any(l => l.CaseId == caseId && l.GuardianId == g.GuardianId && l.LinkStatus == "ACTIVE"), ct);
         if (g == null) throw new CaseAccessException("GUARDIAN_NOT_FOUND", 404, "找不到照顧者。");
         if (input.IsPrimaryContact && await db.CaseGuardians.AnyAsync(l => l.CaseId == caseId && l.GuardianId != guardianId && l.LinkStatus == "ACTIVE" && l.IsPrimaryContact, ct)) throw new CaseAccessException("PRIMARY_CONTACT_EXISTS", 409, "此孩子已有主要聯絡人。");
-        var phone = NormalizePhone(input.Phone); var name = Name(input.DisplayName); var email = Email(input.Email);
+        var phone = NormalizePhone(input.Phone); var name = Name(input.DisplayName); var email = OptionalEmail(input.Email);
         if (await db.Guardians.AnyAsync(x => x.OrganizationId == actor.OrganizationId && x.Phone == phone && x.GuardianId != guardianId, ct)) throw new CaseAccessException("CONTACT_ALREADY_EXISTS", 409, "此手機已有聯絡資料，請選擇既有照顧者共用。");
-        if (email != Email(g.Email) && g.ParentUserId != null) throw new CaseAccessException("EMAIL_CHANGE_REQUIRES_REVERIFICATION", 409, "已綁定照顧者的電子郵件變更需要重新核准與驗證。");
+        if (email != OptionalEmail(g.Email) && g.ParentUserId != null) throw new CaseAccessException("EMAIL_CHANGE_REQUIRES_REVERIFICATION", 409, "已綁定照顧者的電子郵件變更需要重新核准與驗證。");
         if (input.Relationship is not ("FATHER" or "MOTHER" or "GRANDPARENT" or "RELATIVE" or "GUARDIAN" or "CAREGIVER" or "OTHER")) throw new CaseAccessException("INVALID_RELATIONSHIP", 400, "請選擇照顧者關係。");
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         if (await db.Guardians.Where(x => x.GuardianId == guardianId && x.Revision == input.Revision).ExecuteUpdateAsync(s => s.SetProperty(x => x.DisplayName, name).SetProperty(x => x.Phone, phone).SetProperty(x => x.Email, email).SetProperty(x => x.UpdatedAtUtc, Now).SetProperty(x => x.Revision, x => x.Revision + 1), ct) != 1) throw new CaseAccessException("REVISION_CONFLICT", 409, "資料已更新，請重新載入。");
         if (await db.CaseGuardians.Where(l => l.CaseId == caseId && l.GuardianId == guardianId && l.LinkStatus == "ACTIVE").ExecuteUpdateAsync(s => s.SetProperty(l => l.Relationship, input.Relationship).SetProperty(l => l.IsPrimaryContact, input.IsPrimaryContact), ct) != 1) throw new CaseAccessException("LINK_NOT_FOUND", 404, "找不到有效綁定。");
-        if (email != Email(g.Email)) await db.ParentBindingInvitations.Where(i => i.GuardianId == guardianId && i.ConsumedAtUtc == null && i.RevokedAtUtc == null).ExecuteUpdateAsync(s => s.SetProperty(i => i.RevokedAtUtc, Now), ct);
+        if (email != OptionalEmail(g.Email)) await db.ParentBindingInvitations.Where(i => i.GuardianId == guardianId && i.ConsumedAtUtc == null && i.RevokedAtUtc == null).ExecuteUpdateAsync(s => s.SetProperty(i => i.RevokedAtUtc, Now), ct);
         await tx.CommitAsync(ct);
     }
     public async Task<IReadOnlyList<GuardianDto>> GuardiansAsync(CaseActor actor, Guid caseId, CancellationToken ct = default)
@@ -126,6 +194,7 @@ public sealed class CaseGuardianService(ApplicationDbContext db, CaseAccessServi
         CaseAccessService.Medical(actor); await ReadAsync(actor, caseId, ct);
         var g = await (from l in db.CaseGuardians join c in db.Guardians on l.GuardianId equals c.GuardianId where l.CaseId == caseId && l.GuardianId == guardianId && l.LinkStatus == "ACTIVE" && l.BoundAtUtc == null && c.OrganizationId == actor.OrganizationId select c).AsNoTracking().SingleOrDefaultAsync(ct);
         if (g == null) throw new CaseAccessException("GUARDIAN_NOT_FOUND", 404, "找不到照顧者。");
+        if (string.IsNullOrWhiteSpace(g.Email)) throw new CaseAccessException("CONTACT_EMAIL_REQUIRED", 409, "請先補齊照顧者電子郵件，再建立綁定邀請。");
         if (await db.CaseGuardians.AnyAsync(l => l.CaseId == caseId && l.GuardianId == guardianId && l.BoundAtUtc != null, ct)) throw new CaseAccessException("ALREADY_BOUND", 409, "此個案已完成綁定。");
         var code = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
         var i = new ParentBindingInvitation { InvitationId = Guid.NewGuid(), CaseId = caseId, GuardianId = guardianId, TargetPhone = g.Phone, TargetEmailNormalized = Email(g.Email), CodeHash = Hash(code), IssuedByUserId = actor.UserId, CreatedAtUtc = Now, ExpiresAtUtc = null };

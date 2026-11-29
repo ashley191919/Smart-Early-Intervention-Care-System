@@ -114,7 +114,7 @@
    }
    const child = children.find(c => c.caseId === (selectedPage==="children"?currentId:selectedId));
    // Recheck Case scope on every page switch. Do not render previously cached clinical data after revocation.
-   const tasks = child ? await api(`/api/parent/cases/${child.caseId}/tasks`) : [];
+   const tasks = child ? await EarlyCareParentClient.loadTasks(api, child.caseId) : [];
    let html;
    if (selectedPage === "home") {
     const summary = EarlyCareParentClient.summarize(tasks);
@@ -126,30 +126,32 @@
    } else if (selectedPage === "tasks") html = child ? tasksPanel(tasks) : '<p>請先綁定孩子。</p>';
    else if(selectedPage === "help") html = window.EarlyCareParentHelp.render();
    else html = `<section class="panel account-card"><p>${esc(labels[selectedPage][1])}</p></section>`;
-   if (renderGate.current(request)) { root.innerHTML = html; count.textContent = String(EarlyCareParentClient.summarize(tasks).outstanding); }
+   if (renderGate.current(request)) { root.innerHTML = html; count.textContent = String(EarlyCareParentClient.summarize(tasks).outstanding); return true; }
+   return false;
   } catch (error) {
    if (renderGate.current(request)) {
     if ([401,403,404].includes(error.status)) clearData();
     root.innerHTML = errorPanel(error); count.textContent = "—";
    }
+   return false;
   }
  }
  async function load() {
   const request = loadGate.begin(); renderGate.begin(); clearData(); root.innerHTML = '<p role="status">正在載入…</p>';
   try {
    await window.EarlyCareParentEntryConsent.ensure(api);
-   if (!loadGate.current(request)) return;
+   if (!loadGate.current(request)) return false;
    const list = await EarlyCareParentClient.loadChildren(api);
-   if (!loadGate.current(request)) return;
+   if (!loadGate.current(request)) return false;
    const ownProfiles = await api("/api/parent/profile");
-   if (!loadGate.current(request)) return;
+   if (!loadGate.current(request)) return false;
    children = list; profiles = ownProfiles; loaded = true;
    if (!children.some(c => c.caseId === currentId)) currentId = children[0]?.caseId || "";
    select.innerHTML = children.map(c => `<option value="${esc(c.caseId)}">${esc(c.childName)} · ${esc(c.caseCode)}</option>`).join("");
    select.value = currentId; select.disabled = !children.length; bind.disabled = false;
-   await render();
+   return await render();
 
-  } catch (error) { if (loadGate.current(request)) { clearData(); root.innerHTML = errorPanel(error); } }
+  } catch (error) { if (loadGate.current(request)) { clearData(); root.innerHTML = errorPanel(error); } return false; }
  }
  select.addEventListener("change", () => { currentId = select.value; render(); });
  document.querySelector("#close-modal").addEventListener("click", closeAccountDialog);

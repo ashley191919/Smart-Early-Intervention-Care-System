@@ -1,0 +1,241 @@
+{
+  "format": "parent-local-delivery/v1",
+  "date": "2026-11-29",
+  "baseHead": "29708e13b11f90f2b7e556086737f020c1593ff6",
+  "branch": "codex/integration-parent-model-union",
+  "state": "VERSIONED_INTEGRATION_CANDIDATE",
+  "hashAlgorithm": "SHA-256 of UTF-8 without BOM and with LF line endings",
+  "excludedSelf": "docs/parent-local-delivery-manifest-20261129.json",
+  "files": [
+    {
+      "path": "EarlyInterventionCare.Api/Controllers/CasesController.cs",
+      "sha256": "F49EDEE794B776ACE6E0B7010380F11B3AAC190E53234B4663AD2911A4644C8C",
+      "group": "case-guardian-runtime-contracts"
+    },
+    {
+      "path": "EarlyInterventionCare.Api/DTOs/Cases/CaseContracts.cs",
+      "sha256": "D6008044BFB7BE8B929CE3A4874DDEA545BA89785794377E8F871046D097251F",
+      "group": "case-guardian-runtime-contracts"
+    },
+    {
+      "path": "EarlyInterventionCare.Api/Data/Entities/CaseRecord.cs",
+      "sha256": "775E62D43553B329D753596DCE60C1A5BBCAE868246DF563CA0E485DC0ABAAEF",
+      "group": "case-guardian-runtime-contracts"
+    },
+    {
+      "path": "EarlyInterventionCare.Api/Data/Entities/GuardianContact.cs",
+      "sha256": "3086467638E7347CBEE6D3E27F294237B3C825E8A3383B4D9A88E2F853074906",
+      "group": "case-guardian-runtime-contracts"
+    },
+    {
+      "path": "EarlyInterventionCare.Api/Data/GuardianModelConfiguration.cs",
+      "sha256": "F2D08C7CF06B21241871FD2AE1B0DFF992140E3097CF6D20EC6BFD6F145A64D4",
+      "group": "case-guardian-runtime-contracts"
+    },
+    {
+      "path": "EarlyInterventionCare.Api/ParentModule/ConsentService.cs",
+      "sha256": "55C0594CD91E03D60EC643A8E52029BB9BF4571795347784EED1597C82E9B6DF",
+      "group": "consent-access-and-adapter"
+    },
+    {
+      "path": "EarlyInterventionCare.Api/ParentModule/GuardianConsentTransactionAccessAdapter.cs",
+      "sha256": "480D1441F7A32115C6CD2C94978E2F63D29795EAF3B5475477DA40FEE43F657E",
+      "group": "consent-access-and-adapter"
+    },
+    {
+      "path": "EarlyInterventionCare.Api/ParentModule/ParentModuleRegistration.cs",
+      "sha256": "4E16B53F830F8F5C59726D2B90ECA994EB1873B105986D9BD641044AA80E2D1C",
+      "group": "consent-access-and-adapter"
+    },
+    {
+      "path": "EarlyInterventionCare.Api/Services/Cases/CaseAccessService.cs",
+      "sha256": "AE044F3A06B34543043B795D3321659CFFE265D528E1EAC75C7F32C3D462D752",
+      "group": "case-guardian-runtime-contracts"
+    },
+    {
+      "path": "EarlyInterventionCare.Api/Services/Cases/CaseGuardianService.cs",
+      "sha256": "8743707AFA956742362468A4B45AAFE76FC5B72F4DAC9F81C60807FF3835A3A5",
+      "group": "case-guardian-runtime-contracts"
+    },
+    {
+      "path": "EarlyInterventionCare.Api/Services/Questionnaires/DenyParentTransactionAccessAdapter.cs",
+      "sha256": "B403838905AFA80E0753021ABA7DC32028A8171DDBC1EBE1933C882EFC54EEAC",
+      "group": "fixed-shared-contract-imports"
+    },
+    {
+      "path": "EarlyInterventionCare.Api/Services/Questionnaires/ParentGatewayIntegrationContracts.cs",
+      "sha256": "00671AF7708C141B694A2C6925F97C8BA9020EA7C1C67D265B04DB1FA80554B4",
+      "group": "fixed-shared-contract-imports"
+    },
+    {
+      "path": "EarlyInterventionCare.Api/Services/Questionnaires/ParentQuestionnaireContracts.cs",
+      "sha256": "4293AC0E1D23344182B5241E819141FB26B1260387C95E450849092119C0E422",
+      "group": "fixed-shared-contract-imports"
+    },
+    {
+      "path": "EarlyInterventionCare.Api/wwwroot/css/parent-questionnaire-account.css",
+      "sha256": "2A3A1CC1ED9DAA93DBB7617994336BC1ED9EEFD7A83E81CCAF6088C1B432DAD9",
+      "group": "parent-ui-and-client"
+    },
+    {
+      "path": "EarlyInterventionCare.Api/wwwroot/js/parent-account-client.js",
+      "sha256": "DB26FFB5489E516F99B76BA139C9BD1432F1AD601254D54079332AAD66C33E3C",
+      "group": "parent-ui-and-client"
+    },
+    {
+      "path": "EarlyInterventionCare.Api/wwwroot/js/parent-account-workspace.js",
+      "sha256": "6B2C6D65581CB4B146C2A0BE4910588AA6CEFE5DAF8A28CCA35A89C5A407479A",
+      "group": "parent-ui-and-client"
+    },
+    {
+      "path": "EarlyInterventionCare.Api/wwwroot/js/parent-consent-client.js",
+      "sha256": "1531761FFF77BD8B377FCE518BFB44C330DE5A0B292FD21F4D889C5A421D9069",
+      "group": "parent-ui-and-client"
+    },
+    {
+      "path": "EarlyInterventionCare.Api/wwwroot/js/parent-entry-consent.js",
+      "sha256": "890488D3FBE219A6E9CD221F5805BA2B2DB2F972009BDF27071100C8E2DF2736",
+      "group": "parent-ui-and-client"
+    },
+    {
+      "path": "EarlyInterventionCare.Api/wwwroot/js/parent-questionnaire-client.js",
+      "sha256": "0E9613D913D1452D40FE7CCB60E29C9F55798D4EC9033C736BE3609249B15D63",
+      "group": "parent-ui-and-client"
+    },
+    {
+      "path": "EarlyInterventionCare.Api/wwwroot/js/parent-questionnaire-ui.js",
+      "sha256": "21FCD3D027990CC1972BB7A699ED180DC64FAE7AEBB8315CF06CE0DEF0A829FC",
+      "group": "parent-ui-and-client"
+    },
+    {
+      "path": "EarlyInterventionCare.Api/wwwroot/parent-workspace.html",
+      "sha256": "0D32280978BFE1BCC1FD24A50CEB1131C9BE536C869792A43F22B8C3B5B03139",
+      "group": "parent-ui-and-client"
+    },
+    {
+      "path": "docs/case-create-primary-contact-contract-20261129.md",
+      "sha256": "C86CE1CBE5D6141C74E3E4E4CF509698FC9ECAB9FDC332A07486F931F84BBFD7",
+      "group": "contracts-evidence-and-runbook"
+    },
+    {
+      "path": "docs/parent-consent-preparation-20261129.md",
+      "sha256": "CDEE7E1F5442055E5C75D89E539836545DF0F6BCC6EEF4017CE14698781268C0",
+      "group": "contracts-evidence-and-runbook"
+    },
+    {
+      "path": "docs/parent-delivery-boundaries-20261129.md",
+      "sha256": "CD43D59B9915B696D6F32F909FD028F0E79B1ED362E5C04D52183B7D8CFB6E17",
+      "group": "contracts-evidence-and-runbook"
+    },
+    {
+      "path": "docs/parent-draft-resume-readiness-20261129.md",
+      "sha256": "38F9B10C0126E87DC49152E7A140EBD62B37313104C31443AF1F367B296A6E2A",
+      "group": "contracts-evidence-and-runbook"
+    },
+    {
+      "path": "docs/parent-environment-preparation-20261129.md",
+      "sha256": "90D1922E601DA38338B1B0110B64992134E5A4E99A218BBF3FB7548BF99F03AB",
+      "group": "contracts-evidence-and-runbook"
+    },
+    {
+      "path": "docs/parent-local-delivery-20261129.md",
+      "sha256": "84C3BD42D5AEA7B2401A7A47EC6F29C64187BB9561EF0977DE0FC43E4CF9DFF5",
+      "group": "contracts-evidence-and-runbook"
+    },
+    {
+      "path": "docs/parent-safety-mobile-acceptance-20261129.md",
+      "sha256": "F8162031CC70B6C6B3A9C22BD017E7D99E896146134398081F349D441DDA7436",
+      "group": "contracts-evidence-and-runbook"
+    },
+    {
+      "path": "docs/parent-safety-mobile-results-20261129.json",
+      "sha256": "7E3E08A7B8794AA7F6DE004DBBBE881E0BD34B22AC365418CC1484FD2E1C6EB4",
+      "group": "contracts-evidence-and-runbook"
+    },
+    {
+      "path": "docs/parent-submit-receipt-readiness-20261129.md",
+      "sha256": "170E6496D2E7B847C895AB4708ECC42CAC381CC63EB2F124145F246888F7B14B",
+      "group": "contracts-evidence-and-runbook"
+    },
+    {
+      "path": "docs/parent-task-definition-readiness-20261129.md",
+      "sha256": "E369ADDAB4AA3EBBC9993BD6329D7C9AEC8108BD13ADE02234884DFD8C2F0EA9",
+      "group": "contracts-evidence-and-runbook"
+    },
+    {
+      "path": "docs/parent-transaction-adapter-preparation-20261129.md",
+      "sha256": "3DE18F293D50A47B3EA20488FE848FA4DDCA0315622C763931FDD5D5D1F75D00",
+      "group": "contracts-evidence-and-runbook"
+    },
+    {
+      "path": "tests/CaseCreateIntegrationChecks.cs",
+      "sha256": "84F65DCE4B4E5A3F62F9AB9939D26B972737886CCC933B4D31AF512239C4B2DA",
+      "group": "isolated-regression-and-fixture"
+    },
+    {
+      "path": "tests/CaseGuardianHarness.cs",
+      "sha256": "D51F7B16E2E305C75CA64DD920C3F2546308CDCF47CB527FE6571ECCBC32754E",
+      "group": "isolated-regression-and-fixture"
+    },
+    {
+      "path": "tests/CaseGuardianHarness.csproj",
+      "sha256": "2189A7392070BF4ED958500A2D2A97BEC0BE51A5C7A2D8144D5C24696693AEAB",
+      "group": "isolated-regression-and-fixture"
+    },
+    {
+      "path": "tests/ParentAccountClient.test.cjs",
+      "sha256": "ECB5984DB27E062BB8859C6B4A82D76C7A9E13813BB4C8CCF876ADFA48362DA4",
+      "group": "isolated-regression-and-fixture"
+    },
+    {
+      "path": "tests/ParentDefinitionIntegrationChecks.cs",
+      "sha256": "75E848871ED06B90DA7A0352A3FD67FFF598FDDEE861E2F114E9BBABE19C0D17",
+      "group": "isolated-regression-and-fixture"
+    },
+    {
+      "path": "tests/ParentDraftBrowserCheck.cjs",
+      "sha256": "6F12763978756A634EB3934E7402BFFEF33388BEC41C414678FD2DA9F1EFE5AC",
+      "group": "isolated-regression-and-fixture"
+    },
+    {
+      "path": "tests/ParentDraftUi.test.cjs",
+      "sha256": "19257F5C95D3EE28888C5D1009A92254822899003D8919BA9B65807BB593063A",
+      "group": "isolated-regression-and-fixture"
+    },
+    {
+      "path": "tests/ParentV53/ConsentPreparationChecks.cs",
+      "sha256": "7FDE4BC2F4E72E2A2C85978B8B79F3FC179AD0E1CE709BE2E1CAF95BC2A172E9",
+      "group": "isolated-regression-and-fixture"
+    },
+    {
+      "path": "tests/ParentV53/ParentReadAccessChecks.cs",
+      "sha256": "F40099F1B89B027393CE7E26695CC3164F05F443070A2F7FCD7D310B3E7C3D21",
+      "group": "isolated-regression-and-fixture"
+    },
+    {
+      "path": "tests/ParentV53/ParentSecurityAcceptanceChecks.cs",
+      "sha256": "F41B7B0611EE428D8434CDD7FA3D61B3101AC4F296EEF592E3B16956184ADE66",
+      "group": "isolated-regression-and-fixture"
+    },
+    {
+      "path": "tests/ParentV53/ParentTransactionAdapterChecks.cs",
+      "sha256": "91BBABE8E239A6D732730EF07841B441571824DEAAA2BCAC7A75F51E1BE7DA4F",
+      "group": "isolated-regression-and-fixture"
+    },
+    {
+      "path": "tests/ParentV53/Program.cs",
+      "sha256": "AF3654E3B830BFDC9917A98C7BB77620ECFABB83D1F8163C9B4D337549943C8F",
+      "group": "isolated-regression-and-fixture"
+    },
+    {
+      "path": "tests/ParentV53Clients.test.cjs",
+      "sha256": "BA3FA50B3C43CA7CCAA55629D2069954A6C1E1B0DA2DE6C3A2ADA84119A2925F",
+      "group": "isolated-regression-and-fixture"
+    },
+    {
+      "path": "tests/verify_parent_delivery.py",
+      "sha256": "4154880BA486B1DAA68D0BDDA900082B0CA17CD90C6CD1F1978EBDB52B4621C0",
+      "group": "delivery-verification"
+    }
+  ]
+}

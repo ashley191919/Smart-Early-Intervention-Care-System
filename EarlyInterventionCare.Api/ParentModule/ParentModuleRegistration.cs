@@ -51,11 +51,15 @@ public sealed class ParentConsentFilter(ApplicationDbContext db, CaseAccessServi
         var relevant = path.StartsWithSegments("/api/parent") || path.StartsWithSegments("/api/cases") || path.StartsWithSegments("/api/guardians");
         if (!relevant || path.StartsWithSegments("/api/parent/auth") || path.StartsWithSegments("/api/parent/consent") ||
             !context.HttpContext.User.Identities.Any(x => x.IsAuthenticated)) { await next(); return; }
+        var parentRead = false;
         try
         {
             var actor = await access.ActorAsync(context.HttpContext.User, context.HttpContext.RequestAborted);
             if (actor.Role == "PARENT")
             {
+                parentRead = HttpMethods.IsGet(context.HttpContext.Request.Method) && path.StartsWithSegments("/api/parent") &&
+                    (context.RouteData.Values.ContainsKey("taskId") ||
+                     (context.RouteData.Values.ContainsKey("caseId") && path.Value?.EndsWith("/tasks", StringComparison.OrdinalIgnoreCase) == true));
                 if (context.RouteData.Values.ContainsKey("taskId") && !actor.EmailVerified)
                     throw new CaseAccessException("TASK_NOT_FOUND", 404, "找不到問卷，或目前已無法存取。");
                 actor = await actors.ResolveAsync(context.HttpContext.User, context.HttpContext.RequestAborted);
@@ -74,7 +78,36 @@ public sealed class ParentConsentFilter(ApplicationDbContext db, CaseAccessServi
         catch (CaseAccessException e) { context.Result = ParentModuleErrors.Result(e.Code, e.Message, e.Status, context.HttpContext.TraceIdentifier); return; }
         catch (Exception e) when (e is DbException or DbUpdateException or TimeoutException)
         { context.Result = ParentModuleErrors.Result("SERVICE_UNAVAILABLE", "資料服務暫時無法使用。", 503, context.HttpContext.TraceIdentifier); return; }
-        await next();
+        var executed = await next();
+        // Recheck before serializing protected reads. This catches committed changes during the
+        // query; it is not a substitute for the shared write transaction/locking protocol.
+        if (!parentRead || executed.Exception != null || executed.Result is not ObjectResult result || result.StatusCode >= 400) return;
+        try
+        {
+            var ct = context.HttpContext.RequestAborted;
+            var actor = await actors.ResolveAsync(context.HttpContext.User, ct);
+            Guid caseId;
+            if (context.RouteData.Values.TryGetValue("taskId", out var rawTask) && Guid.TryParse(rawTask?.ToString(), out var taskId))
+            {
+                var task = await db.QuestionnaireTasks.AsNoTracking().SingleOrDefaultAsync(t => t.TaskId == taskId &&
+                    t.RespondentRole == "PARENT" && t.TaskStatus != "CANCELLED" &&
+                    access.ReadableCases(actor).Any(c => c.CaseId == t.CaseId), ct);
+                if (task == null || (result.Value is DTOs.Questionnaires.QuestionnaireDefinitionResponse definition &&
+                    (definition.QuestionnaireVersionId != task.QuestionnaireVersionId || definition.QuestionnaireId != task.QuestionnaireId)))
+                    throw new CaseAccessException("TASK_NOT_FOUND", 404, "找不到問卷，或目前已無法存取。");
+                caseId = task.CaseId;
+            }
+            else
+            {
+                caseId = Guid.Parse(context.RouteData.Values["caseId"]!.ToString()!);
+                if (!await access.ReadableCases(actor).AnyAsync(c => c.CaseId == caseId, ct))
+                    throw new CaseAccessException("CASE_NOT_FOUND", 404, "找不到個案，或目前已無法存取。");
+            }
+            await consents.RequireAsync(actor, caseId, ct);
+        }
+        catch (CaseAccessException e) { executed.Result = ParentModuleErrors.Result(e.Code, e.Message, e.Status, context.HttpContext.TraceIdentifier); }
+        catch (Exception e) when (e is DbException or DbUpdateException or TimeoutException)
+        { executed.Result = ParentModuleErrors.Result("SERVICE_UNAVAILABLE", "資料服務暫時無法使用。", 503, context.HttpContext.TraceIdentifier); }
     }
 }
 public sealed class ParentModuleErrors : IExceptionFilter

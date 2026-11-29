@@ -5,7 +5,7 @@ public sealed class GuardianContact
     public Guid OrganizationId { get; set; }
     public Guid? ParentUserId { get; set; }
     public string DisplayName { get; set; } = "";
-    public string Email { get; set; } = "";
+    public string? Email { get; set; }
     public string Phone { get; set; } = "";
     public uint Revision { get; set; }
     public DateTime CreatedAtUtc { get; set; }

@@ -48,21 +48,36 @@
   }
   throw new Error("孩子資料過多，請聯絡承辦窗口。");
  }
+ const guid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+ const validId = value => typeof value === "string" && guid.test(value) && value !== "00000000-0000-0000-0000-000000000000";
+ const text = value => typeof value === "string" && value.trim().length > 0;
+ async function loadTasks(api, caseId) {
+  if (!validId(caseId)) throw new Error("孩子識別有誤，請重新載入孩子清單。");
+  const tasks = await api(`/api/parent/cases/${caseId}/tasks`);
+  if (!Array.isArray(tasks) || tasks.some(t => !t || !validId(t.taskId) || !validId(t.caseId) ||
+      t.caseId.toLowerCase() !== caseId.toLowerCase() || !validId(t.questionnaireId) || !validId(t.questionnaireVersionId) ||
+      !text(t.questionnaireTitle) || !text(t.versionNumber) || t.respondentRole !== "PARENT" ||
+      !["PENDING", "IN_PROGRESS", "SUBMITTED"].includes(t.taskStatus) || typeof t.isRequired !== "boolean" ||
+      !Number.isInteger(t.assignmentRound) || t.assignmentRound < 1) ||
+      new Set(tasks.map(t => t.taskId.toLowerCase())).size !== tasks.length)
+   throw new Error("問卷清單格式有誤，請重新載入或聯絡醫療團隊。");
+  return tasks;
+ }
  async function loadDefinition(api, taskId) {
-  const guid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-  if (!guid.test(taskId)) throw new Error("問卷任務識別有誤，請重新載入任務清單。");
+  if (!validId(taskId)) throw new Error("問卷任務識別有誤，請重新載入任務清單。");
   const definition = await api(`/api/parent/tasks/${taskId}/questionnaire`);
   if (!definition || typeof definition.taskId !== "string" || definition.taskId.toLowerCase() !== taskId.toLowerCase() ||
-      !guid.test(definition.questionnaireVersionId) || typeof definition.title !== "string" || typeof definition.versionNumber !== "string" ||
+      !validId(definition.questionnaireId) || !validId(definition.questionnaireVersionId) || !text(definition.title) || !text(definition.versionNumber) ||
       (definition.instructions != null && typeof definition.instructions !== "string") ||
       !Array.isArray(definition.questions) || !definition.questions.length || definition.questions.some(q =>
-       !q || typeof q.questionId !== "string" || typeof q.text !== "string" || q.type !== "singleChoice" ||
+       !q || !text(q.questionId) || !text(q.text) || q.type !== "singleChoice" ||
        !Number.isInteger(q.order) || q.order < 1 || typeof q.requiredOnSubmit !== "boolean" ||
-       !Array.isArray(q.options) || !q.options.length || q.options.some(o => !o || typeof o.value !== "string" || typeof o.label !== "string")))
+       !Array.isArray(q.options) || !q.options.length || q.options.some(o => !o || typeof o.value !== "string" || !text(o.label)) || new Set(q.options.map(o => o.value)).size !== q.options.length) ||
+      new Set(definition.questions.map(q => q.questionId)).size !== definition.questions.length)
    throw new Error("問卷內容格式有誤，請重新載入或聯絡醫療團隊。");
   return definition;
  }
- const api = Object.freeze({createClient, summarize, latestRequest,loadChildren,loadDefinition});
+ const api = Object.freeze({createClient, summarize, latestRequest,loadChildren,loadTasks,loadDefinition});
  if (typeof module !== "undefined" && module.exports) module.exports = api;
  else root.EarlyCareParentClient = api;
 })(typeof window === "undefined" ? globalThis : window);

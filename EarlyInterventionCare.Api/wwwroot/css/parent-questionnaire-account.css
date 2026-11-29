@@ -13,3 +13,6 @@
 .parent-receipt p{line-height:1.8;overflow-wrap:anywhere}
 .parent-answer-form .actions button{min-height:44px}
 @media(max-width:600px){.parent-form-fields,.parent-answer-options{grid-template-columns:minmax(0,1fr)}.parent-answer-form .actions button{flex:1 1 100%}}
+
+/* Keep the parent dialog close action usable by touch without reducing text. */
+.parent-shell #close-modal{min-width:44px;min-height:44px;flex:none;display:inline-grid;place-items:center}

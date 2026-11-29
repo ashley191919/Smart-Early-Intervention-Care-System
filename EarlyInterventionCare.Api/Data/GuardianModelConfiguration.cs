@@ -22,7 +22,7 @@ internal sealed class GuardianConfiguration : IEntityTypeConfiguration<GuardianC
     {
         IdentityMapping.Table(e, "guardians"); e.HasKey(x => x.GuardianId);
         e.Property(x => x.DisplayName).HasMaxLength(100).IsRequired(); e.Property(x => x.Phone).HasMaxLength(20).IsRequired();
-        e.Property(x => x.Email).HasMaxLength(254).IsRequired();
+        e.Property(x => x.Email).HasMaxLength(254).IsRequired(false);
         e.HasIndex(x => new { x.OrganizationId, x.Phone }).IsUnique().HasDatabaseName("uq_guardians_organization_phone");
         e.Property(x => x.Revision).IsConcurrencyToken();
         e.HasIndex(x => new { x.OrganizationId, x.ParentUserId });
@@ -65,7 +65,7 @@ internal sealed class CaseOwnershipConfiguration : IEntityTypeConfiguration<Case
         e.Property(x => x.OrganizationId).HasColumnName("organization_id").HasColumnType("char(36)").HasCharSet("ascii").UseCollation("ascii_bin");
         e.HasOne<Organization>().WithMany().HasForeignKey(x => x.OrganizationId).OnDelete(DeleteBehavior.Restrict);
         e.Property(x => x.NationalId).HasColumnName("national_id").HasColumnType("varchar(10)").HasMaxLength(10).IsRequired();
-        e.Property(x => x.Address).HasColumnName("address").HasColumnType("varchar(300)").HasMaxLength(300).IsRequired();
+        e.Property(x => x.Address).HasColumnName("address").HasColumnType("varchar(300)").HasMaxLength(300).IsRequired(false);
         e.Property(x => x.Revision).HasColumnName("revision").IsConcurrencyToken(); e.HasIndex(x => x.OrganizationId);
     }
 }

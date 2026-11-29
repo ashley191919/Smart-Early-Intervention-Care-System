@@ -117,7 +117,7 @@ public sealed class ParentConsentService(ApplicationDbContext db, IParentActorPr
         return Receipt(record, false);
     }
     static ParentConsentReceipt Receipt(ParentConsentRecord r, bool replayed) => new(r.ConsentId, r.DocumentVersionId,
-        r.CaseId, r.DataUseDecision, r.TeacherParticipation, r.RecordedAtUtc, replayed);
+        r.CaseId, r.DataUseDecision, r.TeacherParticipation, DateTime.SpecifyKind(r.RecordedAtUtc, DateTimeKind.Utc), replayed);
     public async Task<ParentConsentRecord> RequireAsync(CaseActor actor, Guid? caseId, CancellationToken ct = default)
     {
         var doc = await DocumentAsync(ct);

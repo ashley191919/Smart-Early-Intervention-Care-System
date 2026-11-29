@@ -7,7 +7,7 @@ const {loadChildren}=require('../EarlyInterventionCare.Api/wwwroot/js/parent-acc
 const {loadDefinition}=require('../EarlyInterventionCare.Api/wwwroot/js/parent-account-client.js');
 
 const definitionTaskId='a0000000-0000-4000-8000-000000000001';
-function definition(){return {taskId:definitionTaskId,questionnaireVersionId:'b0000000-0000-4000-8000-000000000002',title:'原指派問卷',versionNumber:'1',instructions:'說明',questions:[{questionId:'q1',order:1,text:'題目',type:'singleChoice',requiredOnSubmit:true,options:[{value:'0',label:'沒有'}]}]};}
+function definition(){return {taskId:definitionTaskId,questionnaireId:'c0000000-0000-4000-8000-000000000003',questionnaireVersionId:'b0000000-0000-4000-8000-000000000002',title:'原指派問卷',versionNumber:'1',instructions:'說明',questions:[{questionId:'q1',order:1,text:'題目',type:'singleChoice',requiredOnSubmit:true,options:[{value:'0',label:'沒有'}]}]};}
 test('definition GET trusts task route only, with no user/version/case supplied by frontend',async()=>{
  const expected=definition();let calls=0;
  const actual=await loadDefinition(async path=>{calls++;assert.equal(path,`/api/parent/tasks/${definitionTaskId}/questionnaire`);return expected;},definitionTaskId);
@@ -91,4 +91,34 @@ test('shared login receiver rejects non-parent/missing responses and redirects o
 test('old account response finishing JSON parsing after a new login is discarded',async()=>{
  const state=session('old');let finish;const api=createClient(state,async()=>({status:200,ok:true,json:()=>new Promise(resolve=>{finish=resolve;})}));
  const pending=api('/cases');await new Promise(resolve=>setImmediate(resolve));state.value='new';finish([{caseId:'old-child'}]);await assert.rejects(pending,e=>e.code==='SESSION_CHANGED');assert.equal(state.value,'new');
+});
+
+const {loadTasks}=require('../EarlyInterventionCare.Api/wwwroot/js/parent-account-client.js');
+const selectedCase='d0000000-0000-4000-8000-000000000004';
+function taskRow(){const d=definition();return {taskId:d.taskId,caseId:selectedCase,questionnaireId:d.questionnaireId,questionnaireVersionId:d.questionnaireVersionId,questionnaireTitle:d.title,versionNumber:d.versionNumber,respondentRole:'PARENT',assignmentRound:1,isRequired:true,taskStatus:'PENDING'};}
+test('task list uses selected case route and accepts pending, draft, submitted and empty states',async()=>{
+ for(const status of ['PENDING','IN_PROGRESS','SUBMITTED']){const row={...taskRow(),taskStatus:status};assert.deepEqual(await loadTasks(async path=>{assert.equal(path,`/api/parent/cases/${selectedCase}/tasks`);return [row];},selectedCase),[row]);}
+ assert.deepEqual(await loadTasks(async()=>[],selectedCase),[]);
+});
+test('task list rejects foreign case, teacher, cancelled, unknown, missing and duplicate metadata',async()=>{
+ for(const change of [r=>r.caseId=definitionTaskId,r=>r.respondentRole='TEACHER',r=>r.taskStatus='CANCELLED',r=>r.taskStatus='UNKNOWN',r=>r.questionnaireVersionId=null,r=>r.questionnaireTitle=' ',r=>r.assignmentRound=0,r=>r.isRequired='true']){
+  const row=taskRow();change(row);await assert.rejects(loadTasks(async()=>[row],selectedCase),/清單格式/);
+ }
+ await assert.rejects(loadTasks(async()=>[taskRow(),{...taskRow(),taskId:definitionTaskId.toUpperCase()}],selectedCase),/清單格式/);
+ await assert.rejects(loadTasks(async()=>({tasks:[]}),selectedCase),/清單格式/);
+});
+test('empty identifiers do not send a task list or definition request',async()=>{
+ let calls=0;const api=async()=>{calls++;};
+ for(const id of [null,'00000000-0000-0000-0000-000000000000','../another']){
+  await assert.rejects(loadTasks(api,id));await assert.rejects(loadDefinition(api,id));
+ }
+ assert.equal(calls,0);
+});
+test('task list errors never trigger fallback, retry or hide denial as empty data',async()=>{
+ for(const status of [401,403,404,409,503]){let calls=0;await assert.rejects(loadTasks(async()=>{calls++;throw Object.assign(new Error('denied'),{status});},selectedCase),e=>e.status===status);assert.equal(calls,1);}
+});
+test('definition rejects missing identity, blank text, duplicate question and option values',async()=>{
+ for(const change of [d=>d.questionnaireId=null,d=>d.title=' ',d=>d.questions[0].text=' ',d=>d.questions.push({...d.questions[0],order:2}),d=>d.questions[0].options.push({value:'0',label:'different'})]){
+  const d=definition();change(d);await assert.rejects(loadDefinition(async()=>d,definitionTaskId),/格式/);
+ }
 });

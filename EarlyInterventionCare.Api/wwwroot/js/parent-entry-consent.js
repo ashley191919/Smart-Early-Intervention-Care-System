@@ -70,16 +70,19 @@
     modal.querySelector('.entry-document').textContent=context.document.content;
     serverDialog=modal;serverReject=reject;
     const finish=()=>{modal.close();modal.remove();serverDialog=null;serverReject=null;};
-    const form=modal.querySelector('form'),confirm=form.querySelector('[type=submit]'),error=modal.querySelector('.entry-error');let sending=false;
-    form.elements.dataUse.addEventListener('change',()=>{confirm.disabled=!form.elements.dataUse.checked||sending;});
+    const form=modal.querySelector('form'),confirm=form.querySelector('[type=submit]'),error=modal.querySelector('.entry-error');let sending=false,needsReload=false;
+    const reload=document.createElement('button');reload.type='button';reload.className='entry-secondary';reload.textContent='重新載入同意書';reload.hidden=true;
+    confirm.after(reload);
+    reload.addEventListener('click',()=>{if(!sending)root.location.reload();});
+    form.elements.dataUse.addEventListener('change',()=>{confirm.disabled=!form.elements.dataUse.checked||sending||needsReload;});
     const exit=()=>{if(sending)return;root.EarlyCareParentSession.signOut();finish();reject(Object.assign(new Error('請先完成同意流程。'),{code:'CONSENT_CANCELLED'}));root.location.assign('/?role=parent');};
     modal.querySelector('[data-exit]').addEventListener('click',exit);modal.addEventListener('cancel',event=>{event.preventDefault();exit();});
     form.addEventListener('submit',async event=>{
-     event.preventDefault();if(sending||!form.elements.dataUse.checked)return;sending=true;confirm.disabled=true;error.hidden=true;
+     event.preventDefault();if(sending||needsReload||!form.elements.dataUse.checked)return;sending=true;confirm.disabled=true;error.hidden=true;
      const inputs=[...form.querySelectorAll('input')];inputs.forEach(input=>input.disabled=true);
      try{await client.save(context.document,target,'AGREED',form.elements.teacher.value);if(run!==generation)return;finish();resolve();}
-     catch(e){if(run!==generation)return;if(e.status===401){finish();reject(e);return;}error.textContent=e.message;error.hidden=false;error.tabIndex=-1;error.focus();}
-     finally{sending=false;confirm.disabled=!form.elements.dataUse.checked;inputs.forEach(input=>input.disabled=false);}
+     catch(e){if(run!==generation)return;if(e.status===401){finish();reject(e);return;}if(e.code==='CONSENT_VERSION_CHANGED'){needsReload=true;confirm.hidden=true;reload.hidden=false;}error.textContent=e.message;error.hidden=false;error.tabIndex=-1;error.focus();}
+     finally{sending=false;confirm.disabled=needsReload||!form.elements.dataUse.checked;inputs.forEach(input=>input.disabled=needsReload);}
     });
     document.body.append(modal);modal.showModal();modal.querySelector('h2').focus();
    });

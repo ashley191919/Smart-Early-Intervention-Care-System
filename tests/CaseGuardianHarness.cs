@@ -53,6 +53,7 @@ ClaimsPrincipal Principal(Guid id)=>new(new ClaimsIdentity(new[]{new Claim("user
 var staff=await Account("CASE_MANAGER","staff","0900000000",false,org.Id);var parent=await Account("PARENT","parent","0911111111",true,org.Id);var wrong=await Account("PARENT","wrong","0922222222",true,org.Id);var unverified=await Account("PARENT","unverified","0933333333",false,org.Id);var outsider=await Account("CASE_MANAGER","outsider","0944444444",false,otherOrg.Id);
 Check(parent.Role=="PARENT","DB role wins over forged claim");
 var c=await service.CreateAsync(staff,new CaseInput{NationalId="A123456789",Address="測試地址",ChildName="測試孩子",BirthDate=new(2022,1,1),Sex="UNKNOWN"});Check(c.CaseStatus=="NEW","new case state");
+await CaseCreateIntegrationChecks.ServiceAsync(db, options, service, staff, parent, outsider, Check);
 Check((await service.ListAsync(parent)).Count==0,"unbound parent sees no cases");
 await Error(async()=>{await service.ReadAsync(parent,c.CaseId);},"CASE_NOT_FOUND");await Error(async()=>{await service.ReadAsync(outsider,c.CaseId);},"CASE_NOT_FOUND");
 await Error(async()=>{await service.CreateAsync(parent,new CaseInput{NationalId="A123456789",Address="測試地址",ChildName="不能新增",BirthDate=new(2020,1,1)});},"FORBIDDEN");
@@ -64,7 +65,7 @@ var updated=await service.UpdateAsync(staff,c.CaseId,new CaseUpdateInput{Nationa
 await Error(async()=>{await service.UpdateAsync(staff,c.CaseId,new CaseUpdateInput{NationalId="A123456789",Address="測試地址",ChildName="舊版",BirthDate=c.BirthDate,Sex=c.Sex,Revision=0});},"REVISION_CONFLICT");
 var g=await service.AddGuardianAsync(staff,c.CaseId,new GuardianInput{Email="guardian@example.invalid",DisplayName="測試家長",Phone="+886911111111",Relationship="MOTHER",IsPrimaryContact=true});Check(g.Phone==parent.Phone,"phone normalization");
 await Error(async()=>{await service.AddGuardianAsync(staff,c.CaseId,new GuardianInput{Email="second@example.invalid",DisplayName="第二位",Phone="0999999999",Relationship="OTHER"});},"PRIMARY_CONTACT_EXISTS");
-await Error(async()=>{await service.AddGuardianAsync(staff,c.CaseId,new GuardianInput{DisplayName="缺Email",Phone="0999999999",Relationship="OTHER"});},"INVALID_EMAIL");
+await Error(async()=>{await service.AddGuardianAsync(staff,c.CaseId,new GuardianInput{DisplayName="錯誤Email",Email="invalid-address",Phone="0999999999",Relationship="OTHER"});},"INVALID_EMAIL");
 var invite=await service.InviteAsync(staff,c.CaseId,g.GuardianId);Check(invite.Code.Length==32,"128-bit invitation");Check((await db.ParentBindingInvitations.AsNoTracking().SingleAsync()).CodeHash!=invite.Code,"hash only storage");
 Check((await db.ParentBindingInvitations.AsNoTracking().SingleAsync()).TargetEmailNormalized=="guardian@example.invalid","invitation bound to normalized email");
 await db.ParentBindingInvitations.Where(i=>i.InvitationId==invite.InvitationId).ExecuteUpdateAsync(s=>s.SetProperty(i=>i.TargetEmailNormalized,(string?)null));
@@ -184,6 +185,7 @@ Check((await client.GetAsync("/api/cases?page=0")).StatusCode==HttpStatusCode.Ba
 var updateJson=JsonSerializer.Serialize(new { childName="API修改孩子",birthDate="2020-01-01",sex="UNKNOWN",nationalId="A123456789",address="修改測試地址",revision=createdCase.Revision });
 Check((await client.PutAsync($"/api/cases/{createdCase.CaseId}",new StringContent(updateJson,System.Text.Encoding.UTF8,"application/json"))).IsSuccessStatusCode,"HTTP medical updates core data");
 Check((await client.PutAsync($"/api/cases/{createdCase.CaseId}",new StringContent(updateJson,System.Text.Encoding.UTF8,"application/json"))).StatusCode==HttpStatusCode.Conflict,"HTTP stale core update rejected");
+await CaseCreateIntegrationChecks.HttpAsync(client, staff, parent, outsider, Check);
 Check((await client.GetAsync($"/api/cases/{c.CaseId}/tasks/completion")).IsSuccessStatusCode,"16 completion real Case scope");
 client.DefaultRequestHeaders.Remove("X-Test-User");client.DefaultRequestHeaders.Add("X-Test-User",outsider.UserId.ToString());
 Check((await client.GetAsync($"/api/cases/{c.CaseId}/tasks/completion")).StatusCode==HttpStatusCode.Forbidden,"16 cross-organization summary forbidden");
