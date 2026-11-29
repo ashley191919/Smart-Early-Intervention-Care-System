@@ -29,7 +29,7 @@ public sealed class PrimaryContactInput
     public string Relationship { get; init; } = "";
 }
 public sealed class CaseUpdateInput : CaseInput { public uint Revision { get; init; } }
-public sealed record CaseDto(Guid CaseId, string CaseCode, string ChildName, DateOnly BirthDate, string Sex, string NationalId, string? Address, string CaseStatus, uint Revision, DateTime CreatedAtUtc, DateTime UpdatedAtUtc,
+public sealed record CaseDto(Guid CaseId, string CaseCode, string ChildName, DateOnly BirthDate, string Sex, string? NationalId, string? Address, string CaseStatus, uint Revision, DateTime CreatedAtUtc, DateTime UpdatedAtUtc,
     GuardianDto? PrimaryContact = null);
 public class GuardianInput
 {
@@ -47,7 +47,7 @@ public sealed record ParentProfileDto(Guid GuardianId, string DisplayName, strin
 public sealed record TeacherCompletionDto(Guid TaskId, string QuestionnaireTitle, uint AssignmentRound, bool IsCompleted);
 
 public sealed record ParentCaseRelationshipDto(Guid GuardianId, string Relationship, bool IsPrimaryContact);
-public sealed record ParentCaseDto(Guid CaseId, string CaseCode, string ChildName, DateOnly BirthDate, string Sex, string NationalId, string? Address, string CaseStatus, uint Revision, DateTime CreatedAtUtc, DateTime UpdatedAtUtc, IReadOnlyList<ParentCaseRelationshipDto> Relationships);
+public sealed record ParentCaseDto(Guid CaseId, string CaseCode, string ChildName, DateOnly BirthDate, string Sex, string? NationalId, string? Address, string CaseStatus, uint Revision, DateTime CreatedAtUtc, DateTime UpdatedAtUtc, IReadOnlyList<ParentCaseRelationshipDto> Relationships);
 
 public sealed class GuardianLinkInput
 {

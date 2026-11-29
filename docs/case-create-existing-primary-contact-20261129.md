@@ -4,6 +4,8 @@
 
 已閱讀 07 的 `UC-02-case-create-api-preparation.md`。本次處理其「同一家長多孩子、九欄建案遇既有手機 409」缺口，不接入或啟用醫療前端、共同 Host、家長真 Gateway。
 
+後續第六筆 Migration 欄位對接另見 [舊個案 nationalId／Revision](case-legacy-national-id-revision-handoff-20261129.md)：查詢 DTO 可回傳 nationalId=null，新案仍必填；不改變本文件的既有聯絡人選用與每孩子綁定規則。
+
 ## 1. 路由與選用流程
 
 沿用 `POST /api/cases`、`201 Created`、Location 及 CaseDto／primaryContact 回應，沒有第二套建案 Service。新增仍只允許後端確認的 `CASE_MANAGER`；登入、院所、Cookie JWT／CSRF 及個案可見範圍維持原契約。

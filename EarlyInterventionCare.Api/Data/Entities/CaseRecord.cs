@@ -7,7 +7,8 @@ public sealed class CaseRecord
     public uint Revision { get; set; }
     public Guid CaseId { get; set; }
     public string CaseCode { get; set; } = null!;
-    public string NationalId { get; set; } = "";
+    // Legacy records may lack an identifier; write Requests still require a valid one.
+    public string? NationalId { get; set; }
     public string? Address { get; set; }
     public string ChildName { get; set; } = null!;
     public DateOnly BirthDate { get; set; }

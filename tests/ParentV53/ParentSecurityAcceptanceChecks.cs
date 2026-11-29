@@ -13,6 +13,8 @@ internal static class ParentSecurityAcceptanceChecks
     {
         var source = await db.QuestionnaireTasks.AsNoTracking().SingleAsync(t => t.TaskId == taskId);
         var child = await db.Cases.AsNoTracking().SingleAsync(c => c.CaseId == source.CaseId);
+        var protectedNationalId = !string.IsNullOrWhiteSpace(child.NationalId) ? child.NationalId :
+            throw new InvalidOperationException("Privacy fixture must contain a synthetic national identifier.");
         var consent = await db.Set<ParentConsentRecord>().AsNoTracking().SingleAsync(c => c.ActorUserId == userId && c.DocumentVersionId == documentId);
         var originalLink = await db.CaseGuardians.AsNoTracking().SingleAsync(l => l.CaseId == source.CaseId &&
             db.Guardians.Any(g => g.GuardianId == l.GuardianId && g.ParentUserId == userId));
@@ -32,7 +34,7 @@ internal static class ParentSecurityAcceptanceChecks
             if(list)requests.Add(()=>http.GetAsync($"/api/parent/cases/{targetCase}/tasks"));
             foreach(var request in requests){using var response=await request();var body=await response.Content.ReadAsStringAsync();
                 check(response.StatusCode==status,"security HTTP "+label+" "+response.RequestMessage?.Method+" "+response.RequestMessage?.RequestUri?.AbsolutePath);
-                check(!body.Contains("optionValue")&&!body.Contains("respondentName")&&!body.Contains(child.NationalId),"security denial contains no answer or identity data "+label);
+                check(!body.Contains("optionValue")&&!body.Contains("respondentName")&&!body.Contains(protectedNationalId),"security denial contains no answer or identity data "+label);
             }
         }
         try
