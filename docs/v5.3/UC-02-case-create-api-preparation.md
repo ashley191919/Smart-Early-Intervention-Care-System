@@ -1,3 +1,124 @@
+# UC-02 選用既有主要聯絡人：UI 與離線串接準備
+
+更新：2026-11-30。最新契約固定 `codex/integration-parent-model-union`／`5034b3dd648beac2e7f36bffbfc29c90fb98a567`，取代前次 `ee64bf78dbf310d8269de391b72823e9dddc709d`。實際 DTO／Service／Controller／ExistingPrimaryContactChecks 已於前輪唯讀核對，本輪不修改後端。下方保留前次九欄核對紀錄作歷史證據；其中「同家長多孩子缺口」已由本節的新契約取代。
+
+## 本輪基準、完成範圍與限制
+
+本機 `feature/medical-backend`，起點及結束 HEAD 均為 `e3f1c9d90135a7b7395c5f95b9dd716851468a22`（角色 Demo 獨立 Commit）；UC-02 前次四檔為父 Commit `862c52d64b0e19d823b8864f0b968f9d60c14672`。遠端已知共同交付基準仍為 `170b08e3f362e37fc36e7bd42fdc3b1a8e69aabb`，本機領先 5 筆。本輪不 stage／commit／push／merge。
+
+完成：原九欄預設新增模式、既有聯絡人選擇／唯讀摘要、原生 dialog 清單、分頁、目前頁姓名／手機搜尋、重選及獨立關係；切換模式不改動兒童欄位，隱藏模式欄位 disabled 且不參與驗證／Request。聯絡人相關動作與 Mock 提交都重新檢查已提交角色 Demo 的 `case.create` 能力，只有個管師可操作。醫師、治療師、未知角色直接進頁仍由原角色模組拒絕，不提供選擇清單。
+
+未啟用正式 Guardian GET／Case POST。產品 HTML 只載入無預設 transport 的選擇狀態／UI，不載入 preparation Adapter 或 Mock；HTTP 請求不因切換模式而發生。只有新的隔離 Node Host 注入合成 transport，所有 HTTP `/api/*` 均回 503 API_NOT_CONNECTED；Mock request 只在當頁 JavaScript 記憶體處理，沒有呼叫正式 API。正式 MedicalApi／StaffAuth、Authentication／RBAC／Case Scope、Development Gate、DenyAll、Entity／Migration／MySQL、家長／教師端與分配核心均未修改。
+
+`case-create.js` 原角色能力檢查保留，並排除 disabled 欄位；原本 Demo 提示文字改為「資料檢查完成」，不宣稱正式保存。產品頁的選人入口沒有預設 transport；隔離驗收站可完整操作。未取得可信個管師 Demo context 時，選擇能力預設拒絕。
+
+## 最新契約核對表
+
+| 項目 | 5034b3dd 實際契約 | 本輪 UI／Adapter |
+| --- | --- | --- |
+| Guardian 查詢 | GET /api/guardians?page=1&pageSize=20；裸陣列 ParentProfileDto[] | createPreparationClient.guardians，明確注入 cookieFetch 才能查詢；正式頁未接入 |
+| Guardian 欄位 | guardianId、displayName、phone、nullable email、revision | 嚴格驗證與白名單投影；Email=null 顯示未提供；不從姓名／手機造 ID |
+| 分頁 | page 1..100000、pageSize 1..100；無 total／search | 預設 20；上一頁／下一頁；滿 20 才允許試查下一頁，尾頁若正好滿頁可能再遇空頁，沒有虛構總頁數 |
+| 搜尋 | 無姓名／手機後端搜尋參數 | 僅目前頁本地篩選，畫面清楚標示；換頁清空 query，不多發搜尋 Request |
+| 新增聯絡人 | primaryContact，四欄 displayName／relationship／phone／email | 保留原九欄；空地址／Email=null，原格式、長度、生日／身分證驗證沿用 |
+| 選用聯絡人 | existingPrimaryContact，三欄 guardianId／revision／relationship | contactMode=existing 明確分支；不送姓名／手機／Email／ParentUserId／BoundAtUtc，不送 primaryContact |
+| 版本 | Guardian uint revision 必填，0 合法 | 不用 truthy 判斷；缺值／null／字串／負值／小數／溢位拒絕；不混 Case revision |
+| 關係 | 仍接受原七碼；UI 原五選項 | 每次選人、換模式均清除關係，必須人工重新選擇本次兒童關係 |
+| 模式互斥 | 兩物件非 null → 400 INVALID_PRIMARY_CONTACT；皆省略仍是後端舊相容行為 | 前端不使用無聯絡人建案；缺選取／缺版本／缺關係或雙物件均拒絕 |
+| 成功 | 201、Location、CaseDto／primaryContact | 沿用完整成功 DTO／同源 Location／caseId 驗證；既有成功回應另比對所選 Guardian ID／revision／關係，成功後模擬導向目標並重新 GET 詳細／列表，顯示後端形狀資料 |
+| 保存／綁定 | 選用模式 SERIALIZABLE；不更新 Guardian；新 CaseGuardian 未綁定 | Mock 證明 Request／流程消費，不能證明 MySQL 交易；不複製 Consent／問卷／綁定 |
+| 角色差異 | Case POST 只有 CASE_MANAGER；Guardian GET 仍是 ADMIN／CASE_MANAGER／MEDICAL_STAFF | Demo 僅個管師；正式 Guardian GET 角色限制仍需 11／16 核定，前端沒有解決正式後端授權 |
+
+選用模式 Request（全合成）：
+
+```json
+{
+  "childName": "合成孩子",
+  "sex": "MALE",
+  "birthDate": "2022-01-01",
+  "nationalId": "A123456789",
+  "address": null,
+  "existingPrimaryContact": {
+    "guardianId": "20000000-0000-4000-8000-000000000001",
+    "revision": 0,
+    "relationship": "MOTHER"
+  }
+}
+```
+
+Guardian GET 裸陣列範例：
+
+```json
+[{
+  "guardianId": "20000000-0000-4000-8000-000000000001",
+  "displayName": "合成聯絡人 01",
+  "phone": "0980000001",
+  "email": null,
+  "revision": 0
+}]
+```
+
+成功 CaseDto 欄位沿用下方前次回應；primaryContact 的 GuardianId／姓名／手機／nullable Email／Guardian revision 為既有實值，relationship 為本次新選的關係，isPrimaryContact=true、linkStatus=ACTIVE。新 Case revision=0 不代表 Guardian revision=0。列表 primaryContact=null 不作詳細聯絡人缺失判定，詳細重新 GET。
+
+## 本輪錯誤與人工確認
+
+- 400 INVALID_PRIMARY_CONTACT／INVALID_RELATIONSHIP：安全固定提示；本地缺欄位不 dispatch。MVC ValidationProblemDetails 沒有 code 時仍保留 HTTP 400，內部使用 HTTP_ERROR，不虛構後端碼。
+- 404 GUARDIAN_NOT_FOUND：清除選取與關係，要求重新查詢並人工選人；後端不存在與跨院同一回應，Mock 不宣稱驗證真跨院 SQL。
+- 409 REVISION_CONFLICT：清除舊 ID／版本選取及關係；重新查詢後必須人工選取，再選關係才能 dispatch，沒有默默刷新版本或重送。
+- 409 CONTACT_ALREADY_EXISTS：「此聯絡人手機已存在，請確認是否要選用既有聯絡人。」個管師可手動換模式，不自動選人／合併／改寫或重送。
+- 409 DATA_CONFLICT：要求先查核資料，保留表單，沒有隱藏重試。
+- 401／403／503：沿用 preparation submission 的 Session／授權／未知結果分流。真 StaffAuth／Cookie／CSRF 仍由原 399 項回歸驗證；新瀏覽器站用合成拒絕，不是假裝真 Session／CSRF Pipeline。
+- 5xx／網路／不合法成功格式：進 uncertain，鎖住新增與模式操作，先查核結果，不重送。並行點擊只有一個 POST；成功後也鎖住新增。API 沒有業務冪等鍵，不能宣稱 exactly-once。
+
+每名孩子仍須各自完成家長邀請綁定；已綁其他孩子不等於新孩子可見。沒有 Email 的 Guardian 可以建案；後續邀請仍可能 CONTACT_EMAIL_REQUIRED，須另走既有更新／核對程序，不從選用 Request 偷補 Email。
+
+## 隔離站啟動與操作
+
+目前站點：[UC-02 隔離驗收](http://127.0.0.1:54828/__uc02-existing-contact)。程序持續執行期間有效；若停止，重新開 PowerShell 執行：
+
+```powershell
+Set-Location -LiteralPath 'C:\Users\Sy\source\repos\Smart-Early-Intervention-Care-System'
+node tests/MedicalExistingContactPreviewServer.cjs --port 54828
+```
+
+保持此終端機開啟，在瀏覽器開 `http://127.0.0.1:54828/__uc02-existing-contact`。停止只在原終端按 Ctrl+C。若 54828 已被占用，不停止不明程序，改用：
+
+```powershell
+node tests/MedicalExistingContactPreviewServer.cjs --port 0
+```
+
+使用終端印出的新網址。僅監聽 127.0.0.1，不會啟動 Program／正式驗證或資料庫。
+
+操作：進入「個管師」→預設新增模式可填原九欄；或切換「選用既有聯絡人」→選擇聯絡人→清單可搜尋目前頁／翻頁→點選→核對唯讀摘要→重新選與本次兒童關係→填兒童資料→建立。成功會顯示測試 Host 專用「隔離測試收據」，記錄模擬導向目標的合法 caseId，重新 GET 後顯示遮罩聯絡人。此站沒有跳到正式詳細頁或改寫正式 consumer；實際詳細頁導向仍待共同 Host 接線。重新整理即重置記憶體，不保存於 localStorage／sessionStorage／Cookie。
+
+入口另提供 empty、query-failure、invalid-response、duplicate、stale、missing、expired、csrf、unavailable、network、validation、data-conflict。stale 第一次提交會更新合成版本並拒絕，人工重新查詢／選人可恢復；missing 第一次移除合成選取，重新選其他可用者可恢復。切換角色請從入口操作，醫師／治療師／未知角色直接進頁均拒絕。
+
+## 測試、畫面與保護結果
+
+最終 **445 PASS、0 FAIL、0 SKIP**，原 399 項全部通過，加新增 46 項（非僅將舊數字相加）。包含兩種 Request／互斥、Revision 0 與缺版本、Guardian DTO 異常／重複／包裝／過長陣列、分頁／目前頁搜尋、關係重選、同 Guardian 多孩子、資料未覆寫、原錯誤碼安全提示、404／409 後人工重選、角色拒絕、Session／CSRF／網路／5xx、並行提交、防重及重新 GET／API 隔離。
+
+```powershell
+node --test tests/MedicalExistingContact.test.cjs tests/MedicalRoleDemo.test.cjs tests/CaseAssignmentsFrontend.test.cjs tests/MedicalCaseCreatePreparation.test.cjs tests/MedicalCaseGetContract.test.cjs tests/MedicalCaseFrontend.test.cjs tests/MedicalTaskFrontend.test.cjs tests/StaffAuthenticationFrontend.test.cjs tests/StaffPermissionPresentation.test.cjs tests/SharedFrontendDemo.test.cjs tests/MedicalFrontendPackage.test.cjs tests/ResponseDetailFrontend.test.cjs tests/MedicalApiClient.test.cjs tests/MedicalDashboardReminders.test.cjs tests/MedicalDemoEntry.test.cjs tests/MedicalDemoFixtures.test.cjs tests/MedicalV53Ui.test.cjs tests/StaffLoginEntry.test.cjs
+```
+
+瀏覽器實測為 1440×900、768×900、390×844 CSS px，新增／既有模式及選擇清單共九組截圖。文件 scrollWidth 不超過 clientWidth；桌面 main 820 高／995 捲動高可捲，平板與手機隨文件垂直捲動；建立按鈕經鍵盤聚焦後各自落於 viewport 內。dialog 桌面 bottom=884（900 高）、手機 x=16、right≈359.2、bottom=828（844 高），長清單內部可捲，不縮小原表單文字。已實際操作目前頁搜尋、第二頁 3 筆、模式切換兒童值保留、缺 Email 摘要、兩模式成功、409 衝突與人工恢復、404、503 鎖定、空清單／失敗／異常回應、角色拒絕與 API 文件不注入 Fixture；暫時 viewport 已還原。
+
+輸出在 repository 外 `C:/Users/Sy/.codex/outputs/uc02-existing-contact-20261130/`：final-tests.log、browser-results.json、browser-scroll-buttons.json、各模式／尺寸／錯誤 JPG、uc02-existing-contact.patch、verification.json、index.html。過程一次額外邊界檢查的瀏覽器操作逾時，重新綁定原分頁後補完三尺寸按鈕／捲動檢查並重設 viewport；不將逾時當產品失敗或略過驗收。
+
+修改六檔：case-create.html、css/case-create.css、js/case-create.js、js/medical-case-create-adapter.js、本文件、tools/medical-frontend/assets.cjs（把兩個純 UI 模組加入原靜態包相依）。新增六檔：js/medical-contact-selection.js、js/case-create-contacts.js、tests/MedicalExistingContactFixtures.js、tests/MedicalExistingContactPreviewRuntime.js、tests/MedicalExistingContactPreviewServer.cjs、tests/MedicalExistingContact.test.cjs。
+
+原四項未提交成果（integration-manifest.md、init-0-to-04.generated.sql、07-01-medical-minimum-api-contract.md、git）以開始時 SHA-256 比對保持一致；角色能力／角色 UI 模組及分配核心無差異，case-create.js 原能力檢查仍保留。Git diff 僅本輪十二檔，與原四項成果分開輸出；未做 commit。
+
+## 待共同整合及可直接回覆 11 的摘要
+
+共同 SHA 待確認、共同 HTTPS 網址待建立、共同啟動方式待整合、共同隔離 MySQL 等待 16、正式可測 API 尚未共同驗收。需核定 Guardian GET 的個管師角色限制，整合時保留院所／角色／CSRF／Case Scope；核對 SERIALIZABLE 鎖、並行 Revision 更新／重複建案、nullable schema／索引、重啟保存、201 Location／PathBase、真 Cookie／Session 失效與成功後正式詳細頁接線。既有跨輪次 Task Completion 與 Development Gate 不變，不由新聯絡人模式推定完成度。
+
+可回覆 11：07 已依 `5034b3dd648beac2e7f36bffbfc29c90fb98a567` 完成新增／既有主要聯絡人兩模式的醫療 UI 及離線 Adapter。既有模式只傳 GuardianId、必填且允許 0 的 Guardian revision，以及重新選擇的本次兒童關係；不覆寫姓名／手機／Email，不複製綁定或 Consent。清單使用裸陣列契約、20 筆分頁與目前頁本地搜尋；404／409 清除舊選取後人工重查，重複手機只提示手動切換，未知結果禁止重送。原 399 項加新增 46 項共 445 PASS，三尺寸 UI／dialog／錯誤與角色拒絕實測完成。正式 Guardian GET／Case POST 仍未啟用，沒有 MySQL 端到端證據；Guardian GET 目前仍允許多種醫療角色，請與 16 核定正式授權後再接共同 Host。本輪不 commit／push／merge，待使用者畫面驗收。
+
+---
+
+# 前次九欄契約核對紀錄（2026-11-29）
+
 # UC-02 新版九欄 API 核對與離線串接準備
 
 核對日期：2026-11-29。本文件取代先前候選欄位與空值政策；未啟用正式入口或正式 POST。

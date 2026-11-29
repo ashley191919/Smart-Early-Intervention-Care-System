@@ -34,7 +34,10 @@
     function validateForm(input, today = taipeiToday()) {
         if (!validDate(today)) fail(0, "INVALID_CONFIGURATION");
         const values = {}, errors = {};
+        const mode = input?.contactMode ?? "new";
+        if (!["new", "existing"].includes(mode)) errors.contactMode = "請選擇聯絡人模式。";
         for (const field of fields) {
+            if (mode === "existing" && ["contactName", "relationship", "phone", "email"].includes(field)) { values[field] = ""; continue; }
             const absentOptional = ["address", "email"].includes(field) && input?.[field] == null;
             if (typeof input?.[field] !== "string" && !absentOptional) errors[field] = "請提供文字欄位。";
             values[field] = typeof input?.[field] === "string" ? input[field].trim() : "";
@@ -53,10 +56,19 @@
         if (!validNationalId(values.nationalId)) errors.nationalId = "請輸入有效的身分證字號。";
         if (!/^09\d{8}$/.test(values.phone)) errors.phone = "請輸入有效的手機號碼。";
         if (values.email && !validEmail(values.email)) errors.email = "請輸入有效的電子郵件地址。";
+        if (mode === "existing") {
+            for (const field of ["contactName", "relationship", "phone", "email"]) delete errors[field];
+            const contact = input.existingPrimaryContact;
+            if (!api.uuid(contact?.guardianId) || !Number.isInteger(contact?.revision) || contact.revision < 0 || contact.revision > 4294967295)
+                errors.existingPrimaryContact = "請重新選擇並確認聯絡人。";
+            if (!own(relationships, contact?.relationship)) errors.existingRelationship = "請選擇與本次兒童的關係。";
+        }
+        if (mode === "new" && input?.existingPrimaryContact != null || mode === "existing" && input?.primaryContact != null)
+            errors.contactMode = "請擇一新增聯絡人或選用既有聯絡人。";
         return { valid: !Object.keys(errors).length, values, errors };
     }
     function createContractAdapter(options = {}) {
-        // Fixed producer ee64bf78; do not allow guessed aliases or alternate wire policies.
+        // Fixed producer 5034b3dd; do not allow guessed aliases or alternate wire policies.
         if (Object.entries(options).some(([key, value]) => !["emptyAddress", "emptyEmail"].includes(key) || value !== null))
             fail(0, "CONTRACT_UNCONFIRMED");
         function request(input, today) {
@@ -66,6 +78,11 @@
                 error.fields = result.errors; throw error;
             }
             const v = result.values;
+            if (input.contactMode === "existing") return {
+                childName: v.childName, sex: genders[v.gender], birthDate: v.birthDate, nationalId: v.nationalId, address: v.address || null,
+                existingPrimaryContact: { guardianId: input.existingPrimaryContact.guardianId,
+                    revision: input.existingPrimaryContact.revision, relationship: relationships[input.existingPrimaryContact.relationship] }
+            };
             return { childName: v.childName, sex: genders[v.gender], birthDate: v.birthDate, nationalId: v.nationalId,
                 address: v.address || null, primaryContact: { displayName: v.contactName, relationship: relationships[v.relationship], phone: v.phone, email: v.email || null } };
         }
@@ -131,11 +148,23 @@
                 const value = await api.readJson(response);
                 if (response.status !== 201) fail(0, "INVALID_RESPONSE");
                 const result = adapter.created(value);
+                const selected = payload.existingPrimaryContact;
+                if (selected && (value.primaryContact.guardianId !== selected.guardianId ||
+                    value.primaryContact.revision !== selected.revision || value.primaryContact.relationship !== selected.relationship))
+                    fail(0, "INVALID_RESPONSE");
                 let location;
                 try { location = new URL(response.headers.get("Location"), origin); } catch { fail(0, "INVALID_RESPONSE"); }
                 if (location.origin !== origin || location.search || location.hash || location.username || location.password ||
                     !location.pathname.endsWith("/api/cases/" + result.caseId)) fail(0, "INVALID_RESPONSE");
                 return result;
+            },
+            async guardians(page = 1, pageSize = 20) {
+                if (!Number.isInteger(page) || page < 1 || page > 100000 || !Number.isInteger(pageSize) || pageSize < 1 || pageSize > 100)
+                    fail(400, "INVALID_PAGE");
+                const values = await api.readJson(await cookieFetch(`/api/guardians?page=${page}&pageSize=${pageSize}`, { method: "GET" }));
+                if (!Array.isArray(values) || values.length > pageSize || new Set(values.map(v => v?.guardianId)).size !== values.length)
+                    fail(0, "INVALID_RESPONSE");
+                return values.map(guardianDto);
             },
             async detail(caseId) {
                 if (!api.uuid(caseId)) fail(400, "INVALID_INPUT");
@@ -176,12 +205,30 @@
                     lastError = { status: error instanceof api.MedicalApiError ? error.status : 0,
                         code: error instanceof api.MedicalApiError ? error.code : "NETWORK_ERROR",
                         message: uncertain ? "無法確認新增結果，請先重新查詢，勿重複送出。" :
-                            error instanceof api.MedicalApiError ? error.message : "目前無法連線至服務。",
+                            error instanceof api.MedicalApiError ? errorMessage(error) : "目前無法連線至服務。",
                         fields: error.fields || {}, outcomeUnknown: uncertain };
                     return { ok: false, ...lastError };
                 }
             }
         });
     }
-    return Object.freeze({ validateForm, taipeiToday, createContractAdapter, createPreparationClient, createSubmission, detailHref });
+    function guardianDto(value) {
+        if (!value || !api.uuid(value.guardianId) || !nonblank(value.displayName) || value.displayName.length > 100 ||
+            typeof value.phone !== "string" || !/^09\d{8}$/.test(value.phone) || !own(value, "email") ||
+            value.email !== null && (typeof value.email !== "string" || value.email.length > 254 || !validEmail(value.email)) ||
+            !Number.isInteger(value.revision) || value.revision < 0 || value.revision > 4294967295) fail(0, "INVALID_RESPONSE");
+        return Object.freeze(Object.fromEntries(["guardianId", "displayName", "phone", "email", "revision"].map(key => [key, value[key]])));
+    }
+    function errorMessage(error) {
+        const messages = {
+            INVALID_PRIMARY_CONTACT: "請擇一新增聯絡人或選用已確認的既有聯絡人。",
+            INVALID_RELATIONSHIP: "請選擇與本次兒童的關係。",
+            GUARDIAN_NOT_FOUND: "找不到可選用的聯絡人，請重新查詢並選擇。",
+            REVISION_CONFLICT: "聯絡資料已更新，請重新查詢並確認聯絡人後再送出。",
+            CONTACT_ALREADY_EXISTS: "此聯絡人手機已存在，請確認是否要選用既有聯絡人。",
+            DATA_CONFLICT: "資料發生衝突，請先查核資料後再操作。"
+        };
+        return messages[error.code] || error.message;
+    }
+    return Object.freeze({ guardianDto, errorMessage, validateForm, taipeiToday, createContractAdapter, createPreparationClient, createSubmission, detailHref });
 });

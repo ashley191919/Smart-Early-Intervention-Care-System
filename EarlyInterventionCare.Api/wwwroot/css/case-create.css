@@ -44,3 +44,28 @@
     .create-fields-grid { gap: 16px; }
     .create-secondary-button { padding: 9px 14px; font-size: 12px; }
 }
+
+.contact-mode-switch { display:flex; flex-wrap:wrap; gap:12px 24px; border:0; padding:0; margin:0 0 20px; }
+.contact-mode-switch legend { font-weight:700; margin-bottom:10px; }
+.contact-mode-switch label { display:flex; align-items:center; gap:7px; cursor:pointer; }
+.contact-mode-switch input { accent-color:var(--brand-teal-dark); width:17px; height:17px; }
+.contact-selection-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:14px; }
+.contact-selection-heading p { margin:0; }
+.selected-contact { padding:16px; margin-bottom:16px; background:var(--brand-teal-pale); border:1px solid #d3e2df; border-radius:9px; overflow-wrap:anywhere; }
+.selected-contact dl { display:grid; grid-template-columns:90px minmax(0,1fr); gap:8px; margin:0; }
+.selected-contact dd { margin:0; }
+.existing-relationship-field { max-width:420px; }
+.contact-field-control { width:100%; min-height:42px; padding:10px 12px; font:inherit; color:var(--text-primary); border:1px solid #d3e2df; border-radius:9px; background:var(--page-background); }
+#contact-picker { width:min(680px,calc(100% - 32px)); max-height:calc(100dvh - 32px); box-sizing:border-box; border:1px solid #d3e2df; border-radius:16px; padding:24px; color:var(--text-primary); font:14px/1.7 "Noto Sans TC",sans-serif; overflow:auto; }
+#contact-picker::backdrop { background:rgb(21 55 52 / 35%); }
+.contact-picker-heading, .contact-picker-status, .contact-picker-pagination { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.contact-picker-heading h2 { margin:0; font-size:20px; }
+.contact-picker-heading p { margin:4px 0 16px; color:var(--text-secondary); }
+.contact-picker-list { list-style:none; padding:0; margin:0 0 16px; }
+.contact-picker-list li { display:flex; align-items:center; justify-content:space-between; gap:12px; border-bottom:1px solid #e1ebe9; padding:12px 0; }
+.contact-picker-list li > div { min-width:0; overflow-wrap:anywhere; }
+.contact-picker-list small { display:block; color:var(--text-secondary); font-size:13px; }
+#contact-picker button { flex-shrink:0; cursor:pointer; }
+#contact-picker button:disabled { opacity:.5; cursor:default; }
+#contact-picker input:focus-visible, #contact-picker button:focus-visible, .contact-field-control:focus-visible { outline:2px solid var(--brand-teal); outline-offset:2px; }
+@media(max-width:520px) { #contact-picker { padding:16px; } .contact-picker-heading { align-items:flex-start; } .contact-picker-pagination { gap:8px; } .selected-contact dl { grid-template-columns:70px minmax(0,1fr); } }

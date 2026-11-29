@@ -128,7 +128,24 @@
                         <div class="panel-heading">
                             <div><h2 id="contact-section-title">家長／主要聯絡人資料</h2><p>此聯絡人將作為後續通知與表單填寫聯繫對象。</p></div>
                         </div>
-                        <div class="create-fields-grid">
+                        <fieldset class="contact-mode-switch" id="contact-mode-switch">
+                            <legend>聯絡人來源</legend>
+                            <label><input type="radio" name="contactMode" value="new" checked> 新增聯絡人</label>
+                            <label><input type="radio" name="contactMode" value="existing"> 選用既有聯絡人</label>
+                        </fieldset>
+                        <div id="existing-contact-fields" hidden>
+                            <div class="contact-selection-heading"><p>選擇已登記的聯絡人，再指定與本次兒童的關係。</p><button type="button" class="create-secondary-button" id="choose-contact">選擇聯絡人</button></div>
+                            <div id="selected-contact" class="selected-contact" aria-live="polite">尚未選擇聯絡人</div>
+                            <div class="create-field existing-relationship-field">
+                                <label for="existingRelationship">與本次兒童的關係 <span aria-hidden="true">*</span></label>
+                                <select id="existingRelationship" class="contact-field-control" disabled required>
+                                    <option value="">請重新選擇</option><option value="father">父親</option><option value="mother">母親</option><option value="grandparent">祖父母</option><option value="relative">其他親屬</option><option value="other">其他</option>
+                                </select>
+                                <p class="create-field-error" id="existing-contact-error" role="status" hidden></p>
+                            </div>
+                            <p class="create-field-helper">選用聯絡人僅建立本次兒童的聯絡關係；每名孩子仍須分別完成家長綁定。</p>
+                        </div>
+                        <div class="create-fields-grid" id="new-contact-fields">
                             <div class="create-field">
                                 <label for="contactName">聯絡人姓名 <span aria-hidden="true">*</span></label>
                                 <input class="create-field-control" id="contactName" name="contactName" type="text" placeholder="請輸入聯絡人姓名" required aria-describedby="contactName-error">
@@ -170,6 +187,17 @@
             </main>
         </div>
     </div>
+    <dialog id="contact-picker" aria-labelledby="contact-picker-title">
+        <div class="contact-picker-heading"><div><h2 id="contact-picker-title">選擇既有聯絡人</h2><p>核對姓名及手機後選擇聯絡人</p></div><button type="button" id="close-contact-picker" class="create-secondary-button" aria-label="關閉聯絡人清單">關閉</button></div>
+        <label for="contact-page-search">搜尋目前頁面的姓名／手機</label>
+        <input id="contact-page-search" class="contact-field-control" type="search" placeholder="僅搜尋目前頁面，不是全院搜尋">
+        <div class="contact-picker-status"><p id="contact-list-status" role="status" aria-live="polite"></p><button type="button" id="reload-contacts" class="create-secondary-button">重新查詢</button></div>
+        <ul id="contact-list" class="contact-picker-list"></ul>
+        <div class="contact-picker-pagination"><button type="button" id="contacts-previous" class="create-secondary-button">上一頁</button><span id="contact-page-number"></span><button type="button" id="contacts-next" class="create-secondary-button">下一頁</button></div>
+        <p class="create-field-helper">清單未提供總筆數；目前頁面滿 20 筆時可繼續查詢下一頁。</p>
+    </dialog>
+    <script src="js/medical-contact-selection.js" defer></script>
+    <script src="js/case-create-contacts.js" defer></script>
     <script src="js/case-create.js" defer></script>
     <script src="js/staff-header.js" defer></script>
 </body>
