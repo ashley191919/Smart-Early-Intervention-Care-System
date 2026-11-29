@@ -32,6 +32,24 @@ public sealed class CaseGuardianService(ApplicationDbContext db, CaseAccessServi
         var rows = await access.ReadableCases(actor).OrderByDescending(c => c.CreatedAtUtc).ThenBy(c => c.CaseId).Skip((page - 1) * size).Take(size).ToListAsync(ct);
         return rows.Select(Dto).ToArray();
     }
+    public async Task<IReadOnlyList<GuardianDirectoryDto>> ContactListAsync(
+        CaseActor actor, int page, int pageSize, CancellationToken ct = default)
+    {
+        if (actor.Role != "CASE_MANAGER")
+            throw new CaseAccessException("FORBIDDEN", 403, "無法查詢聯絡人清單。");
+        if (page is < 1 or > 100000 || pageSize is < 1 or > 100)
+            throw new CaseAccessException("INVALID_PAGE", 400, "請確認頁碼。");
+
+        return await db.Guardians.AsNoTracking()
+            .Where(guardian => guardian.OrganizationId == actor.OrganizationId)
+            .OrderBy(guardian => guardian.GuardianId)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(guardian => new GuardianDirectoryDto(
+                guardian.GuardianId, guardian.DisplayName, guardian.Phone, guardian.Email, guardian.Revision))
+            .ToListAsync(ct);
+    }
+
     public async Task<CaseDto> CreateAsync(CaseActor actor, CaseCreateInput input, CancellationToken ct = default)
     {
         if (actor.Role != "CASE_MANAGER") throw new CaseAccessException("FORBIDDEN", 403, "無法執行此操作。");

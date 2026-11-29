@@ -29,4 +29,11 @@ public sealed class CasesController(CaseAccessService access, CaseGuardianServic
     public async Task<IActionResult> Detail(Guid caseId, CancellationToken ct) => Ok(await service.DetailAsync(await access.MedicalActorAsync(User, ct), caseId, ct));
     [HttpPost("api/cases")]
     public async Task<IActionResult> Create(CaseCreateInput input, CancellationToken ct) { var c = await service.CreateAsync(await access.MedicalActorAsync(User, ct), input, ct); return CreatedAtAction(nameof(Detail), new { caseId = c.CaseId }, c); }
+
+    [HttpGet("api/guardians")]
+    public async Task<IActionResult> Contacts(int page = 1, int pageSize = 20, CancellationToken ct = default)
+    {
+        var actor = await access.MedicalActorAsync(User, ct);
+        return Ok(await service.ContactListAsync(actor, page, pageSize, ct));
+    }
 }
