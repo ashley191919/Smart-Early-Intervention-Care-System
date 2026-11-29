@@ -177,7 +177,8 @@ public sealed class CaseGuardianService(ApplicationDbContext db, CaseAccessServi
     }
     public async Task<IReadOnlyList<ParentProfileDto>> ContactListAsync(CaseActor actor, int page, int size, CancellationToken ct = default)
     {
-        CaseAccessService.Medical(actor);
+        // This is the organization-wide selection directory, not a case-scoped contact read.
+        if (actor.Role != "CASE_MANAGER") throw new CaseAccessException("FORBIDDEN", 403, "無法查詢聯絡人清單。");
         if (page < 1 || page > 100000 || size < 1 || size > 100) throw new CaseAccessException("INVALID_PAGE", 400, "請確認頁碼。");
         return await db.Guardians.AsNoTracking().Where(g => g.OrganizationId == actor.OrganizationId).OrderBy(g => g.GuardianId).Skip((page - 1) * size).Take(size).Select(g => new ParentProfileDto(g.GuardianId, g.DisplayName, g.Phone, g.Email, g.Revision)).ToListAsync(ct);
     }

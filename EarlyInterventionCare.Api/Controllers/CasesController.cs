@@ -45,7 +45,7 @@ public sealed class CasesController(CaseAccessService access, CaseGuardianServic
     [HttpPost("api/cases/{caseId:guid}/guardians/{guardianId:guid}/revoke")]
     public async Task<IActionResult> RevokeLink(Guid caseId, Guid guardianId, CancellationToken ct) { await service.RevokeLinkAsync(await access.ActorAsync(User, ct), caseId, guardianId, ct); return NoContent(); }
     [HttpGet("api/guardians")]
-    public async Task<IActionResult> Contacts(int page = 1, int pageSize = 20, CancellationToken ct = default) => Ok(await service.ContactListAsync(await access.ActorAsync(User, ct), page, pageSize, ct));
+    public async Task<IActionResult> Contacts(int page = 1, int pageSize = 20, CancellationToken ct = default) => Ok(await service.ContactListAsync(await access.MedicalActorAsync(User, ct), page, pageSize, ct));
     [HttpPost("api/cases/{caseId:guid}/guardians/{guardianId:guid}/link")]
     public async Task<IActionResult> Link(Guid caseId, Guid guardianId, GuardianLinkInput input, CancellationToken ct) => Ok(await service.LinkGuardianAsync(await access.ActorAsync(User, ct), caseId, guardianId, input, ct));
     [HttpGet("api/parent/cases")]

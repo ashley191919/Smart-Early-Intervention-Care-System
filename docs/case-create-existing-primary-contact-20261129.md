@@ -17,6 +17,8 @@
 
 既有查詢是醫療聯絡人查詢；本次沒有新增公開的手機查人或家長查找他人聯絡資料的入口。若共同 Host 尚未接入該 GET，07 須依白名單另行整合，不能略過核對直接重送 POST。
 
+後續權限收緊：上述 `GET /api/guardians` 僅允許 CASE_MANAGER；ADMIN、MEDICAL_STAFF、PARENT、TEACHER 回 403，詳見 [聯絡人目錄權限交接](guardian-directory-case-manager-access-20261129.md)。不以醫療角色身分放行整院清單。
+
 ## 2. Request：選用既有聯絡人
 
 ```json

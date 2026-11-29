@@ -9,7 +9,7 @@
   "files": [
     {
       "path": "EarlyInterventionCare.Api/Controllers/CasesController.cs",
-      "sha256": "F49EDEE794B776ACE6E0B7010380F11B3AAC190E53234B4663AD2911A4644C8C",
+      "sha256": "CEE3F1EDB9D5B1680A72756EB97FB6AF59F1254E6DBD1039FF8120E26797623A",
       "group": "case-guardian-runtime-contracts"
     },
     {
@@ -54,7 +54,7 @@
     },
     {
       "path": "EarlyInterventionCare.Api/Services/Cases/CaseGuardianService.cs",
-      "sha256": "D3980010237E2B152E6997E27C7DB330AC46413D25B46304882AD59873AF2BC3",
+      "sha256": "FF9A7AA3BE987D0D78AFA24DA2444C8F32B20A5D3FA6950B249F24D0B2482B69",
       "group": "case-guardian-runtime-contracts"
     },
     {
@@ -114,7 +114,7 @@
     },
     {
       "path": "docs/case-create-existing-primary-contact-20261129.md",
-      "sha256": "66B5A58838A5D07476300C537CA94FE4FC9C62DB525405151FF352703C40CBA8",
+      "sha256": "D0E7E692FD8E7793603EBEA8F9877C5BE06199D3A0F2166117D385A9A84743E0",
       "group": "contracts-evidence-and-runbook"
     },
     {
@@ -125,6 +125,11 @@
     {
       "path": "docs/case-legacy-national-id-revision-handoff-20261129.md",
       "sha256": "FA796493FF067A0DD2B1B926F39E45E45865C1905C0A1C5E21B184979583A122",
+      "group": "contracts-evidence-and-runbook"
+    },
+    {
+      "path": "docs/guardian-directory-case-manager-access-20261129.md",
+      "sha256": "BEBCA697EB143669F2CC563E109DD6CC64ED982EB51AFF600D17243A53463B3E",
       "group": "contracts-evidence-and-runbook"
     },
     {
@@ -149,7 +154,7 @@
     },
     {
       "path": "docs/parent-local-delivery-20261129.md",
-      "sha256": "71175815898143BA3D8B454161BFA2B4249A7D74E8892A24B9D864E3178FFA32",
+      "sha256": "0481FC215146C1A9E31FC22769A7104471FC423C34A9A84AF7907D79C850536D",
       "group": "contracts-evidence-and-runbook"
     },
     {
@@ -184,17 +189,22 @@
     },
     {
       "path": "tests/CaseGuardianHarness.cs",
-      "sha256": "129EB795627A8EE48147295980E39CC0FD9B317F375DEC8209F891FF0EE872D8",
+      "sha256": "EE097BCCED3FEC625F92B20D96519352783D34995506B0561264E2A75E97B061",
       "group": "isolated-regression-and-fixture"
     },
     {
       "path": "tests/CaseGuardianHarness.csproj",
-      "sha256": "77885832E5BB3011335D7B06EE035BC8B2A21AF547FD208B8798CEF18642FD0D",
+      "sha256": "CEAC59A078BFCBCEEA5524C21519980843CD9A1F1B427D8A6044FC72FD13DD36",
       "group": "isolated-regression-and-fixture"
     },
     {
       "path": "tests/ExistingPrimaryContactChecks.cs",
       "sha256": "4F2AC4950F2DBD471F89A26D48D824DECFD6E5AE011D0C48EE5C1D5519101584",
+      "group": "isolated-regression-and-fixture"
+    },
+    {
+      "path": "tests/GuardianDirectoryAccessChecks.cs",
+      "sha256": "7B040143E69FA2F90FEAA4D48E0252D2A7FA6D8949F81B181023A98171F1502C",
       "group": "isolated-regression-and-fixture"
     },
     {

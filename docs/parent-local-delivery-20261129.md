@@ -2,6 +2,8 @@
 
 日期：2026-11-29。用途：統一順序一至十目前可獨立完成的來源、彩排方式、測試與整合缺口。
 
+聯絡人目錄後續收緊為 CASE_MANAGER 專用，同院 Scope 保留；詳見 [清單權限及拒絕測試](guardian-directory-case-manager-access-20261129.md)。沒有啟用評估分配 Scope 或新增其他角色權限。
+
 第六筆 Migration 的 Runtime 欄位對接已補上：舊個案證號可為 NULL、新案仍必填、Case Revision 明確為 unsigned／default 0，詳見 [欄位與測試交接](case-legacy-national-id-revision-handoff-20261129.md)。這不代表第六筆 Migration 已產生或套用。
 
 後續 UC-02 補強另見 [選用既有主要聯絡人](case-create-existing-primary-contact-20261129.md)：原發布基準為 `ee64bf7`，新增模式以該交接文件首次加入 Git 的固定提交為準；不可將舊 SHA 視為已包含該功能。本輪沒有啟用正式家長 Gateway 或共同 MySQL。
@@ -125,7 +127,7 @@ node tests/ParentDraftBrowserCheck.cjs --submit
 | --- | --- |
 | API Release Build | 0 警告、0 錯誤 |
 | ParentV53 | 406 PASS，含新增安全矩陣 73 項 |
-| Case／Guardian／Email | 舊案證號／版本相容補強後重跑為 339 PASS（308 加新增 31 項）；同次 Definition 76 項 |
+| Case／Guardian／Email | 聯絡人清單權限補強後重跑為 359 PASS（339 加新增 20 項）；同次 Definition 76 項 |
 | 預設 Gateway 關閉 | 256 PASS，含 6 項 HTTP 拒絕與無保存副作用檢查 |
 | Node 前端 | 99 PASS、0 FAIL |
 | 三尺寸完整 Chrome 流程 | 桌機 61、手機 67、平板 67 PASS |
