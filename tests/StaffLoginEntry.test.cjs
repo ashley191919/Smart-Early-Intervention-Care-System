@@ -91,6 +91,29 @@ test('preview meta refresh and no-script link both target staff login', () => {
     assert.doesNotMatch(html, /role=medical|staff-dashboard/);
 });
 
+test('dedicated staff role links reach the shared parent and teacher entries', () => {
+    const page = read('staff-login.html');
+    const navigation = page.match(/<nav class="role-tabs"[^>]*>([\s\S]*?)<\/nav>/)[1];
+    const links = [...navigation.matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g)];
+    assert.deepEqual(links.map(link => link[1]), ['/?role=parent', '/?role=teacher', '#']);
+    for (const role of ['parent', 'teacher']) {
+        const url = new URL(links.find(link => link[1] === '/?role=' + role)[1], 'https://fixture.invalid/staff-login.html');
+        const f = fixture({ pathname: url.pathname, search: url.search });
+        assert.equal(f.ids.get('panel-' + role).hidden, false);
+        f.emit(f.ids.get('tab-medical'), 'click');
+        assert.deepEqual(f.redirects, ['/staff-login.html']);
+        assert.equal(f.network.length, 0);
+    }
+});
+
+test('password recovery return links resolve to the canonical staff entry', () => {
+    for (const file of ['staff-forgot-password.html', 'staff-reset-password.html']) {
+        const href = read(file).match(/<a class="return-login-link" href="([^"]+)"/)[1];
+        const target = new URL(href, 'https://fixture.invalid/' + file);
+        assert.equal(target.pathname + target.search + target.hash, '/staff-login.html');
+    }
+});
+
 test('index medical workspace link targets login; entry scripts load once with fresh versions', () => {
     const html = read('index.html');
     const medical = html.match(/<form id="medical-form">([\s\S]*?)<\/form>/)[1];
