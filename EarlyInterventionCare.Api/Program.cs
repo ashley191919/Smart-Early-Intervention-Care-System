@@ -27,6 +27,18 @@ if (args.Contains("--verify-db-read") && args.Contains("--create-dev-user"))
 }
 var builder = WebApplication.CreateBuilder(args.Where(arg => arg != "--verify-db-read" && arg != "--create-dev-user").ToArray());
 var casePhase1Local = builder.Environment.IsEnvironment("CasePhase1Local");
+var sharedStaging = builder.Environment.IsEnvironment(SharedStagingOptions.EnvironmentName);
+string? sharedStagingConnectionString = null;
+if (sharedStaging)
+{
+    if (args.Contains("--verify-db-read") || args.Contains("--create-dev-user"))
+        throw new InvalidOperationException("Database utility modes are unavailable in SharedStaging.");
+
+    sharedStagingConnectionString = SharedStagingOptions.ValidateConnectionString(
+        builder.Configuration.GetConnectionString("DefaultConnection"));
+    SharedStagingOptions.ValidateListenerConfiguration(builder.Configuration);
+    builder.WebHost.ConfigureKestrel(options => options.Listen(System.Net.IPAddress.Loopback, SharedStagingOptions.HttpPort));
+}
 if (casePhase1Local)
 {
     if (args.Contains("--verify-db-read") || args.Contains("--create-dev-user"))
@@ -69,10 +81,10 @@ builder.Services.AddRateLimiter(options =>
         builder.Configuration.GetValue<int?>("StaffLoginRateLimit:PermitLimit") ?? StaffLoginRateLimitPolicy.DefaultPermitLimit,
         builder.Configuration.GetValue<int?>("StaffLoginRateLimit:WindowSeconds") ?? StaffLoginRateLimitPolicy.DefaultWindowSeconds));
 });
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+var connectionString = sharedStagingConnectionString ?? builder.Configuration.GetConnectionString("DefaultConnection");
 if (casePhase1Local && string.IsNullOrWhiteSpace(connectionString))
     throw new InvalidOperationException("CasePhase1Local requires an isolated database connection.");
-if (!string.IsNullOrWhiteSpace(connectionString))
+if (!sharedStaging && !string.IsNullOrWhiteSpace(connectionString))
 {
     var settings = new MySqlConnectionStringBuilder(connectionString) { DateTimeKind = MySqlDateTimeKind.Utc };
     if (casePhase1Local &&
@@ -214,8 +226,10 @@ if (app.Environment.IsDevelopment())
 
 // Reject Development-only routes before HTTPS redirects as well.
 app.UseDevelopmentTeacherAccess();
+if (sharedStaging)
+    SharedStagingOptions.UseQuestionnaireIsolation(app);
 
-if (!casePhase1Local)
+if (!casePhase1Local && !sharedStaging)
     app.UseHttpsRedirection();
 
 // Serve the login prototype and its local assets from wwwroot.

@@ -26,7 +26,7 @@ public class AuthenticationService : IAuthenticationService
 
         var user = await _db.Users.AsNoTracking()
             .Where(u => u.Username == request.Username)
-            .Select(u => new { u.Id, u.Username, u.Status, u.PasswordHash, u.RoleId })
+            .Select(u => new { u.Id, u.Username, u.Status, u.PasswordHash, u.RoleId, u.OrganizationId })
             .SingleOrDefaultAsync(cancellationToken);
 
         if (user is null || !string.Equals(user.Status, "ACTIVE", StringComparison.Ordinal))
@@ -58,6 +58,23 @@ public class AuthenticationService : IAuthenticationService
             .SingleOrDefaultAsync(r => r.Id == user.RoleId, cancellationToken);
         if (role is null)
             return null;
+
+        if (StaffSessionAuthorization.CanCreateStaffSession(role.Name) ||
+            string.Equals(role.Name, "ADMIN", StringComparison.Ordinal))
+        {
+            var code = request.OrganizationCode?.Trim();
+            if (string.IsNullOrEmpty(code) || code.Length > 50)
+                return null;
+
+            var organization = await _db.Organizations.AsNoTracking()
+                .Where(o => o.Id == user.OrganizationId)
+                .Select(o => new { o.Code, o.Status })
+                .SingleOrDefaultAsync(cancellationToken);
+            if (organization is null ||
+                !string.Equals(organization.Status, "ACTIVE", StringComparison.Ordinal) ||
+                !string.Equals(organization.Code.Trim(), code, StringComparison.OrdinalIgnoreCase))
+                return null;
+        }
 
         var permissions = await _db.RolePermissions.AsNoTracking()
             .Where(rp => rp.RoleId == role.Id)

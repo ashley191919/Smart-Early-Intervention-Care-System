@@ -68,14 +68,18 @@ StaffSessionController StaffController()
 foreach (var role in new[] { "CASE_MANAGER", "MEDICAL_STAFF", "ADMIN", "PARENT", "TEACHER" })
 {
     var fixture = rows.Users.Single(u => u.Username == "fixture-" + role.ToLowerInvariant());
-    var request = new LoginRequest { Username = fixture.Username, Password = fixturePassword };
+    var requiresOrganization = role is "CASE_MANAGER" or "MEDICAL_STAFF" or "ADMIN";
+    var request = new LoginRequest { Username = fixture.Username, Password = fixturePassword,
+        OrganizationCode = requiresOrganization ? rows.Organizations[fixture.OrganizationId].Code : null };
     rows.Queries.Clear();
     var response = await auth.Login(request, default) as OkObjectResult;
     var login = response?.Value as LoginResponse;
     Check(response?.StatusCode == 200 && login?.UserId == fixture.Id && login.Role == role,
         "real JWT login accepts an ACTIVE fixture with the correct BCrypt password");
-    Check(rows.Queries.SequenceEqual(new[] { "users", "roles", "role_permissions" }),
-        "login reads user, then role, then permission assignments");
+    Check(rows.Queries.SequenceEqual(requiresOrganization
+        ? new[] { "users", "roles", "organizations", "role_permissions" }
+        : new[] { "users", "roles", "role_permissions" }),
+        "login reads the organization for medical roles and ADMIN before permission assignments");
     var principal = ValidateToken(login!.AccessToken);
     Check(principal.FindAll("userId").Single().Value == fixture.Id.ToString("D") && principal.IsInRole(role),
         "issued JWT validates signature and trusted userId/role");
@@ -115,6 +119,47 @@ foreach (var role in new[] { "CASE_MANAGER", "MEDICAL_STAFF", "ADMIN", "PARENT",
 }
 
 var medical = rows.Users.Single(u => u.Username == "fixture-medical_staff");
+var medicalCode = rows.Organizations[medical.OrganizationId].Code;
+var otherCode = rows.Organizations[rows.Users.Single(u => u.Role == "CASE_MANAGER").OrganizationId].Code;
+var inactiveOrganizationUser = rows.Users.Single(u => u.Username == "fixture-inactive-organization");
+var admin = rows.Users.Single(u => u.Username == "fixture-admin");
+var adminCode = rows.Organizations[admin.OrganizationId].Code;
+var inactiveOrganizationAdmin = rows.Users.Single(u => u.Username == "fixture-admin-inactive-organization");
+foreach (var (username, code) in new (string, string?)[]
+{
+    (medical.Username, otherCode),
+    (medical.Username, null),
+    (medical.Username, "   "),
+    (inactiveOrganizationUser.Username, rows.Organizations[inactiveOrganizationUser.OrganizationId].Code),
+    (admin.Username, null),
+    (admin.Username, "   "),
+    (admin.Username, medicalCode),
+    (inactiveOrganizationAdmin.Username, rows.Organizations[inactiveOrganizationAdmin.OrganizationId].Code)
+})
+{
+    var request = new LoginRequest { Username = username, Password = fixturePassword, OrganizationCode = code };
+    rows.Queries.Clear();
+    Check(await auth.Login(request, default) is UnauthorizedObjectResult && !rows.Queries.Contains("role_permissions"),
+        "wrong, missing or inactive organization is rejected before JWT issuance");
+    var staff = StaffController();
+    Check(await staff.Create(request, default) is UnauthorizedObjectResult &&
+        SetCookieHeaderValue.ParseList(staff.Response.Headers.SetCookie.Select(value => value!).ToArray()).Single().Value.Length == 0,
+        "wrong, missing or inactive organization is rejected without a usable cookie");
+}
+var normalized = new LoginRequest { Username = medical.Username, Password = fixturePassword,
+    OrganizationCode = $"  {medicalCode.ToLowerInvariant()}  " };
+Check(await auth.Login(normalized, default) is OkObjectResult &&
+    await StaffController().Create(normalized, default) is OkObjectResult,
+    "organization code trims input and matches case-insensitively on both endpoints");
+var normalizedAdmin = new LoginRequest { Username = admin.Username, Password = fixturePassword,
+    OrganizationCode = $"  {adminCode.ToLowerInvariant()}  " };
+var adminLogin = (await auth.Login(normalizedAdmin, default) as OkObjectResult)?.Value as LoginResponse;
+Check(adminLogin?.Role == "ADMIN" && ValidateToken(adminLogin.AccessToken).IsInRole("ADMIN"),
+    "ADMIN receives a bearer JWT with its active organization code despite case and whitespace differences");
+var adminStaff = StaffController();
+Check(await adminStaff.Create(normalizedAdmin, default) is UnauthorizedObjectResult &&
+    SetCookieHeaderValue.ParseList(adminStaff.Response.Headers.SetCookie.Select(value => value!).ToArray()).Single().Value.Length == 0,
+    "ADMIN with a validated organization code remains ineligible for a staff session");
 var inactive = rows.Users.Single(u => u.Status == "INACTIVE");
 string? genericError = null;
 foreach (var request in new[]
@@ -143,10 +188,10 @@ Check(await authentication.LoginAsync(new LoginRequest { Username = "fixture-bad
 Check(await authentication.LoginAsync(new LoginRequest { Username = "fixture-missing-role", Password = fixturePassword }) is null,
     "missing role does not issue a token");
 rows.FailureTable = "role_permissions";
-Check(await auth.Login(new LoginRequest { Username = medical.Username, Password = fixturePassword }, default) is ObjectResult { StatusCode: 503 },
+Check(await auth.Login(normalized, default) is ObjectResult { StatusCode: 503 },
     "permission metadata query failure does not issue a token or leak provider errors");
 rows.FailureTable = null;
-var mePrincipal = ValidateToken((await authentication.LoginAsync(new LoginRequest { Username = medical.Username, Password = fixturePassword }))!.AccessToken);
+var mePrincipal = ValidateToken((await authentication.LoginAsync(normalized))!.AccessToken);
 auth.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { User = mePrincipal } };
 rows.Users[rows.Users.IndexOf(medical)] = medical with { Status = "INACTIVE" };
 Check(await auth.Me(default) is UnauthorizedObjectResult, "real me lookup rejects a fixture disabled after token issuance");
@@ -173,6 +218,7 @@ sealed class OfflineConnectionGuard : DbConnectionInterceptor
 sealed class SyntheticIdentityReader : DbCommandInterceptor
 {
     public List<FixtureUser> Users { get; } = new();
+    public Dictionary<Guid, (string Code, string Status)> Organizations { get; } = new();
     public List<string> Queries { get; } = new();
     public int Readers { get; private set; }
     public string? FailureTable { get; set; }
@@ -181,7 +227,14 @@ sealed class SyntheticIdentityReader : DbCommandInterceptor
     {
         foreach (var role in new[] { "CASE_MANAGER", "MEDICAL_STAFF", "ADMIN", "PARENT", "TEACHER" })
             Users.Add(new(Guid.NewGuid(), "fixture-" + role.ToLowerInvariant(), "ACTIVE", Guid.NewGuid(), role, Guid.NewGuid(), hash));
+        foreach (var user in Users)
+            Organizations.Add(user.OrganizationId, ("ORG-" + user.Role, "ACTIVE"));
         var medical = Users.Single(u => u.Role == "MEDICAL_STAFF");
+        var inactiveOrganizationId = Guid.NewGuid();
+        Organizations.Add(inactiveOrganizationId, ("ORG-INACTIVE", "INACTIVE"));
+        Users.Add(medical with { Id = Guid.NewGuid(), Username = "fixture-inactive-organization", OrganizationId = inactiveOrganizationId });
+        var admin = Users.Single(u => u.Role == "ADMIN");
+        Users.Add(admin with { Id = Guid.NewGuid(), Username = "fixture-admin-inactive-organization", OrganizationId = inactiveOrganizationId });
         Users.Add(medical with { Id = Guid.NewGuid(), Username = "fixture-inactive", Status = "INACTIVE" });
         Users.Add(medical with { Id = Guid.NewGuid(), Username = "fixture-bad-hash", Hash = "invalid-synthetic-hash" });
         Users.Add(medical with { Id = Guid.NewGuid(), Username = "fixture-missing-role", RoleId = Guid.NewGuid(), Role = "MISSING" });
@@ -194,7 +247,7 @@ sealed class SyntheticIdentityReader : DbCommandInterceptor
         if (command.Connection?.State != ConnectionState.Closed) throw new InvalidOperationException("Offline connection guard was bypassed.");
         var match = Regex.Match(command.CommandText, @"\bFROM\s+`(?<table>[^`]+)`");
         var tableName = match.Groups["table"].Value;
-        if (!new[] { "users", "roles", "role_permissions" }.Contains(tableName))
+        if (!new[] { "users", "roles", "organizations", "role_permissions" }.Contains(tableName))
             throw new InvalidOperationException("Unexpected offline query.");
         Queries.Add(tableName);
         if (FailureTable == tableName) throw new SyntheticDbException();
@@ -215,6 +268,8 @@ sealed class SyntheticIdentityReader : DbCommandInterceptor
                 }),
             "roles" => Users.Where(u => u.RoleId == (Guid)parameter! && u.Role != "MISSING").DistinctBy(u => u.RoleId)
                 .Select(u => new Dictionary<string, object?> { ["role_id"] = u.RoleId, ["name"] = u.Role, ["description"] = null }),
+            "organizations" => Organizations.Where(o => o.Key == (Guid)parameter!)
+                .Select(o => new Dictionary<string, object?> { ["code"] = o.Value.Code, ["status"] = o.Value.Status }),
             _ => new[] { new Dictionary<string, object?> { ["name"] = "fixture.read" } }
         };
         var table = new DataTable();

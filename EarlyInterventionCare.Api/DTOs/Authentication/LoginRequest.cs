@@ -5,6 +5,8 @@ namespace EarlyInterventionCare.Api.DTOs.Authentication;
 
 public class LoginRequest : IValidatableObject
 {
+    public string? OrganizationCode { get; set; }
+
     [Required]
     [StringLength(100)]
     public string Username { get; set; } = string.Empty;
