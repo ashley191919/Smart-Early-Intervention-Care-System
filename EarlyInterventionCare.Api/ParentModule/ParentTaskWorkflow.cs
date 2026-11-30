@@ -35,9 +35,16 @@ public sealed class ParentTaskWorkflow(ApplicationDbContext db, ParentActorProvi
         if (taskId == Guid.Empty || taskId != options.Value.TaskId) throw Missing();
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var actor = await actors.ResolveAsync(principal, ct);
-        var task = await db.QuestionnaireTasks.SingleOrDefaultAsync(t => t.TaskId == taskId && t.RespondentRole == "PARENT" &&
-            t.TaskStatus != "CANCELLED" && actors.ReadableCases(actor).Any(c => c.CaseId == t.CaseId), ct) ?? throw Missing();
+        // ReadableCases is no-tracking; explicitly retain tracking on the outer writer query.
+        var task = await db.QuestionnaireTasks.Where(t => t.TaskId == taskId && t.RespondentRole == "PARENT" &&
+            t.TaskStatus != "CANCELLED" && actors.ReadableCases(actor).Any(c => c.CaseId == t.CaseId))
+            .AsTracking().SingleOrDefaultAsync(ct) ?? throw Missing();
         await consent.RequireAsync(actor, task.CaseId, ct);
+        if (await db.QuestionnaireDrafts.AnyAsync(d => d.TaskId == taskId &&
+                (d.ParentAuthorUserId == null || d.ParentAuthorUserId != actor.UserId || d.LastSavedByGrantId != null), ct) ||
+            await db.QuestionnaireResponses.AnyAsync(r => r.TaskId == taskId &&
+                (r.ParentAuthorUserId == null || r.ParentAuthorUserId != actor.UserId || r.SubmittedByGrantId != null), ct))
+            throw Missing();
         var version = await db.QuestionnaireVersions.AsNoTracking().SingleOrDefaultAsync(v =>
             v.QuestionnaireVersionId == task.QuestionnaireVersionId && v.QuestionnaireId == task.QuestionnaireId &&
             v.RespondentRole == "PARENT" && v.VersionStatus == "PUBLISHED", ct) ?? throw Missing();
@@ -232,7 +239,8 @@ public sealed class ParentTaskWorkflow(ApplicationDbContext db, ParentActorProvi
     internal static void RequireRevision(ParentTaskWriteInput input, QuestionnaireTask task, QuestionnaireDraft? draft)
     {
         if (input.QuestionnaireVersionId != task.QuestionnaireVersionId) throw Error("VERSION_CHANGED", 409);
-        if (!ulong.TryParse(input.ExpectedRevision, NumberStyles.None, CultureInfo.InvariantCulture, out var expected))
+        if (!ulong.TryParse(input.ExpectedRevision, NumberStyles.None, CultureInfo.InvariantCulture, out var expected) ||
+            input.ExpectedRevision != expected.ToString(CultureInfo.InvariantCulture))
             throw Error("INVALID_INPUT", 400);
         if (expected != (draft?.Revision ?? 0)) throw Error("DRAFT_CONFLICT", 409);
     }

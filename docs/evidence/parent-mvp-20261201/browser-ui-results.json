@@ -1,0 +1,119 @@
+{
+  "passed": 28,
+  "failed": 0,
+  "evidence": [
+    {
+      "label": "OTP supplied by synthetic delivery, not fake login",
+      "result": "PASS"
+    },
+    {
+      "label": "wrong OTP displays safe UI error",
+      "result": "PASS"
+    },
+    {
+      "label": "real OTP HTTP login reaches unbound workspace",
+      "result": "PASS"
+    },
+    {
+      "label": "consent no horizontal overflow 1440x900",
+      "result": "PASS"
+    },
+    {
+      "label": "consent dialog in viewport 1440x900",
+      "result": "PASS"
+    },
+    {
+      "label": "consent no horizontal overflow 390x844",
+      "result": "PASS"
+    },
+    {
+      "label": "consent dialog in viewport 390x844",
+      "result": "PASS"
+    },
+    {
+      "label": "consent no horizontal overflow 768x1024",
+      "result": "PASS"
+    },
+    {
+      "label": "consent dialog in viewport 768x1024",
+      "result": "PASS"
+    },
+    {
+      "label": "bind and persisted Consent permit tasks even with teacher declined",
+      "result": "PASS"
+    },
+    {
+      "label": "questionnaire no horizontal overflow 1440x900",
+      "result": "PASS"
+    },
+    {
+      "label": "questionnaire dialog in viewport 1440x900",
+      "result": "PASS"
+    },
+    {
+      "label": "questionnaire no horizontal overflow 390x844",
+      "result": "PASS"
+    },
+    {
+      "label": "questionnaire dialog in viewport 390x844",
+      "result": "PASS"
+    },
+    {
+      "label": "questionnaire no horizontal overflow 768x1024",
+      "result": "PASS"
+    },
+    {
+      "label": "questionnaire dialog in viewport 768x1024",
+      "result": "PASS"
+    },
+    {
+      "label": "save draft succeeds against MySQL",
+      "result": "PASS"
+    },
+    {
+      "label": "reload restores answers, name and relationship from MySQL",
+      "result": "PASS"
+    },
+    {
+      "label": "submit displays server receipt",
+      "result": "PASS"
+    },
+    {
+      "label": "receipt no horizontal overflow 1440x900",
+      "result": "PASS"
+    },
+    {
+      "label": "receipt dialog in viewport 1440x900",
+      "result": "PASS"
+    },
+    {
+      "label": "receipt no horizontal overflow 390x844",
+      "result": "PASS"
+    },
+    {
+      "label": "receipt dialog in viewport 390x844",
+      "result": "PASS"
+    },
+    {
+      "label": "receipt no horizontal overflow 768x1024",
+      "result": "PASS"
+    },
+    {
+      "label": "receipt dialog in viewport 768x1024",
+      "result": "PASS"
+    },
+    {
+      "label": "reload obtains persisted completion state and receipt",
+      "result": "PASS"
+    },
+    {
+      "label": "signout removes parent session and returns login",
+      "result": "PASS"
+    },
+    {
+      "label": "no unhandled browser JavaScript exceptions",
+      "result": "PASS"
+    }
+  ],
+  "transport": "loopback Kestrel HTTPS with test-only ephemeral certificate exception; independent MySQL; synthetic OTP delivery, no actual mail"
+}

@@ -1,0 +1,121 @@
+"""Own disposable MySQL process + real parent API/browser acceptance. Never uses Staging.
+
+Requires Python, .NET 8, Node 22+, MySQL 8.0 and Edge on Windows.
+Run: python tests/RunParentMvpAcceptance.py --browser
+All data/logs remain in a new TEMP directory, outside Git. No credentials are printed.
+"""
+import argparse
+import json
+import os
+from pathlib import Path
+import secrets
+import socket
+import subprocess
+import tempfile
+import time
+
+parser = argparse.ArgumentParser()
+parser.add_argument('--mysql-bin', default='C:/Program Files/MySQL/MySQL Server 8.0/bin')
+parser.add_argument('--browser', action='store_true')
+args = parser.parse_args()
+repo = Path(__file__).resolve().parent.parent
+binary = Path(args.mysql_bin)
+root = Path(tempfile.mkdtemp(prefix='earlycare-parent-acceptance-'))
+flags = subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
+process = host = None
+handles = []
+
+def run(command, **kwargs):
+    return subprocess.run(command, check=True, cwd=repo, creationflags=flags, **kwargs)
+
+def free_port(port):
+    with socket.socket() as probe:
+        probe.bind(('127.0.0.1', port))
+
+def sql(text):
+    run([str(binary/'mysql.exe'), '--no-defaults', '--protocol=TCP', '--host=127.0.0.1',
+         '--port=33376', '--user=root', '--batch'], input=text, text=True, capture_output=True)
+
+def logged(command, label, env=None):
+    result = run(command, env=env, capture_output=True, text=True, encoding='utf-8', errors='replace')
+    (root/(label+'.log')).write_text(result.stdout+result.stderr, encoding='utf-8')
+    print(result.stdout.strip())
+
+try:
+    free_port(33376)
+    if args.browser:
+        free_port(5395)
+    with (root/'initialize.log').open('w') as log:
+        run([str(binary/'mysqld.exe'), '--no-defaults', '--initialize-insecure',
+             '--basedir='+str(binary.parent), '--datadir='+str(root/'data'), '--console'], stdout=log, stderr=log)
+    mysql_log = (root/'mysql.log').open('w'); handles.append(mysql_log)
+    process = subprocess.Popen([str(binary/'mysqld.exe'), '--no-defaults',
+        '--basedir='+str(binary.parent), '--datadir='+str(root/'data'),
+        '--bind-address=127.0.0.1', '--port=33376', '--mysqlx=OFF', '--skip-log-bin',
+        '--innodb-buffer-pool-size=64M', '--console'], stdout=mysql_log, stderr=mysql_log, creationflags=flags)
+    for attempt in range(100):
+        if process.poll() is not None:
+            raise RuntimeError('Dedicated MySQL exited; see TEMP logs.')
+        try:
+            sql('SELECT 1;'); break
+        except subprocess.CalledProcessError:
+            time.sleep(.2)
+    else:
+        raise RuntimeError('Dedicated MySQL readiness timed out.')
+    password = secrets.token_hex(32)
+    sql(''.join(f"CREATE USER 'parent_acceptance_app'@'{h}' IDENTIFIED BY '{password}';" for h in ['localhost','127.0.0.1']))
+    build = root/'build'
+    logged(['dotnet','build','tests/ParentMvpAcceptance/ParentMvpAcceptance.csproj','-c','Release',
+            '--artifacts-path',str(build),'--nologo','-v','q'], 'build')
+    dll = str(build/'bin/ParentMvpAcceptance/release/ParentMvpAcceptance.dll')
+
+    def fixture(name):
+        db = 'earlycare_parent_acceptance_'+name
+        sql(f'CREATE DATABASE `{db}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;'+
+            ''.join(f"GRANT ALL PRIVILEGES ON `{db}`.* TO 'parent_acceptance_app'@'{h}';" for h in ['localhost','127.0.0.1']))
+        env = os.environ.copy()
+        env['EARLYCARE_PARENT_ACCEPTANCE_CONNECTION'] = f'Server=127.0.0.1;Port=33376;Database={db};User ID=parent_acceptance_app;Password={password};SslMode=Disabled;AllowPublicKeyRetrieval=True;DateTimeKind=Utc;'
+        env['EARLYCARE_PARENT_ACCEPTANCE_MANIFEST'] = str(root/(name+'-ids.json'))
+        env['EARLYCARE_PARENT_ACCEPTANCE_RESULT'] = str(root/(name+'-results.json'))
+        return env
+
+    env = fixture('api')
+    logged(['dotnet',dll], 'api', env)
+    env['EARLYCARE_PARENT_ACCEPTANCE_RESULT'] = str(root/'api-restart-results.json')
+    logged(['dotnet',dll,'--verify-persistence'], 'api-restart', env)
+    if args.browser:
+        env = fixture('browser')
+        host_log = (root/'host.log').open('w'); handles.append(host_log)
+        host = subprocess.Popen(['dotnet',dll,'--serve'],cwd=repo,env=env,stdout=host_log,stderr=host_log,creationflags=flags)
+        for attempt in range(100):
+            if host.poll() is not None:
+                raise RuntimeError('Synthetic HTTPS fixture exited.')
+            ready = subprocess.run(['curl.exe','-k','--silent','--fail','https://127.0.0.1:5395/_acceptance/ids'],capture_output=True,creationflags=flags)
+            if ready.returncode == 0:
+                break
+            time.sleep(.2)
+        else:
+            raise RuntimeError('Synthetic HTTPS fixture readiness timed out.')
+        env['EARLYCARE_PARENT_BROWSER_EVIDENCE'] = str(root/'screenshots')
+        logged(['node','tests/ParentMvpBrowserAcceptance.cjs'], 'browser', env)
+        host.terminate(); host.wait(timeout=15); host = None
+        logged(['dotnet',dll,'--verify-persistence'], 'browser-restart', env)
+    print('Evidence:',root)
+except subprocess.CalledProcessError as error:
+    # Do not print connection environment or SQL input containing the generated password.
+    (root/'failed-command.log').write_text(str(error.stdout or '')+str(error.stderr or ''), encoding='utf-8')
+    print('FAIL; inspect dedicated TEMP evidence:',root)
+    raise SystemExit(1)
+finally:
+    if host is not None and host.poll() is None:
+        host.terminate(); host.wait(timeout=15)
+    if process is not None and process.poll() is None:
+        # Port was checked free before starting our own process with a new datadir.
+        subprocess.run([str(binary/'mysqladmin.exe'),'--no-defaults','--protocol=TCP',
+            '--host=127.0.0.1','--port=33376','--user=root','shutdown'],capture_output=True,creationflags=flags)
+        try:
+            process.wait(timeout=15)
+        except subprocess.TimeoutExpired:
+            process.terminate(); process.wait(timeout=15)
+    for handle in handles:
+        handle.close()

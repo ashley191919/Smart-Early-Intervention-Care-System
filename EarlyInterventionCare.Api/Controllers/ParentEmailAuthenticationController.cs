@@ -8,8 +8,8 @@ using Microsoft.Extensions.Options;
 
 namespace EarlyInterventionCare.Api.Controllers;
 
-public sealed record ParentOtpVerifyRequest([property: Required, StringLength(64)] string ChallengeId,
-    [property: Required, StringLength(6)] string Code);
+public sealed record ParentOtpVerifyRequest([Required, StringLength(64)] string ChallengeId,
+    [Required, StringLength(6)] string Code);
 
 public sealed class ParentEmailOtpRequest
 {

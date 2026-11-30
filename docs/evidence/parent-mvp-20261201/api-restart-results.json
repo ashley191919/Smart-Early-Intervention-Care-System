@@ -1,0 +1,19 @@
+{
+  "passed": 3,
+  "failed": 0,
+  "evidence": [
+    {
+      "label": "seven supplied migrations apply to a new dedicated MySQL database",
+      "result": "PASS"
+    },
+    {
+      "label": "new process reads trusted author, relationship and answers from MySQL",
+      "result": "PASS"
+    },
+    {
+      "label": "new process reads submitted task state",
+      "result": "PASS"
+    }
+  ],
+  "source": "951f592 candidate, dedicated MySQL port 33376, synthetic OTP delivery"
+}
