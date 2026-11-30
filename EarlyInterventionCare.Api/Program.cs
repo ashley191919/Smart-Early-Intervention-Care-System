@@ -1,3 +1,5 @@
+using EarlyInterventionCare.Api.ParentModule;
+using EarlyInterventionCare.Api.Services.Email;
 using EarlyInterventionCare.Api.Data;
 using Microsoft.EntityFrameworkCore;
 using EarlyInterventionCare.Api.Development;
@@ -74,6 +76,10 @@ if (builder.Environment.IsDevelopment())
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    foreach (var (name, permits) in new[] { ("parent-otp-request", 5), ("parent-otp-verify", 10), ("parent-binding", 5) })
+        options.AddPolicy(name, context => RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = permits, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     options.AddPolicy("teacher-workspace-code", context => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
@@ -185,6 +191,17 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddControllers();
+builder.Services.Configure<ParentMvpOptions>(builder.Configuration.GetSection("ParentMvp"));
+builder.Services.Configure<ParentModuleOptions>(builder.Configuration.GetSection("ParentModule"));
+builder.Services.AddSingleton<IParentOtpDelivery, SyntheticParentOtpDelivery>();
+builder.Services.AddScoped<IParentEmailVerification, EfParentEmailVerification>();
+builder.Services.AddScoped<ParentEmailAuthenticationService>();
+builder.Services.AddScoped<ParentActorProvider>();
+builder.Services.AddScoped<ParentConsentService>();
+builder.Services.AddScoped<ParentBindingService>();
+builder.Services.AddScoped<ParentTaskWorkflow>();
+if (!builder.Environment.IsDevelopment())
+    builder.Services.AddSingleton<EarlyInterventionCare.Api.Services.Questionnaires.QuestionnaireAnswerValidator>();
 builder.Services.AddScoped<AuthenticationService>();
 builder.Services.AddScoped<CaseAccessService>();
 builder.Services.AddScoped<CaseGuardianService>();

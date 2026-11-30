@@ -170,6 +170,10 @@ internal sealed class QuestionnaireDraftConfiguration : IEntityTypeConfiguration
     public void Configure(EntityTypeBuilder<QuestionnaireDraft> entity)
     {
         entity.ToTable("questionnaire_drafts");
+        entity.Property(e => e.RespondentRelationship).HasColumnName("respondent_relationship").HasMaxLength(32);
+        entity.Property(e => e.ParentAuthorUserId).HasColumnName("parent_author_user_id").HasColumnType("char(36)").HasCharSet("ascii").UseCollation("ascii_bin").ValueGeneratedNever();
+        entity.HasIndex(e => e.ParentAuthorUserId).HasDatabaseName("ix_drafts_parent_author");
+        entity.HasOne<Models.Authentication.User>().WithMany().HasForeignKey(e => e.ParentAuthorUserId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_drafts_parent_author");
         entity.HasCharSet("utf8mb4").UseCollation("utf8mb4_unicode_ci");
         entity.Property(e => e.TaskId).HasColumnName("task_id").HasColumnType("char(36)").HasCharSet("ascii").UseCollation("ascii_bin").ValueGeneratedNever().IsRequired();
         entity.Property(e => e.QuestionnaireVersionId).HasColumnName("questionnaire_version_id").HasColumnType("char(36)").HasCharSet("ascii").UseCollation("ascii_bin").ValueGeneratedNever().IsRequired();
@@ -195,6 +199,11 @@ internal sealed class QuestionnaireResponseConfiguration : IEntityTypeConfigurat
     public void Configure(EntityTypeBuilder<QuestionnaireResponse> entity)
     {
         entity.ToTable("questionnaire_responses");
+        entity.Property(e => e.RespondentRelationship).HasColumnName("respondent_relationship").HasMaxLength(32);
+        entity.Property(e => e.ParentAuthorUserId).HasColumnName("parent_author_user_id").HasColumnType("char(36)").HasCharSet("ascii").UseCollation("ascii_bin").ValueGeneratedNever();
+        entity.HasIndex(e => e.ParentAuthorUserId).HasDatabaseName("ix_responses_parent_author");
+        entity.HasOne<Models.Authentication.User>().WithMany().HasForeignKey(e => e.ParentAuthorUserId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_responses_parent_author");
+        entity.Property(e => e.HashVersion).HasColumnName("hash_version").HasMaxLength(32);
         entity.HasCharSet("utf8mb4").UseCollation("utf8mb4_unicode_ci");
         entity.Property(e => e.ResponseId).HasColumnName("response_id").HasColumnType("char(36)").HasCharSet("ascii").UseCollation("ascii_bin").ValueGeneratedNever().IsRequired();
         entity.Property(e => e.TaskId).HasColumnName("task_id").HasColumnType("char(36)").HasCharSet("ascii").UseCollation("ascii_bin").ValueGeneratedNever().IsRequired();

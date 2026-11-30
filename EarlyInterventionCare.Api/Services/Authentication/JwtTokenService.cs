@@ -18,11 +18,17 @@ public sealed class JwtTokenService
     }
 
     public (string AccessToken, DateTimeOffset ExpiresAt) CreateToken(Guid userId, string username, string role)
+        => CreateTokenCore(userId, username, role, parentOtp: false);
+
+    public (string AccessToken, DateTimeOffset ExpiresAt) CreateParentOtpToken(Guid userId, string username)
+        => CreateTokenCore(userId, username, "PARENT", parentOtp: true);
+
+    private (string AccessToken, DateTimeOffset ExpiresAt) CreateTokenCore(Guid userId, string username, string role, bool parentOtp)
     {
         var now = DateTimeOffset.UtcNow;
         var expiresAt = now.AddMinutes(_options.ExpirationMinutes);
         var id = userId.ToString("D");
-        var claims = new[]
+        var claims = new List<Claim>
         {
             new Claim(JwtRegisteredClaimNames.Sub, id),
             new Claim("userId", id),
@@ -32,6 +38,7 @@ public sealed class JwtTokenService
             new Claim(JwtRegisteredClaimNames.Iat, now.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture),
                 ClaimValueTypes.Integer64)
         };
+        if (parentOtp) claims.Add(new Claim("parent_auth", "email_otp"));
         var token = new JwtSecurityToken(_options.Issuer, _options.Audience, claims,
             notBefore: now.UtcDateTime, expires: expiresAt.UtcDateTime, signingCredentials: _credentials);
         return (new JwtSecurityTokenHandler().WriteToken(token), expiresAt);

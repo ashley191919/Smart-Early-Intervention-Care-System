@@ -9,9 +9,12 @@ public sealed class QuestionnaireResponse
     public string RespondentName { get; set; } = null!;
     public DateOnly FilledOn { get; set; }
     public string AnswersJson { get; set; } = null!;
+    public string? RespondentRelationship { get; set; }
+    public Guid? ParentAuthorUserId { get; set; }
     public string? Observation { get; set; }
     public Guid? SubmittedByGrantId { get; set; }
     public Guid IdempotencyKey { get; set; }
     public byte[] PayloadHash { get; set; } = null!;
+    public string? HashVersion { get; set; }
     public DateTime SubmittedAtUtc { get; set; }
 }

@@ -8,6 +8,8 @@ public sealed class QuestionnaireDraft
     public string? RespondentName { get; set; }
     public DateOnly? FilledOn { get; set; }
     public string AnswersJson { get; set; } = null!;
+    public string? RespondentRelationship { get; set; }
+    public Guid? ParentAuthorUserId { get; set; }
     public string? Observation { get; set; }
     public ulong Revision { get; set; }
     public Guid? LastSavedByGrantId { get; set; }

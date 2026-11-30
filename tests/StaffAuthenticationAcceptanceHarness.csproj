@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="StaffAuthenticationAcceptanceHarness.cs" />
+    <Compile Include="ParentMvpOfflineChecks.cs" />
     <ProjectReference Include="..\EarlyInterventionCare.Api\EarlyInterventionCare.Api.csproj" />
   </ItemGroup>
 </Project>

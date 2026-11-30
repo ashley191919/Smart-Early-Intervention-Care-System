@@ -57,3 +57,18 @@ internal sealed class CaseOwnershipConfiguration : IEntityTypeConfiguration<Case
         e.HasIndex(x => x.OrganizationId).HasDatabaseName("IX_cases_organization_id");
     }
 }
+
+internal sealed class BindingInvitationConfiguration : IEntityTypeConfiguration<ParentBindingInvitation>
+{
+    public void Configure(EntityTypeBuilder<ParentBindingInvitation> e)
+    {
+        IdentityMapping.Table(e, "parent_binding_invitations"); e.HasKey(x => x.InvitationId);
+        e.Property(x => x.CodeHash).HasMaxLength(64).IsRequired(); e.HasIndex(x => x.CodeHash).IsUnique();
+        e.Property(x => x.TargetPhone).HasMaxLength(20).IsRequired();
+        e.Property(x => x.TargetEmailNormalized).HasMaxLength(254).UseCollation("utf8mb4_bin");
+        e.HasOne<CaseGuardian>().WithMany().HasForeignKey(x => new { x.CaseId, x.GuardianId }).OnDelete(DeleteBehavior.Restrict);
+        e.HasOne<User>().WithMany().HasForeignKey(x => x.IssuedByUserId).OnDelete(DeleteBehavior.Restrict);
+        e.HasOne<User>().WithMany().HasForeignKey(x => x.ConsumedByUserId).OnDelete(DeleteBehavior.Restrict);
+        GuardianMapping.Columns(e);
+    }
+}

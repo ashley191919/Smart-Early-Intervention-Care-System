@@ -199,6 +199,9 @@ Check(guard.SuppressedOpens > 0 && rows.Readers > 0 && db.Database.GetDbConnecti
     "all real service queries used synthetic readers while the MySQL connection stayed closed");
 Check(!db.ChangeTracker.HasChanges(), "acceptance checks staged no persistent changes");
 Console.WriteLine($"PASS: {checks} offline real AuthenticationService acceptance checks; synthetic SQL readers only, no MySQL/HTTP/browser acceptance.");
+var staffChecks = checks;
+await ParentMvpOfflineChecks.RunAsync(Check);
+Console.WriteLine($"PASS: {checks - staffChecks} offline parent MVP checks.");
 
 sealed record FixtureUser(Guid Id, string Username, string Status, Guid RoleId, string Role, Guid OrganizationId, string Hash);
 
