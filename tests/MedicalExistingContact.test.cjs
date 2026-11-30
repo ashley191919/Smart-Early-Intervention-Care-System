@@ -179,6 +179,6 @@ test('isolated host alone injects transport and all real /api routes stay disabl
     for (const [route, method] of [['/api/guardians?page=1&pageSize=20', 'GET'], ['/api/cases', 'POST']])
       assert.equal((await fetch(origin + route, { method })).status, 503);
     const html = fs.readFileSync(path.join(__dirname, '../EarlyInterventionCare.Api/wwwroot/case-create.html'), 'utf8');
-    assert.doesNotMatch(html, /__uc02|medical-case-create-adapter|MedicalExistingContactFixtures/);
+    assert.doesNotMatch(html, /__uc02|MedicalExistingContactFixtures/);
   } finally { await new Promise(resolve => server.close(resolve)); }
 });

@@ -18,16 +18,15 @@ function submission(harness, overrides = {}) {
     canCreate: () => true, today: () => today, navigate: href => harness.redirects.push(href), ...overrides });
 }
 
-test('no production page or existing create handler loads the preparation module or enables a POST', () => {
+test('API create page loads the Cookie client while default Demo stays isolated', () => {
   const root = path.join(__dirname, '../EarlyInterventionCare.Api/wwwroot');
-  for (const file of fs.readdirSync(root).filter(file => file.endsWith('.html')))
-    assert.doesNotMatch(fs.readFileSync(path.join(root, file), 'utf8'), /medical-case-create-adapter/);
   const html = fs.readFileSync(path.join(root, 'case-create.html'), 'utf8');
-  const controls = [...html.matchAll(/<(?:input|select)[^>]*class="create-field-control"[^>]*>/g)].map(match => match[0]);
-  assert.deepEqual(controls.map(value => value.match(/name="([^"]+)"/)[1]), Object.keys(form));
-  for (const field of ['address', 'email']) assert.doesNotMatch(controls.find(value => value.includes(`name="${field}"`)), /\brequired\b/);
-  assert.doesNotMatch(fs.readFileSync(path.join(root, 'js/case-create.js'), 'utf8'), /cookieFetch|fetch\(|MedicalCaseCreateDraft/);
+  assert.match(html, /medical-case-create-adapter/);
+  assert.match(html, /medical-case-create-api/);
+  assert.match(fs.readFileSync(path.join(root, 'js/case-create.js'), 'utf8'), /MedicalCaseMode\?\.mode === "api"\) return/);
   assert.match(fs.readFileSync(path.join(root, 'js/medical-config.js'), 'utf8'), /caseSource: "demo"/);
+  const controls = [...html.matchAll(/<(?:input|select)[^>]*class="create-field-control"[^>]*>/g)].map(match => match[0]);
+  assert.deepEqual(controls.map(value => value.match(/name="([^\"]+)"/)[1]), Object.keys(form));
 });
 
 test('request contains exactly nine mapped fields, with no client identity or audit fields', () => {

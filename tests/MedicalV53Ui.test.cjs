@@ -97,13 +97,14 @@ test('API Header keeps navigation in API mode and never exposes fixture reminder
     for (const search of ['?source=api', '?caseId=20000000-0000-4000-8000-000000000001']) {
         const overview = new Element(), cases = new Element(), create = new Element();
         overview.attrs.href = 'staff-dashboard.html'; cases.attrs.href = 'cases.html';
-        create.remove = () => { create.removed = true; };
+        create.attrs.href = 'case-create.html';
         const header = { dataset: {}, querySelector: () => null };
-        const document = { querySelector: () => header, querySelectorAll: selector => selector.includes('case-create') ? [create] : [overview, cases] };
+        const document = { addEventListener() {}, querySelector: () => header, querySelectorAll: selector => selector.includes('case-create.html?') ? [create] : [overview, cases, create] };
         vm.runInNewContext(read('js/staff-header.js'), { document, window: { MedicalApiConfig: { caseSource: 'demo' } }, location: { search }, URLSearchParams });
         assert.equal(overview.href, 'staff-dashboard.html?source=api');
         assert.equal(cases.href, 'cases.html?source=api');
-        assert(create.removed);
+        assert.equal(create.href, 'case-create.html?source=api');
+        assert.equal(create.hidden, true);
     }
     const source = read('js/staff-header.js');
     const reminderSource = source.slice(source.indexOf('    function reminderSource()'), source.indexOf('    function refreshReminders()'));
