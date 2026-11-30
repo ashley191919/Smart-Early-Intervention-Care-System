@@ -1,0 +1,160 @@
+{
+  "date": "2026-12-01",
+  "productSourceCommit": "4246ed17eb81c170f7072db7a3d4016fd2bfb353",
+  "productFilesChanged": false,
+  "environment": "Local disposable SQLite HTTP fixtures; synthetic Email sender and Fake answer Gateway",
+  "sharedCandidateSha": null,
+  "sharedHttpsMySqlResult": "BLOCKED_NOT_DEPLOYED",
+  "browserRuns": [
+    {
+      "name": "email-binding-session",
+      "result": "PASS",
+      "checks": 12,
+      "screenshots": [
+        "email-binding-session/01-invalid-email.png",
+        "email-binding-session/02-wrong-otp.png",
+        "email-binding-session/03-unbound-workspace.png",
+        "email-binding-session/04-invalid-invitation.png",
+        "email-binding-session/05-bound-workspace.png",
+        "email-binding-session/06-logged-out.png",
+        "email-binding-session/07-signed-out-protected.png",
+        "email-binding-session/08-relogin-cooldown.png",
+        "email-binding-session/09-relogin.png"
+      ],
+      "scope": "Actual Chrome and signed-JWT Email/binding HTTP against SQLite; test sender, no real email/MySQL. Consent is pre-recorded in this fixture."
+    },
+    {
+      "name": "desktop",
+      "result": "PASS",
+      "checks": 73,
+      "screenshots": [
+        "desktop/journey-1440x900-consent.png",
+        "desktop/journey-1440x900-leave-reminder.png",
+        "desktop/journey-1440x900-partial-draft.png",
+        "desktop/journey-1440x900-receipt.png",
+        "desktop/journey-1440x900-reentered-receipt.png",
+        "desktop/journey-1440x900-revision-conflict.png",
+        "desktop/journey-1440x900-signed-out.png",
+        "desktop/journey-1440x900-unavailable.png"
+      ],
+      "scope": "Actual Chrome + local HTTP SQLite Consent / Fake answer Gateway; no MySQL persistence"
+    },
+    {
+      "name": "phone",
+      "result": "PASS",
+      "checks": 81,
+      "screenshots": [
+        "phone/journey-390x844-consent.png",
+        "phone/journey-390x844-leave-reminder.png",
+        "phone/journey-390x844-partial-draft.png",
+        "phone/journey-390x844-receipt.png",
+        "phone/journey-390x844-reentered-receipt.png",
+        "phone/journey-390x844-revision-conflict.png",
+        "phone/journey-390x844-signed-out.png",
+        "phone/journey-390x844-unavailable.png"
+      ],
+      "scope": "Actual Chrome + local HTTP SQLite Consent / Fake answer Gateway; no MySQL persistence"
+    },
+    {
+      "name": "tablet",
+      "result": "PASS",
+      "checks": 81,
+      "screenshots": [
+        "tablet/journey-768x1024-consent.png",
+        "tablet/journey-768x1024-leave-reminder.png",
+        "tablet/journey-768x1024-partial-draft.png",
+        "tablet/journey-768x1024-receipt.png",
+        "tablet/journey-768x1024-reentered-receipt.png",
+        "tablet/journey-768x1024-revision-conflict.png",
+        "tablet/journey-768x1024-signed-out.png",
+        "tablet/journey-768x1024-unavailable.png"
+      ],
+      "scope": "Actual Chrome + local HTTP SQLite Consent / Fake answer Gateway; no MySQL persistence"
+    },
+    {
+      "name": "submit-retry",
+      "result": "PASS",
+      "checks": 43,
+      "screenshots": [
+        "submit-retry/submit-pending-1440x900.png",
+        "submit-retry/submit-pending-390x844.png",
+        "submit-retry/submit-pending-768x1024.png",
+        "submit-retry/submit-receipt-1440x900.png",
+        "submit-retry/submit-receipt-390x844.png",
+        "submit-retry/submit-receipt-768x1024.png"
+      ],
+      "scope": "Actual Chrome + local HTTP SQLite Consent / Fake answer Gateway; no MySQL persistence"
+    },
+    {
+      "name": "access-errors",
+      "result": "PASS",
+      "checks": 7,
+      "screenshots": [
+        "access-errors/access-401.png",
+        "access-errors/access-403.png"
+      ],
+      "scope": "Actual Chrome + local HTTP SQLite Consent / Fake answer Gateway; no MySQL persistence"
+    }
+  ],
+  "initialFailures": "Test-only root login route missing and browser initialization/reload waits; corrected without changing product files.",
+  "evidenceDirectory": "C:\\Users\\ashle\\Desktop\\輔仁大學\\早療專題\\驗收證據\\20261201-parent-frontend-4246ed1",
+  "evidenceArchive": "C:\\Users\\ashle\\Desktop\\輔仁大學\\早療專題\\驗收證據\\20261201-parent-frontend-4246ed1.zip",
+  "archiveSha256": "D91E6654D37989072A58A37C6BB0C4C00449AC286C6B882B84040D986F570643",
+  "flowResults": [
+    {
+      "flow": "Email OTP UI with test sender",
+      "result": "PASS",
+      "classification": "SIMULATED_USABLE"
+    },
+    {
+      "flow": "per-child invitation binding",
+      "result": "PASS",
+      "classification": "SIMULATED_USABLE"
+    },
+    {
+      "flow": "consent before protected data",
+      "result": "PASS",
+      "classification": "SIMULATED_USABLE"
+    },
+    {
+      "flow": "single questionnaire read",
+      "result": "PASS",
+      "classification": "SIMULATED_USABLE"
+    },
+    {
+      "flow": "draft save and resume",
+      "result": "PASS",
+      "classification": "SIMULATED_USABLE"
+    },
+    {
+      "flow": "submit and receipt",
+      "result": "PASS",
+      "classification": "SIMULATED_USABLE"
+    },
+    {
+      "flow": "logout and relogin",
+      "result": "PASS",
+      "classification": "SIMULATED_USABLE"
+    },
+    {
+      "flow": "401/403/409/503 and submission retry UI",
+      "result": "PASS",
+      "classification": "SIMULATED_USABLE"
+    }
+  ],
+  "blocked": [
+    "New shared parent candidate SHA and deployment not provided",
+    "Real mailbox delivery not exercised",
+    "Shared HTTPS/MySQL persistence and restart not exercised",
+    "Approved clinical Consent text and Scope pending"
+  ],
+  "offlineChecks": {
+    "parentV53": 406,
+    "defaultGatewayClosed": 256,
+    "caseGuardianEmail": 359,
+    "definition": 76,
+    "emailSender": 28,
+    "emailOtpCore": 32,
+    "nodeFrontend": 99
+  }
+}

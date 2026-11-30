@@ -239,6 +239,14 @@ await using(var jwtApp=jwtBuilder.Build())
 {
  if(emailBrowserFixture){
   emailHttpSettings.Enabled=true;jwtApp.UseDefaultFiles();jwtApp.UseStaticFiles();jwtApp.MapGet("/fixture-email-code",()=>Results.Text(emailHttpSender.Code));
+  if(args.Contains("--parent-login-acceptance")){
+   // Disposable browser acceptance data only; never included in the product Host.
+   var browserCase=await service.CreateAsync(staff,new CaseInput{NationalId="A123456789",ChildName="Email綁定合成孩子",BirthDate=new(2022,1,1)});
+   var browserGuardian=await service.AddGuardianAsync(staff,browserCase.CaseId,new GuardianInput{
+    DisplayName="Email合成家長",Email="otp-parent@example.invalid",Phone="0980000061",Relationship="MOTHER"});
+   var browserInvitation=await service.InviteAsync(staff,browserCase.CaseId,browserGuardian.GuardianId);
+   jwtApp.MapGet("/fixture-binding-invitation",()=>Results.Json(new{invitationCode=browserInvitation.Code,caseId=browserCase.CaseId}));
+  }
   if(args.Contains("--definition-browser-data")){
    // Synthetic fixture only: no routes or authentication shortcuts in the actual application.
    await db.Users.Where(u=>u.Id==otpParent.UserId).ExecuteUpdateAsync(s=>s.SetProperty(u=>u.EmailVerifiedAtUtc,DateTime.UtcNow));

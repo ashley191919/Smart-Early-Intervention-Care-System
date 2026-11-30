@@ -2,6 +2,8 @@
 
 日期：2026-11-29。用途：統一順序一至十目前可獨立完成的來源、彩排方式、測試與整合缺口。
 
+2026-12-01 依共同整合要求完成家長前端重驗，見 [逐流程結果與截圖交接](parent-frontend-acceptance-20261201.md)。產品仍為 `4246ed1`；本次只補測試與文件，模擬可用不代表新版共同 MySQL 已驗收。
+
 聯絡人目錄後續收緊為 CASE_MANAGER 專用，同院 Scope 保留；詳見 [清單權限及拒絕測試](guardian-directory-case-manager-access-20261129.md)。沒有啟用評估分配 Scope 或新增其他角色權限。
 
 第六筆 Migration 的 Runtime 欄位對接已補上：舊個案證號可為 NULL、新案仍必填、Case Revision 明確為 unsigned／default 0，詳見 [欄位與測試交接](case-legacy-national-id-revision-handoff-20261129.md)。這不代表第六筆 Migration 已產生或套用。

@@ -236,7 +236,10 @@ await using var app = builder.Build();
 if (serve)
 {
     await db.QuestionnaireTasks.Where(t => t.TaskId != tasks[1].TaskId).ExecuteUpdateAsync(s => s.SetProperty(t => t.TaskStatus, "CANCELLED"));
-    app.UseStaticFiles(new StaticFileOptions { FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(Path.GetFullPath("EarlyInterventionCare.Api/wwwroot")) });
+    var fixtureFiles = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(Path.GetFullPath("EarlyInterventionCare.Api/wwwroot"));
+    // Match the product Host's root login route so logout can be tested in this fixture.
+    app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = fixtureFiles });
+    app.UseStaticFiles(new StaticFileOptions { FileProvider = fixtureFiles });
     app.MapGet("/fixture-login", () => Microsoft.AspNetCore.Http.Results.Content("<meta charset='utf-8'><script src='/js/parent-session.js'></script><script>EarlyCareParentSession.signIn({role:'PARENT',accessToken:'" + tokens.CreateToken(users[3].Id, users[3].Username, "PARENT").AccessToken + "'});</script>", "text/html"));
 }
 // Explicit synthetic document-change scenario for browser verification only.

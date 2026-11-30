@@ -153,8 +153,18 @@
       "group": "contracts-evidence-and-runbook"
     },
     {
+      "path": "docs/parent-frontend-acceptance-20261201.md",
+      "sha256": "F0CF4D505DA660BC09D23728E5F8A6C78E2E7D349F0130EFABED9A71A1682026",
+      "group": "contracts-evidence-and-runbook"
+    },
+    {
+      "path": "docs/parent-frontend-acceptance-results-20261201.json",
+      "sha256": "D687B26B8998BDC2A2B15A6CB0D741DA794353308536334558DD60FF6702A320",
+      "group": "contracts-evidence-and-runbook"
+    },
+    {
       "path": "docs/parent-local-delivery-20261129.md",
-      "sha256": "0481FC215146C1A9E31FC22769A7104471FC423C34A9A84AF7907D79C850536D",
+      "sha256": "802DD43A970370C08BB6E25B3D99D8368B4EA045948088FA17E4AECB5B9440CA",
       "group": "contracts-evidence-and-runbook"
     },
     {
@@ -189,7 +199,7 @@
     },
     {
       "path": "tests/CaseGuardianHarness.cs",
-      "sha256": "EE097BCCED3FEC625F92B20D96519352783D34995506B0561264E2A75E97B061",
+      "sha256": "688DB746A9D41DB92CB7A7A456289AE220094B87C99723F3F073EB34CCCF8CE8",
       "group": "isolated-regression-and-fixture"
     },
     {
@@ -224,12 +234,17 @@
     },
     {
       "path": "tests/ParentDraftBrowserCheck.cjs",
-      "sha256": "6F12763978756A634EB3934E7402BFFEF33388BEC41C414678FD2DA9F1EFE5AC",
+      "sha256": "86DA3EF6166851E04A345BC18B407CF3C54EA7915B4670E12D82E76067CE6DB0",
       "group": "isolated-regression-and-fixture"
     },
     {
       "path": "tests/ParentDraftUi.test.cjs",
       "sha256": "19257F5C95D3EE28888C5D1009A92254822899003D8919BA9B65807BB593063A",
+      "group": "isolated-regression-and-fixture"
+    },
+    {
+      "path": "tests/ParentLoginBrowserCheck.cjs",
+      "sha256": "7170E6AC926740976E87F1D7A70E6A98BF42BE88FF6AC681993A41975A2EECA7",
       "group": "isolated-regression-and-fixture"
     },
     {
@@ -254,7 +269,7 @@
     },
     {
       "path": "tests/ParentV53/Program.cs",
-      "sha256": "AF3654E3B830BFDC9917A98C7BB77620ECFABB83D1F8163C9B4D337549943C8F",
+      "sha256": "C28B3ADE037B9EA02FBE034A0E6B0243005DD37C0FD32E2FEBDB1B71CF36B0AE",
       "group": "isolated-regression-and-fixture"
     },
     {

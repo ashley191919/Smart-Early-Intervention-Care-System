@@ -14,6 +14,7 @@ const {spawn}=require('node:child_process');const fs=require('node:fs');const os
  assert(fs.existsSync(chrome),'Installed Chrome required');
  const browser=spawn(chrome,['--headless=new','--remote-debugging-port=0','--user-data-dir='+path.join(out,'profile'),'--no-first-run','--no-default-browser-check','about:blank'],{windowsHide:true,stdio:['ignore','ignore','pipe']});
  const submitMode=process.argv.includes('--submit');
+ const accessMode=process.argv.includes('--access-errors');
  let dropSubmit=false,pausedSubmit=null,summaryFailure=false;const submitRequests=[];
  let socket,endpoint='',session,sequence=0,pass=0,inject=null,gets=0,puts=0;const pending=new Map();
  const check=(condition,label)=>{assert(condition,label);pass++;evidence.push({label,result:'PASS'});};
@@ -48,6 +49,11 @@ const {spawn}=require('node:child_process');const fs=require('node:fs');const os
   const target=await send('Target.createTarget',{url:'about:blank'},null);
   session=(await send('Target.attachToTarget',{targetId:target.targetId,flatten:true},null)).sessionId;
   const evaluate=async expression=>{const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.text+': '+r.result.description);return r.result.value;};
+  async function reloadPage(){
+   await evaluate(`window.__parentAcceptanceReloadPending=true`);
+   await send('Page.reload',{ignoreCache:true});
+   await wait(()=>evaluate(`!window.__parentAcceptanceReloadPending&&document.readyState==='complete'`),'fresh document after reload');
+  }
   const click=selector=>evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
   const fill=(name,value)=>evaluate(`(()=>{const el=document.querySelector('.parent-answer-form [name="${name}"]');el.value=${JSON.stringify(value)};el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));})()`);
   const field=name=>evaluate(`document.querySelector('.parent-answer-form [name="${name}"]').value`);
@@ -101,7 +107,7 @@ const {spawn}=require('node:child_process');const fs=require('node:fs');const os
   await journeyMeasure('partial-draft','#modal',['#close-modal','[data-form-save]']);
   await click('[data-form-save]');await wait(()=>evaluate(`document.querySelector('.parent-form-status').textContent.includes('草稿已保存')&&!document.querySelector('[data-form-save]').disabled`),'partial draft save');
   let saved=await ownApi(route+'/draft');check(saved.answers.length===0&&saved.respondentRelationship==='GRANDPARENT','partial draft and chosen relationship saved via HTTP');
-  await click('#modal [data-close-definition]');await send('Page.reload',{ignoreCache:true});
+  await click('#modal [data-close-definition]');await reloadPage();
   await wait(()=>evaluate(`!!document.querySelector('.account-summary')`),'page reload');await tasksPage();
   await click('[data-parent-task]');await wait(()=>evaluate(`!!document.querySelector('.parent-answer-form')`),'resume partial draft');
   check(await field('respondentName')==='合成祖父母'&&await field('relationship')==='GRANDPARENT','page reload resumes name and relationship');
@@ -136,6 +142,30 @@ const {spawn}=require('node:child_process');const fs=require('node:fs');const os
   await wait(()=>evaluate(`!!document.querySelector('.parent-receipt')`),'historical receipt');
   check(await evaluate(`document.querySelector('.parent-receipt .definition-version').textContent.includes(${JSON.stringify(receiptId)})`),'history entry reopens the original receipt');
   check(journeyPosts===1,'receipt/history views never submit again');
+
+  await click('#modal [data-close-definition]');
+  if(journeyWidth<=800){await click('.role-mobile-toggle');await click('.role-mobile-logout');}
+  else{await click('.workspace-user-toggle');await click('.workspace-logout');}
+  try{await wait(()=>evaluate(`location.pathname==='/'&&!!document.querySelector('#parent-form')`),'logout returns to parent login');}
+  catch(error){
+   const diagnostic=await evaluate(`({url:location.href,ready:document.readyState,hasToken:!!sessionStorage.getItem('earlycare.parent.accessToken'),modalOpen:document.querySelector('#modal')?.open,prompt:!!document.querySelector('[data-keep]'),logoutDisabled:document.querySelector('.workspace-logout')?.disabled,currentType:typeof current,saveDraftType:typeof saveDraft})`);
+   fs.writeFileSync(path.join(out,'logout-failure.json'),JSON.stringify(diagnostic,null,2));
+   const shot=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(out,'logout-failure.png'),Buffer.from(shot.data,'base64'));
+   console.error(JSON.stringify({artifactDirectory:out,diagnostic}));throw error;
+  }
+  check(await evaluate(`!sessionStorage.getItem('earlycare.parent.accessToken')`),'logout removes the local parent bearer');
+  await send('Page.navigate',{url:'http://127.0.0.1:5185/parent-workspace.html?mode=account'});
+  await wait(()=>evaluate(`!!document.querySelector('#page-content [role="alert"]')`),'signed-out protected page rejects access');
+  check(await evaluate(`!document.querySelector('[data-parent-task]')&&!document.querySelector('.parent-receipt')&&document.querySelector('#child-select').options.length===0`),'signed-out page clears child task and receipt content');
+  await journeyMeasure('signed-out',null,[]);
+  // This re-entry is fixture JWT issuance, not a claim of actual Email login.
+  await send('Page.navigate',{url:'http://127.0.0.1:5185/fixture-login'});
+  await wait(()=>evaluate(`!!document.querySelector('.account-summary')`),'fixture re-entry loads server state');
+  await tasksPage();await click('[data-parent-task][data-submitted="true"]');
+  await wait(()=>evaluate(`!!document.querySelector('.parent-receipt')`),'receipt after fixture re-entry');
+  check(await evaluate(`document.querySelector('.parent-receipt .definition-version').textContent.includes(${JSON.stringify(receiptId)})`),'same-process re-entry preserves original fake receipt');
+  check(journeyPosts===1,'re-entry never submits a second response');
+  await journeyMeasure('reentered-receipt','#modal',['#modal [data-close-definition]']);
 
   }else if(submitMode){
   await send('Fetch.enable',{patterns:[{urlPattern:'*/api/parent/tasks/*/submit',requestStage:'Request'},{urlPattern:'*/api/parent/tasks/*/submit',requestStage:'Response'},{urlPattern:'*/api/parent/cases/*/tasks',requestStage:'Request'}]});
@@ -176,19 +206,36 @@ const {spawn}=require('node:child_process');const fs=require('node:fs');const os
   check(submitRequests.length===2,'manual refresh does not submit again');
   check(await evaluate(`document.querySelector('.account-summary').textContent.replace(/\s/g,'').includes('1份已提交')`),'server task state drives completion count');
   await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
-  await click('#modal [data-close-definition]');await send('Page.reload',{ignoreCache:true});
+  await click('#modal [data-close-definition]');await reloadPage();
   await wait(()=>evaluate(`!!document.querySelector('[data-page="tasks"]')&&!!document.querySelector('.account-summary')`),'page reload after submit');
   await click('[data-page="tasks"]');await wait(()=>evaluate(`!!document.querySelector('[data-parent-task][data-submitted="true"]')`),'submitted task from server');
   await click('[data-parent-task][data-submitted="true"]');await wait(()=>evaluate(`!!document.querySelector('.parent-receipt')`),'historical receipt');
   check(await evaluate(`document.querySelector('.parent-receipt .definition-version').textContent.includes(${JSON.stringify(receiptId)})`),'authorized receipt GET returns original response ID');
   check(submitRequests.length===2,'historical receipt lookup sends no new POST');
+  }else if(accessMode){
+   await send('Fetch.enable',{patterns:[{urlPattern:'*/api/parent/tasks/*/draft',requestStage:'Request'}]});
+   for(const status of [403,401]){
+    if(status===401){
+     await send('Page.navigate',{url:'http://127.0.0.1:5185/fixture-login'});
+     await wait(()=>evaluate(`!!document.querySelector('[data-parent-task]')`),'restore fixture before next injected rejection');
+     await click('[data-parent-task]');await wait(()=>evaluate(`!!document.querySelector('.parent-answer-form')`),'restore form');
+    }
+    const previous=puts;await fill('respondentName','合成權限拒絕檢查');inject={status,code:status===403?'FORBIDDEN':'UNAUTHENTICATED'};
+    await click('[data-form-save]');
+    await wait(()=>evaluate(`!document.querySelector('#modal').open&&!!document.querySelector('#page-content [role="alert"]')`),'access rejection '+status);
+    check(puts===previous+1,'one explicit rejected save '+status);
+    check(await evaluate(`document.querySelector('#child-select').options.length===0&&!document.querySelector('[data-parent-task]')&&!document.querySelector('.parent-answer-form')`),'rejection clears protected child form and task '+status);
+    check(await evaluate(`document.querySelector('#page-content [role="alert"]').textContent.trim().length>0&&!!document.querySelector('a[href="/?role=parent&mode=account"]')`),'rejection presents a recovery message '+status);
+    if(status===401)check(await evaluate(`!EarlyCareParentSession.token()`),'401 clears the expired local session');
+    const shot=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(out,`access-${status}.png`),Buffer.from(shot.data,'base64'));
+   }
   }else{
   await fill('respondentName','合成家長草稿');await fill('filledOn','2026-10-22');await fill('relationship','MOTHER');await click('.parent-answer-form input[type="radio"]');
   await fill('observation','只供操作測試');await click('[data-form-save]');
   await wait(()=>evaluate(`document.querySelector('.parent-form-status')?.textContent.includes('草稿已保存')&&!document.querySelector('[data-form-save]').disabled`),'confirmed save');
   check(await field('relationship')==='MOTHER','saved chosen relationship');
   await click('#modal [data-close-definition]');await wait(()=>evaluate(`!document.querySelector('#modal').open`),'clean close');
-  await send('Page.reload',{ignoreCache:true});await wait(()=>evaluate(`!!document.querySelector('[data-parent-task]')`),'page reload with server draft');
+  await reloadPage();await wait(()=>evaluate(`!!document.querySelector('[data-parent-task]')`),'page reload with server draft');
   await click('[data-parent-task]');await wait(()=>evaluate(`!!document.querySelector('.parent-answer-form')`),'resume form');
   check(await field('respondentName')==='合成家長草稿','resume server draft name');check(await field('relationship')==='MOTHER','resume server relationship');
   check(await evaluate(`document.querySelector('.parent-answer-form input[type="radio"]').checked`),'resume answer');
@@ -219,6 +266,6 @@ const {spawn}=require('node:child_process');const fs=require('node:fs');const os
    const shot=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(out,`draft-${width}x${height}.png`),Buffer.from(shot.data,'base64'));
   }
   }
-  const report={result:'PASS',mode:journeyMode?'journey':submitMode?'submit':'draft',viewport:journeyMode?viewport:'multiple',checks:pass,artifactDirectory:out,evidence,scope:'Actual Chrome + local HTTP SQLite Consent / Fake answer Gateway; no MySQL persistence'};fs.writeFileSync(path.join(out,'result.json'),JSON.stringify(report,null,2));console.log(JSON.stringify({...report,evidence:undefined},null,2));
+  const report={result:'PASS',mode:journeyMode?'journey':submitMode?'submit':accessMode?'access-errors':'draft',viewport:journeyMode?viewport:'multiple',checks:pass,artifactDirectory:out,evidence,scope:'Actual Chrome + local HTTP SQLite Consent / Fake answer Gateway; no MySQL persistence'};fs.writeFileSync(path.join(out,'result.json'),JSON.stringify(report,null,2));console.log(JSON.stringify({...report,evidence:undefined},null,2));
  }finally{if(socket)socket.close();browser.kill();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
