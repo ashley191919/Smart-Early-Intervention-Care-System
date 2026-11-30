@@ -8,10 +8,17 @@
         routeParams.getAll("source").includes("api");
     if (apiMode) {
         // Keep explicit API navigation from silently reopening static fixture pages.
-        document.querySelectorAll('a[href="cases.html"], a[href="staff-dashboard.html"]').forEach(link => {
+        document.querySelectorAll('a[href="cases.html"], a[href="staff-dashboard.html"], a[href="case-create.html"]').forEach(link => {
             link.href = link.getAttribute("href") + "?source=api";
         });
-        document.querySelectorAll('a[href="case-create.html"]').forEach(link => link.remove());
+        const createLinks = document.querySelectorAll('a[href="case-create.html?source=api"]');
+        const updateCreateLinks = () => createLinks.forEach(link => {
+            link.setAttribute("data-medical-create", "");
+            link.hidden = window.StaffAuth?.getCurrentUser()?.role !== "CASE_MANAGER";
+        });
+        updateCreateLinks();
+        document.addEventListener("staff-authenticated", updateCreateLinks);
+        document.addEventListener("staff-permissions-changed", updateCreateLinks);
     }
     const actions = header.querySelector(".header-actions");
     const bell = header.querySelector("#staff-notification-toggle");

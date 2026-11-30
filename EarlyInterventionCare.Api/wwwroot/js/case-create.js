@@ -39,6 +39,8 @@
         if (field.value !== value) field.value = value;
     }
 
+    // API submission is owned by the Cookie/CSRF client and contact controller.
+    if (window.MedicalCaseMode?.mode === "api") return;
     const form = document.querySelector("#case-create-form");
     if (!form) return;
 

@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
+    <script src="js/medical-config.js" defer></script>
+    <script src="js/medical-api.js" defer></script>
+    <script src="js/medical-case-model.js" defer></script>
+    <script src="js/medical-case-source.js" defer></script>
+    <script src="js/medical-case-create-adapter.js" defer></script>
+    <script src="js/medical-case-create-api.js" defer></script>
 <script src="/js/shared-demo.js" defer></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -84,6 +90,7 @@
                     </div>
                 </section>
 
+                <p class="create-feedback is-error" data-staff-auth-error role="alert" hidden></p>
                 <form id="case-create-form" class="case-create-form" novalidate>
                     <p class="create-required-note"><span aria-hidden="true">*</span> 為必填欄位</p>
 
@@ -139,7 +146,7 @@
                             <div class="create-field existing-relationship-field">
                                 <label for="existingRelationship">與本次兒童的關係 <span aria-hidden="true">*</span></label>
                                 <select id="existingRelationship" class="contact-field-control" disabled required>
-                                    <option value="">請重新選擇</option><option value="father">父親</option><option value="mother">母親</option><option value="grandparent">祖父母</option><option value="relative">其他親屬</option><option value="other">其他</option>
+                                    <option value="">請重新選擇</option><option value="father">父親</option><option value="mother">母親</option><option value="grandparent">祖父母</option><option value="relative">其他親屬</option><option value="guardian">監護人</option><option value="caregiver">照顧者</option><option value="other">其他</option>
                                 </select>
                                 <p class="create-field-error" id="existing-contact-error" role="status" hidden></p>
                             </div>
@@ -159,7 +166,7 @@
                                     <option value="mother">母親</option>
                                     <option value="grandparent">祖父母</option>
                                     <option value="relative">其他親屬</option>
-                                    <option value="other">其他</option>
+                                    <option value="guardian">監護人</option><option value="caregiver">照顧者</option><option value="other">其他</option>
                                 </select>
                                 <p class="create-field-error" id="relationship-error" hidden></p>
                             </div>

@@ -1,4 +1,4 @@
-// UC-02 preparation only. No page loads this module and no default HTTP transport is provided.
+// Case creation consumer; the page injects StaffAuth.cookieFetch on the approved same origin.
 (function (root, factory) {
     const commonJs = typeof module === "object" && module.exports;
     const value = factory(commonJs ? require("./medical-api.js") : root.MedicalApi,
@@ -8,7 +8,7 @@
 })(typeof window === "undefined" ? globalThis : window, function (api, cases) {
     "use strict";
     const genders = Object.freeze({ male: "MALE", female: "FEMALE", unspecified: "UNKNOWN" });
-    const relationships = Object.freeze({ father: "FATHER", mother: "MOTHER", grandparent: "GRANDPARENT", relative: "RELATIVE", other: "OTHER" });
+    const relationships = Object.freeze({ father: "FATHER", mother: "MOTHER", grandparent: "GRANDPARENT", relative: "RELATIVE", guardian: "GUARDIAN", caregiver: "CAREGIVER", other: "OTHER" });
     const fields = Object.freeze(["childName", "gender", "birthDate", "nationalId", "address", "contactName", "relationship", "phone", "email"]);
     const own = (object, key) => Object.hasOwn(object, key);
     const nonblank = value => typeof value === "string" && value.trim().length > 0;
