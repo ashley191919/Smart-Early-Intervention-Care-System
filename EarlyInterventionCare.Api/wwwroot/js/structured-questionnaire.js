@@ -7,7 +7,20 @@
  const teacherApiBase=params.get('mode')==='parent-authorized'?'/api/teacher-workspace':'/api/dev/teacher-workspace';
  const back=isTemplate?'/questionnaire-library.html':role==='teacher'?('/teacher-workspace.html'+(params.get('mode')==='parent-authorized'?'?mode=parent-authorized':'')):'/parent-mvp-workspace.html';
  $('back').href=back;$('complete-back').href=back;
- if(isTemplate){$('back').textContent='返回空白表單';$('signout').closest('details').hidden=true;}
+ const teacher=role==='teacher';
+ $('workspace-label').textContent=$('identity-workspace').textContent=teacher?'教師填答工作台':'家長照顧工作台';
+ $('identity-role').textContent=teacher?'幼兒園教師':'家長／照顧者';
+ $('sidebar-caption').textContent=teacher?'教師填答工作台':'陪伴孩子的每一步';
+ const labels=teacher?{home:'任務首頁',tasks:'本次問卷',help:'填寫協助'}:{home:'我的首頁',tasks:'我的問卷',children:'我的孩子',help:'使用協助'};
+ document.querySelectorAll('[data-workspace-page]').forEach(link=>{
+  const page=link.dataset.workspacePage;
+  if(!labels[page]||isTemplate){link.hidden=true;return;}
+  link.querySelector('span').textContent=labels[page];
+  const url=new URL(back,location.origin);if(page!=='home')url.searchParams.set('page',page);
+  link.href=url.pathname+url.search;
+ });
+
+ if(isTemplate){$('back').hidden=false;$('back').textContent='返回空白表單';$('signout').closest('details').hidden=true;}
  const form=$('answer-form');let replayReceipt=null,definition,revision=null,busy=false,pending=null,baseline='',conflict=false,submitted=false,api,client;
  function error(e){$('error').textContent=e.message||'目前無法完成操作，請稍後重試。';$('error').hidden=false;}
  function lock(){form.querySelectorAll('input,select,textarea,button').forEach(e=>e.disabled=busy||submitted);
@@ -52,7 +65,7 @@
     definition={...assigned.definition,questionnaireVersionId:assigned.versionId};definition.questions.forEach(q=>q.requiredOnSubmit=q.required);}
   }
   if(definition.schemaVersion!=='forms-v2'||!definition.questions.every(fields.valid))throw new Error('表單定義無法確認。');
-  $('title').textContent=definition.title;$('instructions').textContent=definition.instructions||'';$('source').textContent='版本 '+(definition.versionNumber||'')+' · '+(definition.sourceReference||'');
+  $('title').textContent=definition.title;$('instructions').textContent=definition.instructions||'';
   $('relationship-label').hidden=role==='teacher';form.elements.relationship.required=role==='parent';
   if(replayReceipt)showReceipt(replayReceipt);else if(isTemplate)render({questionnaireVersionId:'',respondentName:'',filledOn:'',answers:[]});else if(params.get('submitted')==='true'&&role==='parent')showReceipt(await client.receipt(taskId,definition.questionnaireVersionId));else await load();
  }catch(e){error(e);$('status').textContent='無法載入表單。';return;}
