@@ -32,6 +32,11 @@ using Microsoft.IdentityModel.Tokens;
 using MySqlConnector;
 
 var jsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+var installForms = args.Contains("--forms");
+var mysqlPort = uint.Parse(Environment.GetEnvironmentVariable("EARLYCARE_PARENT_ACCEPTANCE_MYSQL_PORT") ?? "33376");
+var httpsPort = int.Parse(Environment.GetEnvironmentVariable("EARLYCARE_PARENT_ACCEPTANCE_HTTPS_PORT") ?? "5395");
+if (mysqlPort is not (33376 or 33377 or 33378) || httpsPort is not (5395 or 5396 or 5397)) throw new InvalidOperationException("Only owned test ports are allowed.");
+
 var smtpEmail = Environment.GetEnvironmentVariable("EARLYCARE_PARENT_ACCEPTANCE_SMTP_EMAIL");
 var realMail = !string.IsNullOrWhiteSpace(smtpEmail);
 if (realMail && !args.Contains("--serve")) throw new InvalidOperationException("Real mail is manual-only.");
@@ -39,7 +44,7 @@ var loginEmail = realMail ? EmailAddressIdentity.LookupKey(smtpEmail) : "parent@
 if (realMail && loginEmail.EndsWith(".invalid", StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("A real approved recipient is required.");
 
 var connection = new MySqlConnectionStringBuilder(Environment.GetEnvironmentVariable("EARLYCARE_PARENT_ACCEPTANCE_CONNECTION") ?? "");
-if (connection.Server != "127.0.0.1" || connection.Port != 33376 ||
+if (connection.Server != "127.0.0.1" || connection.Port != mysqlPort ||
     !connection.Database.StartsWith("earlycare_parent_acceptance_", StringComparison.Ordinal) ||
     connection.UserID != "parent_acceptance_app")
     throw new InvalidOperationException("Only the dedicated synthetic acceptance database on loopback port 33376 is allowed.");
@@ -88,6 +93,25 @@ if (!File.Exists(manifestPath))
     await db.SaveChangesAsync();
     await File.WriteAllTextAsync(manifestPath, JsonSerializer.Serialize(ids, jsonOptions));
 }
+if (args.Contains("--verify-forms-persistence"))
+{
+    var known = JsonSerializer.Deserialize<Dictionary<string, Guid>>(await File.ReadAllTextAsync(Path.ChangeExtension(manifestPath, ".forms.json")), jsonOptions)!;
+    await using var persistedDb = new ApplicationDbContext(modelOptions);
+    foreach (var formCode in new[] { "FJUH_INTAKE", "FJUH_SATISFACTION", "FJUH_SCHOOL" })
+    {
+        var taskId = known[formCode];
+        Check(await persistedDb.QuestionnaireResponses.AnyAsync(r => r.TaskId == taskId), formCode + " response survives process restart");
+        Check(await persistedDb.QuestionnaireTasks.AnyAsync(t => t.TaskId == taskId && t.TaskStatus == "SUBMITTED"), formCode + " submitted task survives process restart");
+    }
+    Finish(); return;
+}
+var formTasks = new Dictionary<string, Guid>();
+if (installForms)
+{
+    await using var formsDb = new ApplicationDbContext(modelOptions);
+    formTasks = await StructuredFormsFixture.Install(formsDb, ids.Case, ids.Organization);
+    await File.WriteAllTextAsync(Path.ChangeExtension(manifestPath, ".forms.json"), JsonSerializer.Serialize(formTasks, jsonOptions));
+}
 if (args.Contains("--verify-persistence"))
 {
     await using var db = new ApplicationDbContext(modelOptions);
@@ -102,14 +126,14 @@ var key = new SymmetricSecurityKey(RandomNumberGenerator.GetBytes(32));
 var jwtOptions = new JwtOptions { Issuer = "parent-acceptance", Audience = "parent-acceptance", ExpirationMinutes = 30 };
 var tokens = new JwtTokenService(jwtOptions, key);
 var delivery = new SyntheticParentOtpDelivery();
-var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "ParentAcceptance", WebRootPath = Path.GetFullPath("EarlyInterventionCare.Api/wwwroot") });
+var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = installForms ? "Development" : "ParentAcceptance", WebRootPath = Path.GetFullPath("EarlyInterventionCare.Api/wwwroot") });
 builder.Logging.ClearProviders();
 X509Certificate2? certificate = null;
 if (serve && Environment.GetEnvironmentVariable("EARLYCARE_PARENT_ACCEPTANCE_USE_LOCAL_CERT") == "1")
 {
     // Manual loopback use: reuse the user's existing ASP.NET localhost development certificate.
     // No certificate is created, exported, installed or trusted by this option.
-    builder.WebHost.ConfigureKestrel(o => o.Listen(System.Net.IPAddress.Loopback, 5395, l => l.UseHttps()));
+    builder.WebHost.ConfigureKestrel(o => o.Listen(System.Net.IPAddress.Loopback, httpsPort, l => l.UseHttps()));
 }
 else if (serve)
 {
@@ -117,7 +141,7 @@ else if (serve)
     var names = new SubjectAlternativeNameBuilder(); names.AddDnsName("localhost"); names.AddIpAddress(System.Net.IPAddress.Loopback); request.CertificateExtensions.Add(names.Build());
     using var generated = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddDays(1));
     certificate = new X509Certificate2(generated.Export(X509ContentType.Pfx));
-    builder.WebHost.ConfigureKestrel(o => o.Listen(System.Net.IPAddress.Loopback, 5395, l => l.UseHttps(certificate)));
+    builder.WebHost.ConfigureKestrel(o => o.Listen(System.Net.IPAddress.Loopback, httpsPort, l => l.UseHttps(certificate)));
 }
 else builder.WebHost.UseTestServer();
 builder.Services.AddScoped(_ => new ApplicationDbContext(modelOptions));
@@ -132,8 +156,15 @@ else builder.Services.AddSingleton<IParentOtpDelivery>(delivery);
 builder.Services.AddScoped<IParentEmailVerification, EfParentEmailVerification>();
 builder.Services.AddScoped<ParentEmailAuthenticationService>();builder.Services.AddScoped<ParentActorProvider>();builder.Services.AddScoped<ParentConsentService>();
 builder.Services.AddScoped<ParentBindingService>();builder.Services.AddScoped<ParentTaskWorkflow>();builder.Services.AddScoped<CaseAccessService>();builder.Services.AddSingleton<QuestionnaireAnswerValidator>();
-builder.Services.Configure<ParentMvpOptions>(o => { o.Enabled = true; o.SyntheticEmail = "parent@example.invalid"; o.DeliveryMode = realMail ? "Smtp" : "Synthetic"; o.ApprovedEmail = realMail ? loginEmail : ""; o.OtpHmacKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)); o.TaskId = ids.Task; });
+builder.Services.Configure<ParentMvpOptions>(o => { o.Enabled = true; o.SyntheticEmail = "parent@example.invalid"; o.DeliveryMode = realMail ? "Smtp" : "Synthetic"; o.ApprovedEmail = realMail ? loginEmail : ""; o.OtpHmacKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)); o.TaskId = formTasks.TryGetValue("SNAP_IV", out var primaryFormTask) ? primaryFormTask : ids.Task; o.AdditionalTaskIds = formTasks.Where(x => x.Key != "FJUH_SCHOOL").Select(x => x.Value).ToArray(); });
 builder.Services.Configure<ParentModuleOptions>(o => { o.ConsentEnabled = true; o.DocumentVersionId = ids.Document; o.ScopeCode = "CASE"; });
+if (installForms)
+{
+    builder.Services.AddSingleton<EarlyInterventionCare.Api.Services.IAuditLogService, EarlyInterventionCare.Api.Services.InMemoryAuditLogService>();
+    builder.Services.AddScoped<EarlyInterventionCare.Api.Development.TeacherWorkspaceService>();
+    builder.Services.AddScoped<ITeacherQuestionnaireStore, EfTeacherQuestionnaireStore>();
+    builder.Services.AddScoped<TeacherQuestionnaireWorkflowService>();
+}
 builder.Services.AddControllers().AddApplicationPart(typeof(ParentMvpController).Assembly);
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o =>
 {
@@ -142,7 +173,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
         ValidateAudience = true, ValidAudience = jwtOptions.Audience, ValidateLifetime = true, RequireExpirationTime = true, RoleClaimType = "role", NameClaimType = "username", ClockSkew = TimeSpan.Zero };
 });
 builder.Services.AddAuthorization();
-builder.Services.AddRateLimiter(o => { foreach (var name in new[] { "parent-binding", "parent-otp-request", "parent-otp-verify" }) o.AddConcurrencyLimiter(name, l => { l.PermitLimit = 100; l.QueueLimit = 0; }); });
+builder.Services.AddRateLimiter(o => { foreach (var name in new[] { "parent-binding", "parent-otp-request", "parent-otp-verify", "teacher-workspace-code" }) o.AddConcurrencyLimiter(name, l => { l.PermitLimit = 100; l.QueueLimit = 0; }); });
 await using var app = builder.Build();app.UseDefaultFiles();app.UseStaticFiles();app.UseAuthentication();app.UseAuthorization();app.UseRateLimiter();app.MapControllers();
 if (serve)
 {
@@ -152,6 +183,11 @@ if (serve)
     {
         using var scope = app.Services.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<ParentBindingService>().IssueAsync(new(ids.Medical, ids.Organization, "CASE_MANAGER"), ids.Case, ids.Guardian, default);
+    });
+    if (installForms) app.MapGet("/_acceptance/school-invitation", async () =>
+    {
+        using var scope = app.Services.CreateScope();
+        return await StructuredFormsFixture.SchoolInvitation(scope.ServiceProvider.GetRequiredService<ApplicationDbContext>(), formTasks["FJUH_SCHOOL"]);
     });
     await app.StartAsync();Console.WriteLine(realMail ? "HTTPS fixture with explicit SMTP recipient; no OTP mailbox route." : "SYNTHETIC HTTPS fixture on https://127.0.0.1:5395; no external credentials or mail.");await app.WaitForShutdownAsync();return;
 }
@@ -163,6 +199,16 @@ async Task Expect(HttpResponseMessage response, int status, string label, string
  var text = await response.Content.ReadAsStringAsync(); var ok = (int)response.StatusCode == status && (code == null || text.Contains('"' + code + '"'));
  Check(ok, label + " HTTP " + status);
  if (!ok) { using var doc = JsonDocument.Parse(text); Console.WriteLine("ACTUAL " + (int)response.StatusCode + " code=" + (doc.RootElement.TryGetProperty("code", out var value) ? value.GetString() : "none")); }
+}
+if (args.Contains("--structured-checks"))
+{
+    var formChallenge = await Body(await client.PostAsJsonAsync("/api/parent/auth/email/request", new { email = "parent@example.invalid" }));
+    var formCode = delivery.TakeForTest();
+    var formLogin = await client.PostAsJsonAsync("/api/parent/auth/email/verify", new { challengeId = formChallenge.GetProperty("challengeId").GetString(), code = formCode });
+    await Expect(formLogin, 200, "structured forms synthetic Email OTP login");
+    As((await Body(formLogin)).GetProperty("accessToken").GetString());
+    await StructuredFormsChecks.Run(app.Services, client, modelOptions, ids, formTasks, Check);
+    Finish(); return;
 }
 var taskRoute = "/api/parent/tasks/" + ids.Task;
 await Expect(await client.GetAsync("/api/parent/cases"), 401, "anonymous parent denied");

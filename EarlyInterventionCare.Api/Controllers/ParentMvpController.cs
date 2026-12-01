@@ -122,7 +122,7 @@ public sealed class ParentMvpController(ApplicationDbContext db, IOptions<Parent
 
     private void RequireEnabled()
     {
-        if (!options.Value.Enabled || options.Value.TaskId == Guid.Empty)
+        if (!options.Value.Enabled || options.Value.AllowedTaskIds.Length == 0)
             throw new CaseAccessException("PARENT_ACCESS_NOT_INTEGRATED", 503, "家長服務暫時無法使用。");
         if (!Request.IsHttps)
             throw new CaseAccessException("HTTPS_REQUIRED", 400, "請使用 HTTPS。");

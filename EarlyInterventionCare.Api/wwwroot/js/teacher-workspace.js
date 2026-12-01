@@ -84,6 +84,7 @@ async function openForm(id){
       if(!response.ok)throw new Error('授權無法使用，請重新驗證。');
       const task=await response.json(),form=task.questionnaires.find(f=>f.id===id);
       if(!form)throw new Error('找不到可填寫的任務。');
+      if(form.definition?.schemaVersion==='forms-v2'){location.assign('/structured-questionnaire.html?role=teacher&taskId='+encodeURIComponent(form.taskId));return;}
       const record=draftClient.record(form);
       if(!record.loaded||!state.forms[id]||state.forms[id].taskId!==form.taskId){
         const saved=record.loaded?record.snapshot:await draftClient.load(form);

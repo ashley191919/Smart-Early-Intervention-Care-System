@@ -19,7 +19,9 @@
         const panel = document.createElement("section"); panel.className = "panel";
         const heading = document.createElement("h1"); heading.textContent = "指派表單";
         const message = document.createElement("p"); message.textContent = "目前無可指派的問卷。"; message.setAttribute("role", "status");
-        panel.append(heading, message); main.replaceChildren(back, panel);
+        panel.append(heading, message);
+        const library = document.createElement("a"); library.href = "/questionnaire-library.html"; library.textContent = "查看空白表單";
+        panel.append(library); main.replaceChildren(back, panel);
         return;
     }
 

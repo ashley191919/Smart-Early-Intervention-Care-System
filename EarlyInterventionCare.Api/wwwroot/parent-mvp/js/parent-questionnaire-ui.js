@@ -62,6 +62,7 @@
    if(!await closeDialog())return;taskId=id;const request=++version;busy=false;pending=false;outcomeBlocked=false;draftReloadRequired=false;
    modal.classList.add('definition-dialog');modal.querySelector('#modal-title').textContent='問卷內容';body().innerHTML='<p role="status">正在載入問卷…</p>';modal.showModal();
    try{const loadedDefinition=await root.EarlyCareParentClient.loadDefinition(api,id);if(request!==version||!modal.open)return;definition=loadedDefinition;
+    if(definition.schemaVersion==="forms-v2"){location.assign(`/structured-questionnaire.html?role=parent&taskId=${encodeURIComponent(id)}${submitted?"&submitted=true":""}`);return;}
     modal.querySelector('#modal-title').textContent=definition.title;
     if(submitted){const receipt=await client.receipt(id,definition.questionnaireVersionId);if(request!==version||!modal.open)return;await showReceipt(receipt);}else{const draft=await client.draft(id);if(request!==version||!modal.open)return;render(draft);}
     modal.querySelector('#modal-title').tabIndex=-1;modal.querySelector('#modal-title').focus();modal.scrollTop=0;

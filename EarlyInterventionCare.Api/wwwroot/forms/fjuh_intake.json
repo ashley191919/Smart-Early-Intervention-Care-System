@@ -1,0 +1,2420 @@
+{
+  "schemaVersion": "forms-v2",
+  "questionnaireCode": "FJUH_INTAKE",
+  "title": "輔仁大學附設醫院 早療評估個案基本資料",
+  "respondentRole": "PARENT",
+  "versionNumber": "source-undated-20261201",
+  "sourceReference": "輔仁大學附設醫院 早療評估個案基本資料(給家長版夾).pdf",
+  "sourceSha256": "c157d978e1cfb17b82c72bbc32a1a3558fa7baad63d4eaee8090a686fe0bc918",
+  "instructions": "請依實際情況填寫；不適用或不清楚的選填欄位可以留空。",
+  "questions": [
+    {
+      "questionId": "FJUH_INTAKE_001",
+      "order": 1,
+      "section": "基本資料",
+      "text": "姓名",
+      "type": "text",
+      "required": true,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_002",
+      "order": 2,
+      "section": "基本資料",
+      "text": "性別",
+      "type": "singleChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "男"
+        },
+        {
+          "value": "2",
+          "label": "女"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_003",
+      "order": 3,
+      "section": "基本資料",
+      "text": "病歷號",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_004",
+      "order": 4,
+      "section": "基本資料",
+      "text": "出生日期",
+      "type": "date",
+      "required": false,
+      "options": []
+    },
+    {
+      "questionId": "FJUH_INTAKE_005",
+      "order": 5,
+      "section": "基本資料",
+      "text": "填寫日期",
+      "type": "date",
+      "required": true,
+      "options": []
+    },
+    {
+      "questionId": "FJUH_INTAKE_006",
+      "order": 6,
+      "section": "一、個案轉介來源",
+      "text": "個案轉介來源",
+      "type": "multiChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "早療通報轉介中心"
+        },
+        {
+          "value": "2",
+          "label": "家長"
+        },
+        {
+          "value": "3",
+          "label": "親友"
+        },
+        {
+          "value": "4",
+          "label": "醫療單位"
+        },
+        {
+          "value": "5",
+          "label": "社政單位"
+        },
+        {
+          "value": "6",
+          "label": "教育單位"
+        },
+        {
+          "value": "7",
+          "label": "其他"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_007",
+      "order": 7,
+      "section": "一、個案轉介來源",
+      "text": "其他轉介來源",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_008",
+      "order": 8,
+      "section": "二、自小養育狀況",
+      "text": "第 1 段養育：起始年齡（歲）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_009",
+      "order": 9,
+      "section": "二、自小養育狀況",
+      "text": "第 1 段養育：結束年齡（歲）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_010",
+      "order": 10,
+      "section": "二、自小養育狀況",
+      "text": "第 1 段養育：照顧者現年（歲）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_011",
+      "order": 11,
+      "section": "二、自小養育狀況",
+      "text": "第 1 段養育：照顧者",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_012",
+      "order": 12,
+      "section": "二、自小養育狀況",
+      "text": "第 1 段養育：照顧者使用語言",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_013",
+      "order": 13,
+      "section": "二、自小養育狀況",
+      "text": "第 1 段養育：照顧者教育程度",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_014",
+      "order": 14,
+      "section": "二、自小養育狀況",
+      "text": "第 2 段養育：起始年齡（歲）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_015",
+      "order": 15,
+      "section": "二、自小養育狀況",
+      "text": "第 2 段養育：結束年齡（歲）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_016",
+      "order": 16,
+      "section": "二、自小養育狀況",
+      "text": "第 2 段養育：照顧者現年（歲）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_017",
+      "order": 17,
+      "section": "二、自小養育狀況",
+      "text": "第 2 段養育：照顧者",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_018",
+      "order": 18,
+      "section": "二、自小養育狀況",
+      "text": "第 2 段養育：照顧者使用語言",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_019",
+      "order": 19,
+      "section": "二、自小養育狀況",
+      "text": "第 2 段養育：照顧者教育程度",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_020",
+      "order": 20,
+      "section": "二、自小養育狀況",
+      "text": "第 3 段養育：起始年齡（歲）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_021",
+      "order": 21,
+      "section": "二、自小養育狀況",
+      "text": "第 3 段養育：結束年齡（歲）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_022",
+      "order": 22,
+      "section": "二、自小養育狀況",
+      "text": "第 3 段養育：照顧者現年（歲）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_023",
+      "order": 23,
+      "section": "二、自小養育狀況",
+      "text": "第 3 段養育：照顧者",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_024",
+      "order": 24,
+      "section": "二、自小養育狀況",
+      "text": "第 3 段養育：照顧者使用語言",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_025",
+      "order": 25,
+      "section": "二、自小養育狀況",
+      "text": "第 3 段養育：照顧者教育程度",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_026",
+      "order": 26,
+      "section": "三、就學歷史",
+      "text": "是否曾就學",
+      "type": "singleChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "無"
+        },
+        {
+          "value": "2",
+          "label": "有"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_027",
+      "order": 27,
+      "section": "三、就學歷史",
+      "text": "預計幾歲上幼稚園",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_028",
+      "order": 28,
+      "section": "三、就學歷史",
+      "text": "預計就讀班級",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_029",
+      "order": 29,
+      "section": "三、就學歷史",
+      "text": "第 1 段就學：起始年齡（歲）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_030",
+      "order": 30,
+      "section": "三、就學歷史",
+      "text": "第 1 段就學：結束年齡（歲）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_031",
+      "order": 31,
+      "section": "三、就學歷史",
+      "text": "第 1 段就學：幼稚園",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_032",
+      "order": 32,
+      "section": "三、就學歷史",
+      "text": "第 1 段就學：班級",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_033",
+      "order": 33,
+      "section": "三、就學歷史",
+      "text": "第 1 段就學：時段",
+      "type": "singleChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "全日"
+        },
+        {
+          "value": "2",
+          "label": "半日"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_034",
+      "order": 34,
+      "section": "三、就學歷史",
+      "text": "第 2 段就學：起始年齡（歲）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_035",
+      "order": 35,
+      "section": "三、就學歷史",
+      "text": "第 2 段就學：結束年齡（歲）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_036",
+      "order": 36,
+      "section": "三、就學歷史",
+      "text": "第 2 段就學：幼稚園",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_037",
+      "order": 37,
+      "section": "三、就學歷史",
+      "text": "第 2 段就學：班級",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_038",
+      "order": 38,
+      "section": "三、就學歷史",
+      "text": "第 2 段就學：時段",
+      "type": "singleChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "全日"
+        },
+        {
+          "value": "2",
+          "label": "半日"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_039",
+      "order": 39,
+      "section": "四、家長主要在意問題",
+      "text": "1. 語言",
+      "type": "multiChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "說話慢，表達差"
+        },
+        {
+          "value": "2",
+          "label": "發音不清楚"
+        },
+        {
+          "value": "3",
+          "label": "答非所問，不會對答"
+        },
+        {
+          "value": "4",
+          "label": "口吃"
+        },
+        {
+          "value": "5",
+          "label": "流口水"
+        },
+        {
+          "value": "6",
+          "label": "吃東西嗆咳"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_040",
+      "order": 40,
+      "section": "四、家長主要在意問題",
+      "text": "2. 動作",
+      "type": "multiChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "大動作發展慢"
+        },
+        {
+          "value": "2",
+          "label": "動作不靈活、平衡問題（如常跌倒）"
+        },
+        {
+          "value": "3",
+          "label": "手部動作發展慢"
+        },
+        {
+          "value": "4",
+          "label": "動作慢吞吞（如跑步偏慢）"
+        },
+        {
+          "value": "5",
+          "label": "走路姿勢異常"
+        },
+        {
+          "value": "6",
+          "label": "局部肢體問題（如扁平足）"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_041",
+      "order": 41,
+      "section": "四、家長主要在意問題",
+      "text": "3. 學習",
+      "type": "multiChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "學習慢"
+        },
+        {
+          "value": "2",
+          "label": "學習動機低落"
+        },
+        {
+          "value": "3",
+          "label": "不喜歡上學"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_042",
+      "order": 42,
+      "section": "四、家長主要在意問題",
+      "text": "4. 人際",
+      "type": "multiChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "不太理熟悉的人"
+        },
+        {
+          "value": "2",
+          "label": "怕陌生人"
+        },
+        {
+          "value": "3",
+          "label": "與人少眼神接觸"
+        },
+        {
+          "value": "4",
+          "label": "不易和同儕建立關係"
+        },
+        {
+          "value": "5",
+          "label": "易和同儕起衝突"
+        },
+        {
+          "value": "6",
+          "label": "不守團體規則"
+        },
+        {
+          "value": "7",
+          "label": "手足關係問題"
+        },
+        {
+          "value": "8",
+          "label": "師生關係問題"
+        },
+        {
+          "value": "9",
+          "label": "學校管教問題"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_043",
+      "order": 43,
+      "section": "四、家長主要在意問題",
+      "text": "5. 情緒",
+      "type": "multiChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "情緒起伏大"
+        },
+        {
+          "value": "2",
+          "label": "易恐懼"
+        },
+        {
+          "value": "3",
+          "label": "易焦慮"
+        },
+        {
+          "value": "4",
+          "label": "易怒"
+        },
+        {
+          "value": "5",
+          "label": "愛哭"
+        },
+        {
+          "value": "6",
+          "label": "急躁"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_044",
+      "order": 44,
+      "section": "四、家長主要在意問題",
+      "text": "6. 活動與注意力",
+      "type": "multiChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "活動量高，好動"
+        },
+        {
+          "value": "2",
+          "label": "注意力不集中，易分心"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_045",
+      "order": 45,
+      "section": "四、家長主要在意問題",
+      "text": "7. 感官知覺",
+      "type": "multiChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "聽力問題"
+        },
+        {
+          "value": "2",
+          "label": "視力問題（斜視／弱視／遠視／近視）"
+        },
+        {
+          "value": "3",
+          "label": "視覺動作問題"
+        },
+        {
+          "value": "4",
+          "label": "觸覺（缺乏反映／過度排斥），如：排斥被觸碰"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_046",
+      "order": 46,
+      "section": "四、家長主要在意問題",
+      "text": "8. 生活作息",
+      "type": "multiChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "大小便問題"
+        },
+        {
+          "value": "2",
+          "label": "睡眠問題"
+        },
+        {
+          "value": "3",
+          "label": "飲食問題"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_047",
+      "order": 47,
+      "section": "四、家長主要在意問題",
+      "text": "9. 行為",
+      "type": "multiChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "自傷行為（撞頭、摳／咬手）"
+        },
+        {
+          "value": "2",
+          "label": "攻擊行為（推／打／咬人）"
+        },
+        {
+          "value": "3",
+          "label": "怪異言行"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_048",
+      "order": 48,
+      "section": "四、家長主要在意問題",
+      "text": "10. 認知理解",
+      "type": "multiChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "不懂常見指令"
+        },
+        {
+          "value": "2",
+          "label": "對複雜句子或多重訊息沒反應"
+        },
+        {
+          "value": "3",
+          "label": "有聽沒有懂"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_049",
+      "order": 49,
+      "section": "四、家長主要在意問題",
+      "text": "11. 其他",
+      "type": "multiChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "重覆的行為／動作／活動"
+        },
+        {
+          "value": "2",
+          "label": "對特定玩具／物品有強烈喜好"
+        },
+        {
+          "value": "3",
+          "label": "挫折忍受度低"
+        },
+        {
+          "value": "4",
+          "label": "喜歡盯著特定東西看"
+        },
+        {
+          "value": "5",
+          "label": "有困難與照顧者分離"
+        },
+        {
+          "value": "6",
+          "label": "抓下體"
+        },
+        {
+          "value": "7",
+          "label": "常亂拿別人東西"
+        },
+        {
+          "value": "8",
+          "label": "頻轉圈或來回跑"
+        },
+        {
+          "value": "9",
+          "label": "頻尿或尿床"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_050",
+      "order": 50,
+      "section": "四、家長主要在意問題",
+      "text": "怪異言行，請詳述",
+      "type": "textarea",
+      "required": false,
+      "options": [],
+      "maxLength": 1000
+    },
+    {
+      "questionId": "FJUH_INTAKE_051",
+      "order": 51,
+      "section": "四、家長主要在意問題",
+      "text": "12. 除了上述之外",
+      "type": "textarea",
+      "required": false,
+      "options": [],
+      "maxLength": 1000
+    },
+    {
+      "questionId": "FJUH_INTAKE_052",
+      "order": 52,
+      "section": "五、就診目的",
+      "text": "就診目的",
+      "type": "multiChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "確定目前能力"
+        },
+        {
+          "value": "2",
+          "label": "確定診斷病因"
+        },
+        {
+          "value": "3",
+          "label": "申請手冊"
+        },
+        {
+          "value": "4",
+          "label": "入學前鑑定"
+        },
+        {
+          "value": "5",
+          "label": "學校建議"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_053",
+      "order": 53,
+      "section": "六、家庭狀況",
+      "text": "父母婚姻狀況",
+      "type": "singleChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "結婚同居"
+        },
+        {
+          "value": "2",
+          "label": "結婚分居"
+        },
+        {
+          "value": "3",
+          "label": "未婚同居"
+        },
+        {
+          "value": "4",
+          "label": "未婚分居"
+        },
+        {
+          "value": "5",
+          "label": "離婚"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_054",
+      "order": 54,
+      "section": "六、家庭狀況",
+      "text": "離婚（年）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_055",
+      "order": 55,
+      "section": "六、家庭狀況",
+      "text": "兄人數",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_056",
+      "order": 56,
+      "section": "六、家庭狀況",
+      "text": "姐人數",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_057",
+      "order": 57,
+      "section": "六、家庭狀況",
+      "text": "弟人數",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_058",
+      "order": 58,
+      "section": "六、家庭狀況",
+      "text": "妹人數",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_059",
+      "order": 59,
+      "section": "六、家庭狀況",
+      "text": "排行",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_060",
+      "order": 60,
+      "section": "六、家庭狀況",
+      "text": "父親姓名",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_061",
+      "order": 61,
+      "section": "六、家庭狀況",
+      "text": "父親生日",
+      "type": "date",
+      "required": false,
+      "options": []
+    },
+    {
+      "questionId": "FJUH_INTAKE_062",
+      "order": 62,
+      "section": "六、家庭狀況",
+      "text": "父親教育程度",
+      "type": "singleChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "小學"
+        },
+        {
+          "value": "2",
+          "label": "中學"
+        },
+        {
+          "value": "3",
+          "label": "高中"
+        },
+        {
+          "value": "4",
+          "label": "專科"
+        },
+        {
+          "value": "5",
+          "label": "大學"
+        },
+        {
+          "value": "6",
+          "label": "碩士"
+        },
+        {
+          "value": "7",
+          "label": "博士"
+        },
+        {
+          "value": "8",
+          "label": "其他"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_063",
+      "order": 63,
+      "section": "六、家庭狀況",
+      "text": "父親其他教育程度",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_064",
+      "order": 64,
+      "section": "六、家庭狀況",
+      "text": "父親是否有職業",
+      "type": "singleChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "無"
+        },
+        {
+          "value": "2",
+          "label": "有"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_065",
+      "order": 65,
+      "section": "六、家庭狀況",
+      "text": "父親職業別",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_066",
+      "order": 66,
+      "section": "六、家庭狀況",
+      "text": "父親職位",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_067",
+      "order": 67,
+      "section": "六、家庭狀況",
+      "text": "父親國籍",
+      "type": "singleChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "本國籍"
+        },
+        {
+          "value": "2",
+          "label": "外國籍"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_068",
+      "order": 68,
+      "section": "六、家庭狀況",
+      "text": "父親外國籍國名",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_069",
+      "order": 69,
+      "section": "六、家庭狀況",
+      "text": "母親姓名",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_070",
+      "order": 70,
+      "section": "六、家庭狀況",
+      "text": "母親生日",
+      "type": "date",
+      "required": false,
+      "options": []
+    },
+    {
+      "questionId": "FJUH_INTAKE_071",
+      "order": 71,
+      "section": "六、家庭狀況",
+      "text": "母親教育程度",
+      "type": "singleChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "小學"
+        },
+        {
+          "value": "2",
+          "label": "中學"
+        },
+        {
+          "value": "3",
+          "label": "高中"
+        },
+        {
+          "value": "4",
+          "label": "專科"
+        },
+        {
+          "value": "5",
+          "label": "大學"
+        },
+        {
+          "value": "6",
+          "label": "碩士"
+        },
+        {
+          "value": "7",
+          "label": "博士"
+        },
+        {
+          "value": "8",
+          "label": "其他"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_072",
+      "order": 72,
+      "section": "六、家庭狀況",
+      "text": "母親其他教育程度",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_073",
+      "order": 73,
+      "section": "六、家庭狀況",
+      "text": "母親是否有職業",
+      "type": "singleChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "無"
+        },
+        {
+          "value": "2",
+          "label": "有"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_074",
+      "order": 74,
+      "section": "六、家庭狀況",
+      "text": "母親職業別",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_075",
+      "order": 75,
+      "section": "六、家庭狀況",
+      "text": "母親職位",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_076",
+      "order": 76,
+      "section": "六、家庭狀況",
+      "text": "母親國籍",
+      "type": "singleChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "本國籍"
+        },
+        {
+          "value": "2",
+          "label": "外國籍"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_077",
+      "order": 77,
+      "section": "六、家庭狀況",
+      "text": "母親外國籍國名",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_078",
+      "order": 78,
+      "section": "六、家庭狀況",
+      "text": "目前居住家庭型態",
+      "type": "singleChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "小家庭"
+        },
+        {
+          "value": "2",
+          "label": "大家庭"
+        },
+        {
+          "value": "3",
+          "label": "單親"
+        },
+        {
+          "value": "4",
+          "label": "寄養家庭"
+        },
+        {
+          "value": "5",
+          "label": "其他"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_079",
+      "order": 79,
+      "section": "六、家庭狀況",
+      "text": "其他家庭型態",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_080",
+      "order": 80,
+      "section": "七、療育情況",
+      "text": "來本院交通時間（分鐘）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_081",
+      "order": 81,
+      "section": "七、療育情況",
+      "text": "療育現況",
+      "type": "singleChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "未曾接受療育（後續題目免填）"
+        },
+        {
+          "value": "2",
+          "label": "曾療育但中斷"
+        },
+        {
+          "value": "3",
+          "label": "持續療育中"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_082",
+      "order": 82,
+      "section": "七、療育情況",
+      "text": "曾接受過的療育項目",
+      "type": "multiChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "職能治療"
+        },
+        {
+          "value": "2",
+          "label": "物理治療"
+        },
+        {
+          "value": "3",
+          "label": "語言治療"
+        },
+        {
+          "value": "4",
+          "label": "機構早療課程"
+        },
+        {
+          "value": "5",
+          "label": "其他"
+        }
+      ],
+      "enableWhen": {
+        "questionId": "FJUH_INTAKE_081",
+        "values": [
+          "2",
+          "3"
+        ]
+      }
+    },
+    {
+      "questionId": "FJUH_INTAKE_083",
+      "order": 83,
+      "section": "七、療育情況",
+      "text": "其他療育項目",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200,
+      "enableWhen": {
+        "questionId": "FJUH_INTAKE_081",
+        "values": [
+          "2",
+          "3"
+        ]
+      }
+    },
+    {
+      "questionId": "FJUH_INTAKE_084",
+      "order": 84,
+      "section": "七、療育情況",
+      "text": "療育地點",
+      "type": "multiChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "醫院：輔大附醫"
+        },
+        {
+          "value": "2",
+          "label": "醫院：其他"
+        },
+        {
+          "value": "3",
+          "label": "復健科診所：輔大診所"
+        },
+        {
+          "value": "4",
+          "label": "復健科診所：其他"
+        },
+        {
+          "value": "5",
+          "label": "其他：機構日托"
+        },
+        {
+          "value": "6",
+          "label": "其他：居家療育"
+        },
+        {
+          "value": "7",
+          "label": "其他"
+        }
+      ],
+      "enableWhen": {
+        "questionId": "FJUH_INTAKE_081",
+        "values": [
+          "2",
+          "3"
+        ]
+      }
+    },
+    {
+      "questionId": "FJUH_INTAKE_085",
+      "order": 85,
+      "section": "七、療育情況",
+      "text": "其他醫院（請列舉）",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200,
+      "enableWhen": {
+        "questionId": "FJUH_INTAKE_081",
+        "values": [
+          "2",
+          "3"
+        ]
+      }
+    },
+    {
+      "questionId": "FJUH_INTAKE_086",
+      "order": 86,
+      "section": "七、療育情況",
+      "text": "其他復健科診所（請列舉）",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200,
+      "enableWhen": {
+        "questionId": "FJUH_INTAKE_081",
+        "values": [
+          "2",
+          "3"
+        ]
+      }
+    },
+    {
+      "questionId": "FJUH_INTAKE_087",
+      "order": 87,
+      "section": "七、療育情況",
+      "text": "其他療育地點",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200,
+      "enableWhen": {
+        "questionId": "FJUH_INTAKE_081",
+        "values": [
+          "2",
+          "3"
+        ]
+      }
+    },
+    {
+      "questionId": "FJUH_INTAKE_088",
+      "order": 88,
+      "section": "七、療育情況",
+      "text": "職能治療目前療育頻率（次／週）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000,
+      "enableWhen": {
+        "questionId": "FJUH_INTAKE_081",
+        "values": [
+          "2",
+          "3"
+        ]
+      }
+    },
+    {
+      "questionId": "FJUH_INTAKE_089",
+      "order": 89,
+      "section": "七、療育情況",
+      "text": "物理治療目前療育頻率（次／週）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000,
+      "enableWhen": {
+        "questionId": "FJUH_INTAKE_081",
+        "values": [
+          "2",
+          "3"
+        ]
+      }
+    },
+    {
+      "questionId": "FJUH_INTAKE_090",
+      "order": 90,
+      "section": "七、療育情況",
+      "text": "語言治療目前療育頻率（次／週）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000,
+      "enableWhen": {
+        "questionId": "FJUH_INTAKE_081",
+        "values": [
+          "2",
+          "3"
+        ]
+      }
+    },
+    {
+      "questionId": "FJUH_INTAKE_091",
+      "order": 91,
+      "section": "七、療育情況",
+      "text": "其他治療目前療育頻率（次／週）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000,
+      "enableWhen": {
+        "questionId": "FJUH_INTAKE_081",
+        "values": [
+          "2",
+          "3"
+        ]
+      }
+    },
+    {
+      "questionId": "FJUH_INTAKE_092",
+      "order": 92,
+      "section": "七、療育情況",
+      "text": "其他治療名稱",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200,
+      "enableWhen": {
+        "questionId": "FJUH_INTAKE_081",
+        "values": [
+          "2",
+          "3"
+        ]
+      }
+    },
+    {
+      "questionId": "FJUH_INTAKE_093",
+      "order": 93,
+      "section": "八、發展及疾病史",
+      "text": "家族史",
+      "type": "singleChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "無"
+        },
+        {
+          "value": "2",
+          "label": "有"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_094",
+      "order": 94,
+      "section": "八、發展及疾病史",
+      "text": "家族史：與孩童關係",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_095",
+      "order": 95,
+      "section": "八、發展及疾病史",
+      "text": "家族疾病史",
+      "type": "multiChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "智能障礙"
+        },
+        {
+          "value": "2",
+          "label": "自閉症"
+        },
+        {
+          "value": "3",
+          "label": "過動症"
+        },
+        {
+          "value": "4",
+          "label": "構音異常"
+        },
+        {
+          "value": "5",
+          "label": "口吃"
+        },
+        {
+          "value": "6",
+          "label": "聽障：先天"
+        },
+        {
+          "value": "7",
+          "label": "聽障：後天"
+        },
+        {
+          "value": "8",
+          "label": "精神疾病：思覺失調症"
+        },
+        {
+          "value": "9",
+          "label": "精神疾病：躁鬱症"
+        },
+        {
+          "value": "10",
+          "label": "精神疾病：憂鬱症"
+        },
+        {
+          "value": "11",
+          "label": "精神疾病：焦慮症"
+        },
+        {
+          "value": "12",
+          "label": "染色體異常：唐氏症"
+        },
+        {
+          "value": "13",
+          "label": "染色體異常：脆弱染色體 X"
+        },
+        {
+          "value": "14",
+          "label": "染色體異常：其他"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_096",
+      "order": 96,
+      "section": "八、發展及疾病史",
+      "text": "其他染色體異常",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_097",
+      "order": 97,
+      "section": "八、發展及疾病史",
+      "text": "母親懷孕：受孕方式",
+      "type": "singleChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "自然受孕"
+        },
+        {
+          "value": "2",
+          "label": "人工受孕"
+        },
+        {
+          "value": "3",
+          "label": "試管嬰兒"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_098",
+      "order": 98,
+      "section": "八、發展及疾病史",
+      "text": "母親懷孕：營養狀況",
+      "type": "singleChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "佳"
+        },
+        {
+          "value": "2",
+          "label": "可"
+        },
+        {
+          "value": "3",
+          "label": "不佳"
+        },
+        {
+          "value": "4",
+          "label": "很差"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_099",
+      "order": 99,
+      "section": "八、發展及疾病史",
+      "text": "母親懷孕：精神狀況",
+      "type": "singleChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "佳"
+        },
+        {
+          "value": "2",
+          "label": "可"
+        },
+        {
+          "value": "3",
+          "label": "不佳"
+        },
+        {
+          "value": "4",
+          "label": "很差"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_100",
+      "order": 100,
+      "section": "八、發展及疾病史",
+      "text": "計畫生產",
+      "type": "singleChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "預期懷孕"
+        },
+        {
+          "value": "2",
+          "label": "意外懷孕"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_101",
+      "order": 101,
+      "section": "八、發展及疾病史",
+      "text": "孕次",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_102",
+      "order": 102,
+      "section": "八、發展及疾病史",
+      "text": "生次",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_103",
+      "order": 103,
+      "section": "八、發展及疾病史",
+      "text": "流產情況",
+      "type": "multiChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "自然流產"
+        },
+        {
+          "value": "2",
+          "label": "人工流產"
+        },
+        {
+          "value": "3",
+          "label": "治療性流產"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_104",
+      "order": 104,
+      "section": "八、發展及疾病史",
+      "text": "出生週期",
+      "type": "singleChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "足月產"
+        },
+        {
+          "value": "2",
+          "label": "不足月產"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_105",
+      "order": 105,
+      "section": "八、發展及疾病史",
+      "text": "懷孕週數（週）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_106",
+      "order": 106,
+      "section": "八、發展及疾病史",
+      "text": "出生體重（g）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_107",
+      "order": 107,
+      "section": "八、發展及疾病史",
+      "text": "生產方式",
+      "type": "singleChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "自然產"
+        },
+        {
+          "value": "2",
+          "label": "剖腹產"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_108",
+      "order": 108,
+      "section": "八、發展及疾病史",
+      "text": "剖腹產原因",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_109",
+      "order": 109,
+      "section": "八、發展及疾病史",
+      "text": "生產異常",
+      "type": "multiChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "胎兒窘迫症"
+        },
+        {
+          "value": "2",
+          "label": "生產時窒息"
+        },
+        {
+          "value": "3",
+          "label": "真空吸引／產鉗"
+        },
+        {
+          "value": "4",
+          "label": "胎兒急救"
+        },
+        {
+          "value": "5",
+          "label": "出生時臍帶繞頸"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_110",
+      "order": 110,
+      "section": "八、發展及疾病史",
+      "text": "母親孕期用藥狀況",
+      "type": "singleChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "無"
+        },
+        {
+          "value": "2",
+          "label": "有"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_111",
+      "order": 111,
+      "section": "八、發展及疾病史",
+      "text": "母親孕期用藥狀況說明",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_112",
+      "order": 112,
+      "section": "八、發展及疾病史",
+      "text": "母親物質濫用狀況",
+      "type": "singleChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "無"
+        },
+        {
+          "value": "2",
+          "label": "有"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_113",
+      "order": 113,
+      "section": "八、發展及疾病史",
+      "text": "母親物質濫用狀況說明",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_114",
+      "order": 114,
+      "section": "八、發展及疾病史",
+      "text": "新生兒篩檢",
+      "type": "singleChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "未做"
+        },
+        {
+          "value": "2",
+          "label": "有做：正常"
+        },
+        {
+          "value": "3",
+          "label": "有做：異常"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_115",
+      "order": 115,
+      "section": "八、發展及疾病史",
+      "text": "新生兒篩檢異常說明",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_INTAKE_116",
+      "order": 116,
+      "section": "八、發展及疾病史",
+      "text": "生理異常：新生兒及幼兒期（無則略過）",
+      "type": "multiChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "顱內出血"
+        },
+        {
+          "value": "2",
+          "label": "呼吸暫停"
+        },
+        {
+          "value": "3",
+          "label": "吸允不佳"
+        },
+        {
+          "value": "4",
+          "label": "插鼻胃管"
+        },
+        {
+          "value": "5",
+          "label": "保溫箱"
+        },
+        {
+          "value": "6",
+          "label": "曾手術"
+        },
+        {
+          "value": "7",
+          "label": "抽筋"
+        },
+        {
+          "value": "8",
+          "label": "感染"
+        },
+        {
+          "value": "9",
+          "label": "黃疸"
+        },
+        {
+          "value": "10",
+          "label": "換血"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_117",
+      "order": 117,
+      "section": "八、發展及疾病史",
+      "text": "生理異常：疾病史（無則略過）",
+      "type": "multiChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "癲癇"
+        },
+        {
+          "value": "2",
+          "label": "先天腦部疾病"
+        },
+        {
+          "value": "3",
+          "label": "腦部外傷"
+        },
+        {
+          "value": "4",
+          "label": "心臟疾病"
+        },
+        {
+          "value": "5",
+          "label": "其他重大疾病"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_118",
+      "order": 118,
+      "section": "八、發展及疾病史",
+      "text": "發展史：頭部控制（個月）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_119",
+      "order": 119,
+      "section": "八、發展及疾病史",
+      "text": "發展史：翻身（個月）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_120",
+      "order": 120,
+      "section": "八、發展及疾病史",
+      "text": "發展史：坐（個月）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_121",
+      "order": 121,
+      "section": "八、發展及疾病史",
+      "text": "發展史：走（個月）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_122",
+      "order": 122,
+      "section": "八、發展及疾病史",
+      "text": "發展史：叫爸爸媽媽（個月）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_123",
+      "order": 123,
+      "section": "八、發展及疾病史",
+      "text": "發展史：伸手抓物（個月）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_124",
+      "order": 124,
+      "section": "八、發展及疾病史",
+      "text": "發展史：疊字（如：抱抱）（個月）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_125",
+      "order": 125,
+      "section": "八、發展及疾病史",
+      "text": "發展史：爬行（個月）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_126",
+      "order": 126,
+      "section": "八、發展及疾病史",
+      "text": "發展史：單詞（如：不要）（個月）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_127",
+      "order": 127,
+      "section": "八、發展及疾病史",
+      "text": "發展史：句子（個月）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_128",
+      "order": 128,
+      "section": "八、發展及疾病史",
+      "text": "目前身高（公分）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_129",
+      "order": 129,
+      "section": "八、發展及疾病史",
+      "text": "目前體重（公斤）",
+      "type": "number",
+      "required": false,
+      "options": [],
+      "min": 0,
+      "max": 10000
+    },
+    {
+      "questionId": "FJUH_INTAKE_130",
+      "order": 130,
+      "section": "八、發展及疾病史",
+      "text": "生活自理發展：吃",
+      "type": "multiChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "自己會拿奶瓶喝奶或拿餅乾吃"
+        },
+        {
+          "value": "2",
+          "label": "會用聲音或動作表達想吃東西或想喝水"
+        },
+        {
+          "value": "3",
+          "label": "自己用湯匙吃東西"
+        },
+        {
+          "value": "4",
+          "label": "可使用吸管喝飲料"
+        },
+        {
+          "value": "5",
+          "label": "自己可以雙手拿著杯子喝水"
+        },
+        {
+          "value": "6",
+          "label": "自己用筷子夾食物吃"
+        },
+        {
+          "value": "7",
+          "label": "吃喝東西很常會掉落殘渣"
+        },
+        {
+          "value": "8",
+          "label": "吃飯耗時過長，無法在一定時間內進食完畢"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_131",
+      "order": 131,
+      "section": "八、發展及疾病史",
+      "text": "吃需協助部份",
+      "type": "textarea",
+      "required": false,
+      "options": [],
+      "maxLength": 1000
+    },
+    {
+      "questionId": "FJUH_INTAKE_132",
+      "order": 132,
+      "section": "八、發展及疾病史",
+      "text": "生活自理發展：穿脫衣物",
+      "type": "multiChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "可自己脫掉外套或鞋子（不包含開扣子與解鞋帶）"
+        },
+        {
+          "value": "2",
+          "label": "可自己穿上襪子、鞋子（可能對不正、穿錯腳，不含繫鞋帶）"
+        },
+        {
+          "value": "3",
+          "label": "可以自己脫褲子"
+        },
+        {
+          "value": "4",
+          "label": "可以自己穿褲子"
+        },
+        {
+          "value": "5",
+          "label": "可以自己穿上衣"
+        },
+        {
+          "value": "6",
+          "label": "可自己脫套頭的衣服"
+        },
+        {
+          "value": "7",
+          "label": "可以扣一般大小的扣子"
+        },
+        {
+          "value": "8",
+          "label": "可以自己拉拉鍊"
+        },
+        {
+          "value": "9",
+          "label": "可完全獨立穿脫衣物"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_133",
+      "order": 133,
+      "section": "八、發展及疾病史",
+      "text": "穿脫衣物需協助部份",
+      "type": "textarea",
+      "required": false,
+      "options": [],
+      "maxLength": 1000
+    },
+    {
+      "questionId": "FJUH_INTAKE_134",
+      "order": 134,
+      "section": "八、發展及疾病史",
+      "text": "生活自理發展：盥洗",
+      "type": "multiChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "別人幫忙洗澡時，會配合抬手或抬腳"
+        },
+        {
+          "value": "2",
+          "label": "洗手時，可雙手互相搓洗"
+        },
+        {
+          "value": "3",
+          "label": "能獨立完成洗手及擦乾"
+        },
+        {
+          "value": "4",
+          "label": "可自行刷牙"
+        },
+        {
+          "value": "5",
+          "label": "在少許協助或監督下，可自己洗臉、洗澡及擦乾"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_135",
+      "order": 135,
+      "section": "八、發展及疾病史",
+      "text": "盥洗需協助部份",
+      "type": "textarea",
+      "required": false,
+      "options": [],
+      "maxLength": 1000
+    },
+    {
+      "questionId": "FJUH_INTAKE_136",
+      "order": 136,
+      "section": "八、發展及疾病史",
+      "text": "生活自理發展：如廁",
+      "type": "multiChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "尿布濕了或髒了時，會有不舒服的表現"
+        },
+        {
+          "value": "2",
+          "label": "可主動表達要尿尿"
+        },
+        {
+          "value": "3",
+          "label": "白天可規律如廁，僅偶爾尿濕褲子或大便在褲子"
+        },
+        {
+          "value": "4",
+          "label": "可自行完成所有如廁的步驟包括穿脫褲子、擦拭、沖水及洗手"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_137",
+      "order": 137,
+      "section": "八、發展及疾病史",
+      "text": "如廁需協助部份",
+      "type": "textarea",
+      "required": false,
+      "options": [],
+      "maxLength": 1000
+    },
+    {
+      "questionId": "FJUH_INTAKE_138",
+      "order": 138,
+      "section": "八、發展及疾病史",
+      "text": "生活自理發展：生活作息及參與",
+      "type": "multiChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "規律作息"
+        },
+        {
+          "value": "2",
+          "label": "管理自己的事物"
+        },
+        {
+          "value": "3",
+          "label": "主動協助家庭事務"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_139",
+      "order": 139,
+      "section": "八、發展及疾病史",
+      "text": "生活作息及參與需協助部份",
+      "type": "textarea",
+      "required": false,
+      "options": [],
+      "maxLength": 1000
+    },
+    {
+      "questionId": "FJUH_INTAKE_140",
+      "order": 140,
+      "section": "九、除了兒童的問題，您其他的困擾",
+      "text": "其他困擾",
+      "type": "multiChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "經濟問題"
+        },
+        {
+          "value": "2",
+          "label": "夫妻問題"
+        },
+        {
+          "value": "3",
+          "label": "公婆媳婿／與長輩間的衝突"
+        },
+        {
+          "value": "4",
+          "label": "身心困擾（如：失眠，焦慮，憂鬱）"
+        },
+        {
+          "value": "5",
+          "label": "工作問題"
+        },
+        {
+          "value": "6",
+          "label": "其他"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_INTAKE_141",
+      "order": 141,
+      "section": "九、除了兒童的問題，您其他的困擾",
+      "text": "其他困擾說明",
+      "type": "textarea",
+      "required": false,
+      "options": [],
+      "maxLength": 1000
+    }
+  ]
+}

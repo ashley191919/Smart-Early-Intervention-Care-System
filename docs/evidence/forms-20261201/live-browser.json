@@ -1,0 +1,83 @@
+{
+  "passed": 19,
+  "failed": 0,
+  "evidence": [
+    {
+      "label": "OTP binding and Consent through real HTTPS/MySQL",
+      "result": "PASS"
+    },
+    {
+      "label": "parent list shows SNAP Clancy intake satisfaction only",
+      "result": "PASS"
+    },
+    {
+      "label": "parent structured form valid 早療評估個案基本資料",
+      "result": "PASS"
+    },
+    {
+      "label": "parent typed draft saves 早療評估個案基本資料",
+      "result": "PASS"
+    },
+    {
+      "label": "typed drafts restored 早療評估個案基本資料",
+      "result": "PASS"
+    },
+    {
+      "label": "parent submit server receipt 早療評估個案基本資料",
+      "result": "PASS"
+    },
+    {
+      "label": "live-58cd3bb3-251b-456c-9bb8-aed4ab1a9d5f no horizontal overflow 1440x900",
+      "result": "PASS"
+    },
+    {
+      "label": "parent refresh reads receipt 早療評估個案基本資料",
+      "result": "PASS"
+    },
+    {
+      "label": "parent structured form valid 滿意度",
+      "result": "PASS"
+    },
+    {
+      "label": "parent typed draft saves 滿意度",
+      "result": "PASS"
+    },
+    {
+      "label": "typed drafts restored 滿意度",
+      "result": "PASS"
+    },
+    {
+      "label": "parent submit server receipt 滿意度",
+      "result": "PASS"
+    },
+    {
+      "label": "live-ca52e805-0475-4496-b59b-5fd0bcaa4716 no horizontal overflow 1440x900",
+      "result": "PASS"
+    },
+    {
+      "label": "parent refresh reads receipt 滿意度",
+      "result": "PASS"
+    },
+    {
+      "label": "teacher scoped 63 field school form",
+      "result": "PASS"
+    },
+    {
+      "label": "teacher school comments persist",
+      "result": "PASS"
+    },
+    {
+      "label": "teacher school submit commits real MySQL",
+      "result": "PASS"
+    },
+    {
+      "label": "teacher refresh reads receipt after grant used",
+      "result": "PASS"
+    },
+    {
+      "label": "no unhandled browser exceptions",
+      "result": "PASS"
+    }
+  ],
+  "transport": "loopback Kestrel HTTPS with test-only ephemeral certificate exception; independent MySQL; synthetic OTP delivery, no actual mail"
+}

@@ -12,7 +12,7 @@ namespace EarlyInterventionCare.Api.Development;
 public sealed record WorkspaceQuestionnaire(string Id, string VersionId, string Title,
     string Desc, string[] Options, string Instructions, string Source, string Color,
     Dictionary<int, string> Groups, string[] Questions,
-    string TaskId = "", string QuestionnaireId = "", string[]? QuestionIds = null, string[]? OptionValues = null);
+    string TaskId = "", string QuestionnaireId = "", string[]? QuestionIds = null, string[]? OptionValues = null, JsonElement? Definition = null);
 public sealed record WorkspacePatient(string CaseId, string DisplayName, string Sex, int Age, string CaseCode = "");
 public sealed record WorkspaceTask(Guid GrantId, string TaskId, string GrantStatus,
     WorkspacePatient Patient, WorkspaceQuestionnaire[] Questionnaires, string Notice);
@@ -176,8 +176,9 @@ public sealed partial class TeacherWorkspaceService(ApplicationDbContext db, IAu
         var options = questions[0].GetProperty("options").EnumerateArray().ToArray();
         var labels = options.Select(o => o.GetProperty("label").GetString()!).ToArray();
         var values = options.Select(o => o.GetProperty("value").GetString()!).ToArray();
-        if (questions.Any(q => !q.GetProperty("options").EnumerateArray().Select(o => o.GetProperty("value").GetString()).SequenceEqual(values) || !q.GetProperty("options").EnumerateArray().Select(o => o.GetProperty("label").GetString()).SequenceEqual(labels))) throw Unavailable();
-        return new(code == "SNAP_IV" ? "snap" : task.TaskId.ToString(), version.QuestionnaireVersionId.ToString(), root.GetProperty("title").GetString()!, $"{questions.Length} 題 · 指定版本", labels, root.GetProperty("instructions").GetString()!, root.GetProperty("sourceReference").GetString()!, "", code == "SNAP_IV" ? new() { [0] = "第 1–9 題｜注意力不足", [9] = "第 10–18 題｜過動、衝動", [18] = "第 19–26 題｜反抗對立行為" } : new(), questions.Select(q => q.GetProperty("text").GetString()!).ToArray(), task.TaskId.ToString(), task.QuestionnaireId.ToString(), questions.Select(q => q.GetProperty("questionId").GetString()!).ToArray(), values);
+        var structured = StructuredFormValidator.Supports(root);
+        if (!structured && questions.Any(q => !q.GetProperty("options").EnumerateArray().Select(o => o.GetProperty("value").GetString()).SequenceEqual(values) || !q.GetProperty("options").EnumerateArray().Select(o => o.GetProperty("label").GetString()).SequenceEqual(labels))) throw Unavailable();
+        return new(code == "SNAP_IV" ? "snap" : task.TaskId.ToString(), version.QuestionnaireVersionId.ToString(), root.GetProperty("title").GetString()!, $"{questions.Length} 題 · 指定版本", labels, root.GetProperty("instructions").GetString()!, root.GetProperty("sourceReference").GetString()!, "", code == "SNAP_IV" ? new() { [0] = "第 1–9 題｜注意力不足", [9] = "第 10–18 題｜過動、衝動", [18] = "第 19–26 題｜反抗對立行為" } : new(), questions.Select(q => q.GetProperty("text").GetString()!).ToArray(), task.TaskId.ToString(), task.QuestionnaireId.ToString(), questions.Select(q => q.GetProperty("questionId").GetString()!).ToArray(), values, structured ? root.Clone() : null);
     }
     private void Record(Guid id, string action, string correlationId)
     {

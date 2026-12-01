@@ -78,9 +78,9 @@
       !validId(definition.questionnaireId) || !validId(definition.questionnaireVersionId) || !text(definition.title) || !text(definition.versionNumber) ||
       (definition.instructions != null && typeof definition.instructions !== "string") ||
       !Array.isArray(definition.questions) || !definition.questions.length || definition.questions.some(q =>
-       !q || !text(q.questionId) || !text(q.text) || q.type !== "singleChoice" ||
+       !q || !text(q.questionId) || !text(q.text) || (definition.schemaVersion === "forms-v2" ? !(root.EarlyCareFormFields || (typeof require === "function" ? require("./form-fields.js") : null))?.valid(q) : q.type !== "singleChoice") ||
        !Number.isInteger(q.order) || q.order < 1 || typeof q.requiredOnSubmit !== "boolean" ||
-       !Array.isArray(q.options) || !q.options.length || q.options.some(o => !o || typeof o.value !== "string" || !text(o.label)) || new Set(q.options.map(o => o.value)).size !== q.options.length) ||
+       !Array.isArray(q.options) || (definition.schemaVersion !== "forms-v2" && !q.options.length) || q.options.some(o => !o || typeof o.value !== "string" || !text(o.label)) || new Set(q.options.map(o => o.value)).size !== q.options.length) ||
       new Set(definition.questions.map(q => q.questionId)).size !== definition.questions.length)
    throw new Error("問卷內容格式有誤，請重新載入或聯絡醫療團隊。");
   return definition;

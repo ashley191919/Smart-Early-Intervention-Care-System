@@ -1,0 +1,1097 @@
+{
+  "schemaVersion": "forms-v2",
+  "questionnaireCode": "FJUH_SATISFACTION",
+  "title": "輔大醫院早期療育兒童家長對早期療育服務滿意度調查表",
+  "respondentRole": "PARENT",
+  "versionNumber": "20220831",
+  "sourceReference": "輔大醫院早期療育兒童家長對早期療育服務滿意度調查表_20220831.pdf",
+  "sourceSha256": "a9b132e3534b2dc9b37f5cc6a3a156bcf6f3aee50a57724028a63f76aad2f7b2",
+  "instructions": "親愛的家長您好：這份問卷主要想了解您對早期療育服務的滿意度。請依實際情況填寫；未於本院接受療育者，療育滿意度部分免填。",
+  "questions": [
+    {
+      "questionId": "FJUH_SATISFACTION_001",
+      "order": 1,
+      "section": "壹、兒童基本資料",
+      "text": "填寫日期",
+      "type": "date",
+      "required": true,
+      "options": []
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_002",
+      "order": 2,
+      "section": "壹、兒童基本資料",
+      "text": "您與小朋友的關係",
+      "type": "singleChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "父"
+        },
+        {
+          "value": "2",
+          "label": "母"
+        },
+        {
+          "value": "3",
+          "label": "祖父母"
+        },
+        {
+          "value": "4",
+          "label": "外籍雇傭"
+        },
+        {
+          "value": "5",
+          "label": "其他"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_003",
+      "order": 3,
+      "section": "壹、兒童基本資料",
+      "text": "其他關係",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_004",
+      "order": 4,
+      "section": "壹、兒童基本資料",
+      "text": "小朋友性別",
+      "type": "singleChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "男"
+        },
+        {
+          "value": "2",
+          "label": "女"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_005",
+      "order": 5,
+      "section": "壹、兒童基本資料",
+      "text": "小朋友出生日期",
+      "type": "date",
+      "required": false,
+      "options": []
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_006",
+      "order": 6,
+      "section": "壹、兒童基本資料",
+      "text": "評估日期",
+      "type": "date",
+      "required": false,
+      "options": []
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_007",
+      "order": 7,
+      "section": "壹、兒童基本資料",
+      "text": "早期療育資源使用：醫院間數",
+      "type": "singleChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "一間"
+        },
+        {
+          "value": "2",
+          "label": "兩間"
+        },
+        {
+          "value": "3",
+          "label": "三間"
+        },
+        {
+          "value": "4",
+          "label": "四間"
+        },
+        {
+          "value": "5",
+          "label": "五間以上"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_008",
+      "order": 8,
+      "section": "壹、兒童基本資料",
+      "text": "早期療育資源使用：復健診所間數",
+      "type": "singleChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "一間"
+        },
+        {
+          "value": "2",
+          "label": "兩間"
+        },
+        {
+          "value": "3",
+          "label": "三間"
+        },
+        {
+          "value": "4",
+          "label": "四間"
+        },
+        {
+          "value": "5",
+          "label": "五間以上"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_009",
+      "order": 9,
+      "section": "壹、兒童基本資料",
+      "text": "就學與療育資源",
+      "type": "multiChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "一般幼稚園普通班"
+        },
+        {
+          "value": "2",
+          "label": "早療機構"
+        },
+        {
+          "value": "3",
+          "label": "發展中心"
+        },
+        {
+          "value": "4",
+          "label": "特殊學校婦幼"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_010",
+      "order": 10,
+      "section": "壹、兒童基本資料",
+      "text": "物理治療項目及頻率",
+      "type": "singleChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "不需要"
+        },
+        {
+          "value": "2",
+          "label": "<1 次／週"
+        },
+        {
+          "value": "3",
+          "label": "1–2 次／週"
+        },
+        {
+          "value": "4",
+          "label": "3 次／週"
+        },
+        {
+          "value": "5",
+          "label": "4 次／週"
+        },
+        {
+          "value": "6",
+          "label": "4 次以上／週"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_011",
+      "order": 11,
+      "section": "壹、兒童基本資料",
+      "text": "職能治療項目及頻率",
+      "type": "singleChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "不需要"
+        },
+        {
+          "value": "2",
+          "label": "<1 次／週"
+        },
+        {
+          "value": "3",
+          "label": "1–2 次／週"
+        },
+        {
+          "value": "4",
+          "label": "3 次／週"
+        },
+        {
+          "value": "5",
+          "label": "4 次／週"
+        },
+        {
+          "value": "6",
+          "label": "4 次以上／週"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_012",
+      "order": 12,
+      "section": "壹、兒童基本資料",
+      "text": "語言治療項目及頻率",
+      "type": "singleChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "不需要"
+        },
+        {
+          "value": "2",
+          "label": "<1 次／週"
+        },
+        {
+          "value": "3",
+          "label": "1–2 次／週"
+        },
+        {
+          "value": "4",
+          "label": "3 次／週"
+        },
+        {
+          "value": "5",
+          "label": "4 次／週"
+        },
+        {
+          "value": "6",
+          "label": "4 次以上／週"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_013",
+      "order": 13,
+      "section": "壹、兒童基本資料",
+      "text": "臨床心理項目及頻率",
+      "type": "singleChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "不需要"
+        },
+        {
+          "value": "2",
+          "label": "<1 次／週"
+        },
+        {
+          "value": "3",
+          "label": "1–2 次／週"
+        },
+        {
+          "value": "4",
+          "label": "3 次／週"
+        },
+        {
+          "value": "5",
+          "label": "4 次／週"
+        },
+        {
+          "value": "6",
+          "label": "4 次以上／週"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_014",
+      "order": 14,
+      "section": "壹、兒童基本資料",
+      "text": "其他治療項目及頻率",
+      "type": "singleChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "不需要"
+        },
+        {
+          "value": "2",
+          "label": "<1 次／週"
+        },
+        {
+          "value": "3",
+          "label": "1–2 次／週"
+        },
+        {
+          "value": "4",
+          "label": "3 次／週"
+        },
+        {
+          "value": "5",
+          "label": "4 次／週"
+        },
+        {
+          "value": "6",
+          "label": "4 次以上／週"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_015",
+      "order": 15,
+      "section": "壹、兒童基本資料",
+      "text": "其他治療名稱",
+      "type": "text",
+      "required": false,
+      "options": [],
+      "maxLength": 200
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_016",
+      "order": 16,
+      "section": "壹、兒童基本資料",
+      "text": "小朋友平常的主要照顧者（可複選）",
+      "type": "multiChoice",
+      "required": false,
+      "options": [
+        {
+          "value": "1",
+          "label": "父親"
+        },
+        {
+          "value": "2",
+          "label": "母親"
+        },
+        {
+          "value": "3",
+          "label": "祖父母"
+        },
+        {
+          "value": "4",
+          "label": "保母"
+        },
+        {
+          "value": "5",
+          "label": "親戚"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_017",
+      "order": 17,
+      "section": "貳、一、聯合評估服務滿意度",
+      "text": "聯合評估服務流程(指掛號、看診、評估流程)仔細且易懂。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "5",
+          "label": "非常滿意"
+        },
+        {
+          "value": "4",
+          "label": "滿意"
+        },
+        {
+          "value": "3",
+          "label": "普通"
+        },
+        {
+          "value": "2",
+          "label": "不滿意"
+        },
+        {
+          "value": "1",
+          "label": "非常不滿意"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_018",
+      "order": 18,
+      "section": "貳、一、聯合評估服務滿意度",
+      "text": "請問您對於評估等候時間滿意度?",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "5",
+          "label": "非常滿意"
+        },
+        {
+          "value": "4",
+          "label": "滿意"
+        },
+        {
+          "value": "3",
+          "label": "普通"
+        },
+        {
+          "value": "2",
+          "label": "不滿意"
+        },
+        {
+          "value": "1",
+          "label": "非常不滿意"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_019",
+      "order": 19,
+      "section": "貳、一、聯合評估服務滿意度",
+      "text": "主責或主診斷醫師向家長解說綜合報告書完整性。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "5",
+          "label": "非常滿意"
+        },
+        {
+          "value": "4",
+          "label": "滿意"
+        },
+        {
+          "value": "3",
+          "label": "普通"
+        },
+        {
+          "value": "2",
+          "label": "不滿意"
+        },
+        {
+          "value": "1",
+          "label": "非常不滿意"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_020",
+      "order": 20,
+      "section": "貳、一、聯合評估服務滿意度",
+      "text": "綜合報告書之內容是否清楚易懂。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "5",
+          "label": "非常滿意"
+        },
+        {
+          "value": "4",
+          "label": "滿意"
+        },
+        {
+          "value": "3",
+          "label": "普通"
+        },
+        {
+          "value": "2",
+          "label": "不滿意"
+        },
+        {
+          "value": "1",
+          "label": "非常不滿意"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_021",
+      "order": 21,
+      "section": "貳、一、聯合評估服務滿意度",
+      "text": "請問您對專業人員提供「早期療育相關資料(例如:衛教單張、影片等)」的滿意度及需求性?",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "5",
+          "label": "非常滿意"
+        },
+        {
+          "value": "4",
+          "label": "滿意"
+        },
+        {
+          "value": "3",
+          "label": "普通"
+        },
+        {
+          "value": "2",
+          "label": "不滿意"
+        },
+        {
+          "value": "1",
+          "label": "非常不滿意"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_022",
+      "order": 22,
+      "section": "貳、一、聯合評估服務滿意度",
+      "text": "請問您對提供的社會福利資訊(例如:療育補助、身心障礙手冊…等)的滿意度?",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "5",
+          "label": "非常滿意"
+        },
+        {
+          "value": "4",
+          "label": "滿意"
+        },
+        {
+          "value": "3",
+          "label": "普通"
+        },
+        {
+          "value": "2",
+          "label": "不滿意"
+        },
+        {
+          "value": "1",
+          "label": "非常不滿意"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_023",
+      "order": 23,
+      "section": "貳、一、聯合評估服務滿意度",
+      "text": "整體而言，我對醫院提供的聯合評估感到滿意。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "5",
+          "label": "非常滿意"
+        },
+        {
+          "value": "4",
+          "label": "滿意"
+        },
+        {
+          "value": "3",
+          "label": "普通"
+        },
+        {
+          "value": "2",
+          "label": "不滿意"
+        },
+        {
+          "value": "1",
+          "label": "非常不滿意"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_024",
+      "order": 24,
+      "section": "貳、二、療育滿意度",
+      "text": "是否於本院接受療育",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "於本院接受療育（繼續填寫）"
+        },
+        {
+          "value": "2",
+          "label": "未於本院接受療育（以下免填）"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_025",
+      "order": 25,
+      "section": "貳、二、療育滿意度",
+      "text": "接受早療服務後，我的孩子在學習方面進步了(例如:抽象概念、理解能力、邏輯推理、記憶、算數、拼圖…學習)。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "5",
+          "label": "非常滿意"
+        },
+        {
+          "value": "4",
+          "label": "滿意"
+        },
+        {
+          "value": "3",
+          "label": "普通"
+        },
+        {
+          "value": "2",
+          "label": "不滿意"
+        },
+        {
+          "value": "1",
+          "label": "非常不滿意"
+        }
+      ],
+      "enableWhen": {
+        "questionId": "FJUH_SATISFACTION_024",
+        "value": "1"
+      }
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_026",
+      "order": 26,
+      "section": "貳、二、療育滿意度",
+      "text": "接受早療服務後，我的孩子在粗大動作方面(例如:抬頭、翻身、坐、站、走、丟接球、平衡…等)進步了。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "5",
+          "label": "非常滿意"
+        },
+        {
+          "value": "4",
+          "label": "滿意"
+        },
+        {
+          "value": "3",
+          "label": "普通"
+        },
+        {
+          "value": "2",
+          "label": "不滿意"
+        },
+        {
+          "value": "1",
+          "label": "非常不滿意"
+        }
+      ],
+      "enableWhen": {
+        "questionId": "FJUH_SATISFACTION_024",
+        "value": "1"
+      }
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_027",
+      "order": 27,
+      "section": "貳、二、療育滿意度",
+      "text": "接受早療服務後，我的孩子在精細動作方面(例如:撿拾小物品、抓握能力、使用剪刀、筷子…等)進步了。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "5",
+          "label": "非常滿意"
+        },
+        {
+          "value": "4",
+          "label": "滿意"
+        },
+        {
+          "value": "3",
+          "label": "普通"
+        },
+        {
+          "value": "2",
+          "label": "不滿意"
+        },
+        {
+          "value": "1",
+          "label": "非常不滿意"
+        }
+      ],
+      "enableWhen": {
+        "questionId": "FJUH_SATISFACTION_024",
+        "value": "1"
+      }
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_028",
+      "order": 28,
+      "section": "貳、二、療育滿意度",
+      "text": "接受早療服務後，我的孩子與其他小朋友相處更好了。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "5",
+          "label": "非常滿意"
+        },
+        {
+          "value": "4",
+          "label": "滿意"
+        },
+        {
+          "value": "3",
+          "label": "普通"
+        },
+        {
+          "value": "2",
+          "label": "不滿意"
+        },
+        {
+          "value": "1",
+          "label": "非常不滿意"
+        }
+      ],
+      "enableWhen": {
+        "questionId": "FJUH_SATISFACTION_024",
+        "value": "1"
+      }
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_029",
+      "order": 29,
+      "section": "貳、二、療育滿意度",
+      "text": "接受早療服務後，我的孩子在生活自理方面(例如:進食、穿脫衣褲鞋襪、盥洗…等)進步了。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "5",
+          "label": "非常滿意"
+        },
+        {
+          "value": "4",
+          "label": "滿意"
+        },
+        {
+          "value": "3",
+          "label": "普通"
+        },
+        {
+          "value": "2",
+          "label": "不滿意"
+        },
+        {
+          "value": "1",
+          "label": "非常不滿意"
+        }
+      ],
+      "enableWhen": {
+        "questionId": "FJUH_SATISFACTION_024",
+        "value": "1"
+      }
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_030",
+      "order": 30,
+      "section": "貳、二、療育滿意度",
+      "text": "接受早療服務後，我的孩子在說話方面進步了。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "5",
+          "label": "非常滿意"
+        },
+        {
+          "value": "4",
+          "label": "滿意"
+        },
+        {
+          "value": "3",
+          "label": "普通"
+        },
+        {
+          "value": "2",
+          "label": "不滿意"
+        },
+        {
+          "value": "1",
+          "label": "非常不滿意"
+        }
+      ],
+      "enableWhen": {
+        "questionId": "FJUH_SATISFACTION_024",
+        "value": "1"
+      }
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_031",
+      "order": 31,
+      "section": "貳、二、療育滿意度",
+      "text": "早療專業人員能針對我的孩子設計個別需求的課程。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "5",
+          "label": "非常滿意"
+        },
+        {
+          "value": "4",
+          "label": "滿意"
+        },
+        {
+          "value": "3",
+          "label": "普通"
+        },
+        {
+          "value": "2",
+          "label": "不滿意"
+        },
+        {
+          "value": "1",
+          "label": "非常不滿意"
+        }
+      ],
+      "enableWhen": {
+        "questionId": "FJUH_SATISFACTION_024",
+        "value": "1"
+      }
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_032",
+      "order": 32,
+      "section": "貳、二、療育滿意度",
+      "text": "我能瞭解早療專業人員的解說。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "5",
+          "label": "非常滿意"
+        },
+        {
+          "value": "4",
+          "label": "滿意"
+        },
+        {
+          "value": "3",
+          "label": "普通"
+        },
+        {
+          "value": "2",
+          "label": "不滿意"
+        },
+        {
+          "value": "1",
+          "label": "非常不滿意"
+        }
+      ],
+      "enableWhen": {
+        "questionId": "FJUH_SATISFACTION_024",
+        "value": "1"
+      }
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_033",
+      "order": 33,
+      "section": "貳、二、療育滿意度",
+      "text": "請問您對專業人員在指導療育技巧的滿意度?",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "5",
+          "label": "非常滿意"
+        },
+        {
+          "value": "4",
+          "label": "滿意"
+        },
+        {
+          "value": "3",
+          "label": "普通"
+        },
+        {
+          "value": "2",
+          "label": "不滿意"
+        },
+        {
+          "value": "1",
+          "label": "非常不滿意"
+        }
+      ],
+      "enableWhen": {
+        "questionId": "FJUH_SATISFACTION_024",
+        "value": "1"
+      }
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_034",
+      "order": 34,
+      "section": "貳、二、療育滿意度",
+      "text": "每次療育課程皆有專業人員解說及討論居家練習情況。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "5",
+          "label": "非常滿意"
+        },
+        {
+          "value": "4",
+          "label": "滿意"
+        },
+        {
+          "value": "3",
+          "label": "普通"
+        },
+        {
+          "value": "2",
+          "label": "不滿意"
+        },
+        {
+          "value": "1",
+          "label": "非常不滿意"
+        }
+      ],
+      "enableWhen": {
+        "questionId": "FJUH_SATISFACTION_024",
+        "value": "1"
+      }
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_035",
+      "order": 35,
+      "section": "貳、二、療育滿意度",
+      "text": "我能充分參與孩子的早期療育課程(例如:能進入治療空間、和治療師討論療育計畫和目標等)。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "5",
+          "label": "非常滿意"
+        },
+        {
+          "value": "4",
+          "label": "滿意"
+        },
+        {
+          "value": "3",
+          "label": "普通"
+        },
+        {
+          "value": "2",
+          "label": "不滿意"
+        },
+        {
+          "value": "1",
+          "label": "非常不滿意"
+        }
+      ],
+      "enableWhen": {
+        "questionId": "FJUH_SATISFACTION_024",
+        "value": "1"
+      }
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_036",
+      "order": 36,
+      "section": "貳、二、療育滿意度",
+      "text": "我能參與選擇、訂定孩子的早期療育目標。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "5",
+          "label": "非常滿意"
+        },
+        {
+          "value": "4",
+          "label": "滿意"
+        },
+        {
+          "value": "3",
+          "label": "普通"
+        },
+        {
+          "value": "2",
+          "label": "不滿意"
+        },
+        {
+          "value": "1",
+          "label": "非常不滿意"
+        }
+      ],
+      "enableWhen": {
+        "questionId": "FJUH_SATISFACTION_024",
+        "value": "1"
+      }
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_037",
+      "order": 37,
+      "section": "貳、二、療育滿意度",
+      "text": "早期療育服務適合我的孩子和家人。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "5",
+          "label": "非常滿意"
+        },
+        {
+          "value": "4",
+          "label": "滿意"
+        },
+        {
+          "value": "3",
+          "label": "普通"
+        },
+        {
+          "value": "2",
+          "label": "不滿意"
+        },
+        {
+          "value": "1",
+          "label": "非常不滿意"
+        }
+      ],
+      "enableWhen": {
+        "questionId": "FJUH_SATISFACTION_024",
+        "value": "1"
+      }
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_038",
+      "order": 38,
+      "section": "貳、二、療育滿意度",
+      "text": "整體而言，我對醫院提供的早期療育感到滿意。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "5",
+          "label": "非常滿意"
+        },
+        {
+          "value": "4",
+          "label": "滿意"
+        },
+        {
+          "value": "3",
+          "label": "普通"
+        },
+        {
+          "value": "2",
+          "label": "不滿意"
+        },
+        {
+          "value": "1",
+          "label": "非常不滿意"
+        }
+      ],
+      "enableWhen": {
+        "questionId": "FJUH_SATISFACTION_024",
+        "value": "1"
+      }
+    }
+  ]
+}

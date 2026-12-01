@@ -32,7 +32,7 @@ public sealed class ParentTaskWorkflow(ApplicationDbContext db, ParentActorProvi
     private async Task<T> WithTask<T>(ClaimsPrincipal principal, Guid taskId,
         Func<CaseActor, QuestionnaireTask, QuestionnaireVersion, Task<T>> action, CancellationToken ct)
     {
-        if (taskId == Guid.Empty || taskId != options.Value.TaskId) throw Missing();
+        if (taskId == Guid.Empty || !options.Value.AllowedTaskIds.Contains(taskId)) throw Missing();
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var actor = await actors.ResolveAsync(principal, ct);
         // ReadableCases is no-tracking; explicitly retain tracking on the outer writer query.
@@ -97,11 +97,11 @@ public sealed class ParentTaskWorkflow(ApplicationDbContext db, ParentActorProvi
         var actor = await actors.ResolveAsync(user, ct);
         if (!await actors.ReadableCases(actor).AnyAsync(c => c.CaseId == caseId, ct)) throw Missing();
         await consent.RequireAsync(actor, caseId, ct);
-        var taskId = options.Value.TaskId;
+        var allowedTaskIds = options.Value.AllowedTaskIds;
         var rows = await (from t in db.QuestionnaireTasks
                           join v in db.QuestionnaireVersions on t.QuestionnaireVersionId equals v.QuestionnaireVersionId
                           join q in db.Questionnaires on t.QuestionnaireId equals q.QuestionnaireId
-                          where t.TaskId == taskId && t.CaseId == caseId && t.RespondentRole == "PARENT" &&
+                          where allowedTaskIds.Contains(t.TaskId) && t.CaseId == caseId && t.RespondentRole == "PARENT" &&
                               v.RespondentRole == "PARENT" && v.VersionStatus == "PUBLISHED" && v.QuestionnaireId == q.QuestionnaireId &&
                               (t.TaskStatus == "PENDING" || t.TaskStatus == "IN_PROGRESS" ||
                                   (t.TaskStatus == "SUBMITTED" && db.QuestionnaireResponses.Any(r => r.TaskId == t.TaskId && r.ParentAuthorUserId == actor.UserId)))
@@ -121,7 +121,8 @@ public sealed class ParentTaskWorkflow(ApplicationDbContext db, ParentActorProvi
                 DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime.AddHours(8)), complete: false);
             using var document = JsonDocument.Parse(version.DefinitionSnapshot);
             var root = document.RootElement;
-            var questions = root.GetProperty("questions").EnumerateArray().Select((q, n) => new
+            var structured = StructuredFormValidator.Supports(root);
+            object questions = structured ? root.GetProperty("questions").EnumerateArray().Select(q => { var node = System.Text.Json.Nodes.JsonNode.Parse(q.GetRawText())!; node["requiredOnSubmit"] = q.GetProperty("required").GetBoolean(); return node; }).ToArray() : root.GetProperty("questions").EnumerateArray().Select((q, n) => new
             {
                 QuestionId = q.GetProperty("questionId").GetString(), Text = q.GetProperty("text").GetString(),
                 Type = "singleChoice", Order = n + 1, RequiredOnSubmit = true,
@@ -131,7 +132,7 @@ public sealed class ParentTaskWorkflow(ApplicationDbContext db, ParentActorProvi
                 }).ToArray()
             }).ToArray();
             return new { task.TaskId, task.QuestionnaireId, task.QuestionnaireVersionId, Title = title,
-                version.VersionNumber, Instructions = root.TryGetProperty("instructions", out var i) && i.ValueKind == JsonValueKind.String ? i.GetString() : null, Questions = questions };
+                version.VersionNumber, SourceReference = root.TryGetProperty("sourceReference", out var source) && source.ValueKind == JsonValueKind.String ? source.GetString() : null, SchemaVersion = structured ? "forms-v2" : null, Instructions = root.TryGetProperty("instructions", out var i) && i.ValueKind == JsonValueKind.String ? i.GetString() : null, Questions = questions };
         }, ct);
 
     public Task<object> GetDraftAsync(ClaimsPrincipal user, Guid id, CancellationToken ct) =>
@@ -210,7 +211,7 @@ public sealed class ParentTaskWorkflow(ApplicationDbContext db, ParentActorProvi
 
     public async Task<object> MedicalResultAsync(CaseActor actor, Guid caseId, Guid taskId, CancellationToken ct)
     {
-        if (taskId == Guid.Empty || taskId != options.Value.TaskId) throw Missing();
+        if (taskId == Guid.Empty || !options.Value.AllowedTaskIds.Contains(taskId)) throw Missing();
         var row = await (from t in db.QuestionnaireTasks
                          join c in db.Cases on t.CaseId equals c.CaseId
                          join r in db.QuestionnaireResponses on t.TaskId equals r.TaskId
