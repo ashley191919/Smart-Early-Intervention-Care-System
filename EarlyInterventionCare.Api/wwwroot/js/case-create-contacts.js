@@ -8,6 +8,7 @@
         window.MedicalDemoAccess?.active === true && window.MedicalDemoAccess.can("case.create");
     // API traffic goes exclusively through StaffAuth; synthetic transport remains Demo-only.
     const preview = apiMode ? window.MedicalCaseCreateApi : allowed() ? window.MedicalCaseCreatePreview : null;
+    const hasContactSource = typeof preview?.guardians === "function";
     const picker = get("contact-picker"), relation = get("existingRelationship");
     const radios = [...form.querySelectorAll('[name="contactMode"]')];
     const newFields = [...get("new-contact-fields").querySelectorAll("input,select")];
@@ -21,8 +22,10 @@
         get("existing-contact-fields").hidden = !existing;
         newFields.forEach(field => { field.disabled = existing || busy || locked || !allowed(); });
         relation.disabled = !existing || busy || locked || !allowed(); relation.value = state.relationship;
-        radios.forEach(radio => { radio.checked = radio.value === state.mode; radio.disabled = !allowed() || busy || locked; });
-        get("choose-contact").disabled = !allowed() || !preview || busy || locked;
+        radios.forEach(radio => { radio.checked = radio.value === state.mode;
+            radio.disabled = !allowed() || busy || locked || radio.value === "existing" && !hasContactSource; });
+        get("contact-selection-unavailable").hidden = hasContactSource || !allowed();
+        get("choose-contact").disabled = !allowed() || !hasContactSource || busy || locked;
         get("choose-contact").textContent = state.selected ? "重新選擇聯絡人" : "選擇聯絡人";
         const summary = get("selected-contact"); summary.replaceChildren();
         if (!state.selected) summary.textContent = "尚未選擇聯絡人";
@@ -67,13 +70,13 @@
         return valid;
     }
     radios.forEach(radio => radio.addEventListener("change", () => {
-        if (!allowed() || busy || locked) return;
+        if (!allowed() || busy || locked || radio.value === "existing" && !hasContactSource) return;
         store.mode(radio.value); get("case-create-feedback").hidden = true;
         get("existing-contact-error").hidden = true;
     }));
     relation.addEventListener("change", () => { if (allowed() && !busy && !locked) store.relationship(relation.value); });
     async function load(page) {
-        if (!allowed() || !preview || busy || locked) return;
+        if (!allowed() || !hasContactSource || busy || locked) return;
         get("contact-page-search").value = "";
         await store.load(page);
         if (apiMode && !window.StaffAuth?.getCurrentUser()) {
@@ -85,7 +88,7 @@
         }
     }
     get("choose-contact").addEventListener("click", () => {
-        if (!allowed() || !preview || busy || locked) return;
+        if (!allowed() || !hasContactSource || busy || locked) return;
         picker.showModal(); void load(1);
     });
     get("close-contact-picker").addEventListener("click", () => { picker.close(); get("choose-contact").focus(); });

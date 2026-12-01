@@ -90,7 +90,8 @@ test('assignment uses existing Session/Permission presenters; presets stay unset
     assert.match(html, /button[^>]*disabled[^>]*>套用常用問卷/);
     assert(!/<input[^>]*type="checkbox"[^>]*\schecked\b/.test(html));
     const response = read('response-detail.html');
-    for (const format of ['Excel', 'Word']) assert.match(response, new RegExp('<button[^>]*disabled[^>]*>匯出 ' + format));
+    assert.match(response, /<button[^>]*disabled[^>]*>匯出 Excel/);
+    assert.doesNotMatch(response, /匯出 Word|\.docx\b/i);
     assert(!/download=/.test(response));
 });
 test('API Header keeps navigation in API mode and never exposes fixture reminders', () => {
