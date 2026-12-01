@@ -4,6 +4,7 @@ using System.Text;
 using EarlyInterventionCare.Api.Data;
 using EarlyInterventionCare.Api.Data.Entities;
 using EarlyInterventionCare.Api.Services.Cases;
+using EarlyInterventionCare.Api.Services.Email;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -44,8 +45,17 @@ public sealed class ParentActorProvider(ApplicationDbContext db) : IParentActorP
                            where user.Id == id && user.Status == "ACTIVE" && role.Name == "PARENT" &&
                                  org.Status == "ACTIVE" && user.EmailVerifiedAtUtc != null &&
                                  user.Email != null && user.NormalizedEmail != null
-                           select new CaseActor(user.Id, user.OrganizationId, role.Name)).SingleOrDefaultAsync(ct);
-        return actor ?? throw Error("EMAIL_VERIFICATION_REQUIRED", 403, "請先完成電子郵件驗證。");
+                           select new { user.Id, user.OrganizationId, Role = role.Name, user.Email, user.NormalizedEmail }).SingleOrDefaultAsync(ct);
+        if (actor != null)
+        {
+            try
+            {
+                if (EmailAddressIdentity.LookupKey(actor.Email) == actor.NormalizedEmail)
+                    return new(actor.Id, actor.OrganizationId, actor.Role);
+            }
+            catch (CaseAccessException) { }
+        }
+        throw Error("EMAIL_VERIFICATION_REQUIRED", 403, "請先完成電子郵件驗證。");
     }
 
     public IQueryable<CaseRecord> ReadableCases(CaseActor actor) =>

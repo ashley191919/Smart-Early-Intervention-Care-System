@@ -39,3 +39,5 @@ a.header-reminder:hover { background: #eff6f5; }
     .header-actions { gap: 6px; }
     .topbar .header-actions .staff-avatar { display: grid; }
 }
+
+[data-medical-create][hidden] { display: none !important; }

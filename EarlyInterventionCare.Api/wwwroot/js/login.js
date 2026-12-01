@@ -7,6 +7,10 @@ const panels = Array.from(document.querySelectorAll(".role-panel"));
 const dialog = document.querySelector("#info-dialog");
 
 function selectRole(tab, focus = false) {
+  if (tab.id === "tab-medical") {
+    window.location.assign("/staff-login.html");
+    return;
+  }
   tabs.forEach(item => {
     const selected = item === tab;
     item.setAttribute("aria-selected", String(selected));
@@ -47,7 +51,7 @@ function showStatus(form, message) {
 document.querySelector("#medical-form").addEventListener("submit", event => {
   event.preventDefault();
   document.querySelector("#staff-password").value = "";
-  showStatus(event.target, "暫時無法登入，請稍後重試。");
+  window.location.assign("/staff-login.html");
 });
 
 function openInfo(title, paragraphs) {
