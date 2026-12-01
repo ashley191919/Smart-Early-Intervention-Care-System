@@ -20,6 +20,14 @@
         document.dispatchEvent(new CustomEvent("medical-create-access-changed"));
     };
     let flow, client;
+    // Session/navigation must initialize even when the creation transport is unavailable.
+    // Reuse an existing Session owner or a pending script instead of loading it twice.
+    if (!window.StaffAuth && !document.querySelector('script[src*="/staff-auth.js"]')) {
+        const script = document.createElement("script");
+        script.src = "js/staff-auth.js";
+        script.onerror = () => { feedback.hidden = false; feedback.textContent = "無法確認登入狀態，請重新載入。"; };
+        document.head.append(script);
+    }
     try {
         client = window.MedicalCaseCreateDraft.createPreparationClient({
             source: "api", origin: location.origin,
@@ -46,9 +54,4 @@
     document.addEventListener("staff-authenticated", showAccess);
     document.addEventListener("staff-permissions-changed", showAccess);
     showAccess();
-    // Load the existing Session owner only for API mode; Demo behavior stays independent.
-    const script = document.createElement("script");
-    script.src = "js/staff-auth.js";
-    script.onerror = () => { feedback.hidden = false; feedback.textContent = "無法確認登入狀態，請重新載入。"; };
-    document.head.append(script);
 })();
