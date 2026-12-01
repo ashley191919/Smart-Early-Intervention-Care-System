@@ -193,7 +193,7 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddControllers();
 builder.Services.Configure<ParentMvpOptions>(builder.Configuration.GetSection("ParentMvp"));
 builder.Services.Configure<ParentModuleOptions>(builder.Configuration.GetSection("ParentModule"));
-builder.Services.AddSingleton<IParentOtpDelivery, SyntheticParentOtpDelivery>();
+builder.Services.AddParentOtpDelivery(builder.Configuration);
 builder.Services.AddScoped<IParentEmailVerification, EfParentEmailVerification>();
 builder.Services.AddScoped<ParentEmailAuthenticationService>();
 builder.Services.AddScoped<ParentActorProvider>();

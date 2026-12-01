@@ -18,7 +18,10 @@ parser = argparse.ArgumentParser()
 parser.add_argument('--mysql-bin', default='C:/Program Files/MySQL/MySQL Server 8.0/bin')
 parser.add_argument('--browser', action='store_true')
 parser.add_argument('--interactive', action='store_true', help='Keep the isolated HTTPS fixture running for manual testing; Ctrl+C stops only its own processes.')
+parser.add_argument('--smtp-recipient', help='Explicit approved real recipient; only with --interactive. SMTP settings are read from existing local User Secrets.')
 args = parser.parse_args()
+if args.smtp_recipient and (not args.interactive or args.browser):
+    parser.error('--smtp-recipient requires --interactive without --browser')
 repo = Path(__file__).resolve().parent.parent
 binary = Path(args.mysql_bin)
 root = Path(tempfile.mkdtemp(prefix='earlycare-parent-acceptance-'))
@@ -88,6 +91,8 @@ try:
         env = fixture('manual' if args.interactive else 'browser')
         if args.interactive:
             env['EARLYCARE_PARENT_ACCEPTANCE_USE_LOCAL_CERT'] = '1'
+            if args.smtp_recipient:
+                env['EARLYCARE_PARENT_ACCEPTANCE_SMTP_EMAIL'] = args.smtp_recipient
         host_log = (root/'host.log').open('w'); handles.append(host_log)
         host = subprocess.Popen(['dotnet',dll,'--serve'],cwd=repo,env=env,stdout=host_log,stderr=host_log,creationflags=flags)
         for attempt in range(100):
@@ -101,8 +106,8 @@ try:
             raise RuntimeError('Synthetic HTTPS fixture readiness timed out.')
         if args.interactive:
             print('Manual parent test: https://localhost:5395/parent-mvp-login.html', flush=True)
-            print('Synthetic account: parent@example.invalid; mailbox /_acceptance/mailbox; invitation /_acceptance/invitation', flush=True)
-            print('No real mail, no shared Staging. Ctrl+C closes this fixture. Evidence: '+str(root), flush=True)
+            print('Approved SMTP account: '+args.smtp_recipient+'; no mailbox route; invitation /_acceptance/invitation' if args.smtp_recipient else 'Synthetic account: parent@example.invalid; mailbox /_acceptance/mailbox; invitation /_acceptance/invitation', flush=True)
+            print('Separate synthetic database, no shared Staging. '+('Real mail only after user request. ' if args.smtp_recipient else 'No real mail. ')+'Ctrl+C closes this fixture. Evidence: '+str(root), flush=True)
             while host.poll() is None:
                 time.sleep(1)
         else:

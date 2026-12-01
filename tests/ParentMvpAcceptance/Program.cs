@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
@@ -31,6 +32,12 @@ using Microsoft.IdentityModel.Tokens;
 using MySqlConnector;
 
 var jsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+var smtpEmail = Environment.GetEnvironmentVariable("EARLYCARE_PARENT_ACCEPTANCE_SMTP_EMAIL");
+var realMail = !string.IsNullOrWhiteSpace(smtpEmail);
+if (realMail && !args.Contains("--serve")) throw new InvalidOperationException("Real mail is manual-only.");
+var loginEmail = realMail ? EmailAddressIdentity.LookupKey(smtpEmail) : "parent@example.invalid";
+if (realMail && loginEmail.EndsWith(".invalid", StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("A real approved recipient is required.");
+
 var connection = new MySqlConnectionStringBuilder(Environment.GetEnvironmentVariable("EARLYCARE_PARENT_ACCEPTANCE_CONNECTION") ?? "");
 if (connection.Server != "127.0.0.1" || connection.Port != 33376 ||
     !connection.Database.StartsWith("earlycare_parent_acceptance_", StringComparison.Ordinal) ||
@@ -59,14 +66,14 @@ if (!File.Exists(manifestPath))
         new Organization { Id = ids.ForeignOrganization, Code = "PARENT_FOREIGN", Name = "外院合成院所", Status = "ACTIVE" });
     User User(Guid id, Guid org, Guid role, string name, string? email = null) => new()
     { Id = id, OrganizationId = org, RoleId = role, Username = name, PasswordHash = "test-only-not-a-login-password", Status = "ACTIVE", Email = email, NormalizedEmail = email, CreatedAtUtc = now, UpdatedAtUtc = now };
-    db.Users.AddRange(User(ids.Parent, ids.Organization, parentRole, "acceptance-parent", "parent@example.invalid"),
+    db.Users.AddRange(User(ids.Parent, ids.Organization, parentRole, "acceptance-parent", loginEmail),
         User(ids.OtherParent, ids.Organization, parentRole, "other-parent", "other@example.invalid"),
         User(ids.Medical, ids.Organization, cmRole, "acceptance-medical"),
         User(ids.ForeignMedical, ids.ForeignOrganization, cmRole, "foreign-medical"));
     db.Cases.Add(new CaseRecord { CaseId = ids.Case, OrganizationId = ids.Organization, CaseCode = "SYNTHETIC-PARENT-ONLY",
         ChildName = "合成測試孩子", BirthDate = new(2022, 1, 1), Sex = "UNKNOWN", CaseStatus = "WAITING_FORM", CreatedAtUtc = now, UpdatedAtUtc = now });
     db.Guardians.Add(new GuardianContact { GuardianId = ids.Guardian, OrganizationId = ids.Organization,
-        DisplayName = "合成測試家長", Phone = "0980000081", Email = "parent@example.invalid", CreatedAtUtc = now, UpdatedAtUtc = now });
+        DisplayName = "合成測試家長", Phone = "0980000081", Email = loginEmail, CreatedAtUtc = now, UpdatedAtUtc = now });
     db.CaseGuardians.Add(new CaseGuardian { CaseId = ids.Case, GuardianId = ids.Guardian, Relationship = "MOTHER", IsPrimaryContact = true, LinkStatus = "ACTIVE", CreatedAtUtc = now });
     var content = "僅供獨立合成驗收，不是院方同意本文。";
     db.Add(new ConsentDocumentVersion { DocumentVersionId = ids.Document, DocumentCode = "SYNTHETIC_ONLY", Version = "test-1", Title = "合成驗收資料使用說明",
@@ -115,10 +122,17 @@ else if (serve)
 else builder.WebHost.UseTestServer();
 builder.Services.AddScoped(_ => new ApplicationDbContext(modelOptions));
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);builder.Services.AddSingleton(tokens);
-builder.Services.AddSingleton<IParentOtpDelivery>(delivery);builder.Services.AddScoped<IParentEmailVerification, EfParentEmailVerification>();
+if (realMail)
+{
+    // Read existing local User Secrets without copying credentials into files or logs.
+    builder.Configuration.AddUserSecrets(typeof(ParentMvpOptions).Assembly, optional: true);
+    builder.Services.AddParentOtpDelivery(builder.Configuration);
+}
+else builder.Services.AddSingleton<IParentOtpDelivery>(delivery);
+builder.Services.AddScoped<IParentEmailVerification, EfParentEmailVerification>();
 builder.Services.AddScoped<ParentEmailAuthenticationService>();builder.Services.AddScoped<ParentActorProvider>();builder.Services.AddScoped<ParentConsentService>();
 builder.Services.AddScoped<ParentBindingService>();builder.Services.AddScoped<ParentTaskWorkflow>();builder.Services.AddScoped<CaseAccessService>();builder.Services.AddSingleton<QuestionnaireAnswerValidator>();
-builder.Services.Configure<ParentMvpOptions>(o => { o.Enabled = true; o.SyntheticEmail = "parent@example.invalid"; o.OtpHmacKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)); o.TaskId = ids.Task; });
+builder.Services.Configure<ParentMvpOptions>(o => { o.Enabled = true; o.SyntheticEmail = "parent@example.invalid"; o.DeliveryMode = realMail ? "Smtp" : "Synthetic"; o.ApprovedEmail = realMail ? loginEmail : ""; o.OtpHmacKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)); o.TaskId = ids.Task; });
 builder.Services.Configure<ParentModuleOptions>(o => { o.ConsentEnabled = true; o.DocumentVersionId = ids.Document; o.ScopeCode = "CASE"; });
 builder.Services.AddControllers().AddApplicationPart(typeof(ParentMvpController).Assembly);
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o =>
@@ -132,14 +146,14 @@ builder.Services.AddRateLimiter(o => { foreach (var name in new[] { "parent-bind
 await using var app = builder.Build();app.UseDefaultFiles();app.UseStaticFiles();app.UseAuthentication();app.UseAuthorization();app.UseRateLimiter();app.MapControllers();
 if (serve)
 {
-    app.MapGet("/_acceptance/mailbox", () => Microsoft.AspNetCore.Http.Results.Text(delivery.TakeForTest() ?? ""));
+    if (!realMail) app.MapGet("/_acceptance/mailbox", () => Microsoft.AspNetCore.Http.Results.Text(delivery.TakeForTest() ?? ""));
     app.MapGet("/_acceptance/ids", () => Microsoft.AspNetCore.Http.Results.Json(ids));
     app.MapGet("/_acceptance/invitation", async () =>
     {
         using var scope = app.Services.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<ParentBindingService>().IssueAsync(new(ids.Medical, ids.Organization, "CASE_MANAGER"), ids.Case, ids.Guardian, default);
     });
-    await app.StartAsync();Console.WriteLine("SYNTHETIC HTTPS fixture on https://127.0.0.1:5395; no external credentials or mail.");await app.WaitForShutdownAsync();return;
+    await app.StartAsync();Console.WriteLine(realMail ? "HTTPS fixture with explicit SMTP recipient; no OTP mailbox route." : "SYNTHETIC HTTPS fixture on https://127.0.0.1:5395; no external credentials or mail.");await app.WaitForShutdownAsync();return;
 }
 await app.StartAsync();var client = app.GetTestClient();client.BaseAddress = new Uri("https://localhost");client.DefaultRequestHeaders.Add("Origin", "https://localhost");
 void As(string? token) => client.DefaultRequestHeaders.Authorization = token is null ? null : new AuthenticationHeaderValue("Bearer", token);

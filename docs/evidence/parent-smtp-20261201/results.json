@@ -1,0 +1,29 @@
+{
+  "apiReleaseBuild": {
+    "warnings": 0,
+    "errors": 0
+  },
+  "smtpRecordingTransportChecks": {
+    "pass": 19,
+    "fail": 0
+  },
+  "isolatedMySqlApiChecks": {
+    "pass": 42,
+    "fail": 0
+  },
+  "isolatedMySqlRestartChecks": {
+    "pass": 3,
+    "fail": 0
+  },
+  "realSmtpRequest": {
+    "httpStatus": 200,
+    "smtpAccepted": true,
+    "inboxReceipt": "awaiting-recipient-confirmation",
+    "otpLogin": "awaiting-user-entry"
+  },
+  "realModeMailboxRoute": 404,
+  "unapprovedRecipient": {
+    "status": 503,
+    "code": "EMAIL_LOGIN_UNAVAILABLE"
+  }
+}
