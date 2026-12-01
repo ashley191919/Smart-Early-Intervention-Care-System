@@ -69,6 +69,13 @@
 .detail-tab:focus-visible, .detail-tab-panel:focus-visible, .detail-table-wrap:focus-visible { outline: 2px solid var(--brand-teal); outline-offset: 3px; }
 .detail-tab-panel[hidden] { display: none !important; }
 .detail-basic-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.parent-binding-panel { min-width: 0; margin-top: 18px; overflow-wrap: anywhere; }
+.parent-binding-description, .parent-binding-note { margin: 0 0 18px; color: var(--text-secondary); font-size: 13px; line-height: 1.8; }
+.parent-binding-note { margin: 16px 0 0; }
+.parent-binding-feedback { margin: 18px 0 12px; color: var(--brand-teal-dark); font-size: 13px; }
+.parent-binding-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.parent-binding-actions button:disabled { opacity: .55; cursor: not-allowed; }
+.parent-binding-actions button { max-width: 100%; min-height: 44px; }
 .detail-basic-actions { display: flex; justify-content: flex-end; margin-bottom: 14px; }
 .detail-data-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 24px; margin: 0; }
 .detail-data-grid > div { min-width: 0; }
