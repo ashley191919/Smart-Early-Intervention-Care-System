@@ -237,6 +237,9 @@ async function loadAssignedTask(){
     const response=await fetch(teacherApiBase+'/task',{credentials:'same-origin',cache:'no-store'});
     if(!response.ok)throw new Error('unavailable');
     applyTask(await response.json());
+    const requestedPage=new URLSearchParams(location.search).get('page');
+    if(requestedPage==='help')navigate('help');
+    if(requestedPage==='tasks')$('task-heading').scrollIntoView({block:'start'});
   }catch{
     const main=document.querySelector('.content');main.replaceChildren();
     const panel=document.createElement('div');panel.className='panel help-card';
