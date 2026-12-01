@@ -10,6 +10,7 @@
  const count = document.querySelector(".nav-count"), bind = document.querySelector('[data-action="bind"]');
  const pages = ["home", "tasks", "children", "help"];
  const requestedPage = new URLSearchParams(location.search).get("page");
+ let teacherInvitationBusy = false;
  let children = [], profiles = [], currentId = "", page = pages.includes(requestedPage) ? requestedPage : "home", loaded = false;
  function accountFormDirty() {
   if(!modal.open)return false;
@@ -200,9 +201,10 @@
    return;
   }
   if(event.target.closest('[data-action="teacher-invite"]')&&loaded){
-   if(!await closeAccountDialog())return;
+   if(teacherInvitationBusy||!await closeAccountDialog())return;
+   teacherInvitationBusy=true;
    const selectedCase=currentId;
-   dialog('邀請老師填寫','<p role="status">正在讀取教師問卷…</p>');
+   dialog('邀請老師填寫','<p role="status">正在產生教師邀請…</p>');
    try{
     const context=await api(`/api/parent/cases/${selectedCase}/teacher-invitation`);
     if(currentId!==selectedCase||!modal.open)return;
@@ -210,23 +212,16 @@
     if(context.teacherParticipation!=='AGREED'){
      body.innerHTML='<p>請先確認教師填答同意選項，再邀請老師。</p><button class="btn" data-action="review-consent" type="button">開啟資料使用與教師填答同意</button>';return;
     }
-    const available=context.tasks.filter(t=>!t.completed);
-    body.innerHTML=`<p>選擇本次交給同一位主責教師的問卷。重新產生邀請會讓先前的邀請失效。</p><form id="teacher-invite-form">${context.tasks.map(t=>`<label class="entry-check"><input type="checkbox" name="taskId" value="${esc(t.taskId)}" ${t.completed?'disabled':'checked'}><span>${esc(t.title)}${t.completed?'（已完成）':''}</span></label>`).join('')}<p class="account-error" role="alert" hidden></p><button class="btn" type="submit" ${available.length?'':'disabled'}>產生邀請碼與 QR Code</button>${available.length?'':'<p>目前沒有可邀請的教師問卷。</p>'}</form>`;
-    body.querySelector('form').addEventListener('submit',async event=>{
-     event.preventDefault();const form=event.target,button=form.querySelector('[type=submit]'),error=form.querySelector('[role=alert]');
-     const taskIds=[...form.querySelectorAll('[name=taskId]:checked')].map(e=>e.value);
-     if(!taskIds.length){error.textContent='請至少選擇一份問卷。';error.hidden=false;return;}
-     button.disabled=true;error.hidden=true;
-     try{
-      const invitation=await api(`/api/parent/cases/${selectedCase}/teacher-invitation`,{method:'POST',body:JSON.stringify({taskIds})});
-      if(!modal.open||currentId!==selectedCase)return;
-      const url=new URL(invitation.invitationUrl);
-      if(url.origin!==location.origin||!invitation.qrCodeDataUrl.startsWith('data:image/png;base64,'))throw new Error('無法確認邀請資訊。');
-      body.innerHTML=`<p>請將邀請碼或 QR Code 交給主責教師。指定問卷全部提交或授權撤銷後失效。</p><label>教師授權碼<input class="account-input" id="parent-teacher-code" readonly value="${esc(invitation.authorizationCode)}"></label><img alt="教師填答邀請 QR Code" style="display:block;width:200px;max-width:100%;margin:16px auto" src="${esc(invitation.qrCodeDataUrl)}"><div class="actions"><button class="btn secondary" id="copy-teacher-link" type="button">複製邀請連結</button><a class="btn" href="${esc(url.href)}" target="_blank" rel="noopener noreferrer">開啟教師登入</a></div><p id="teacher-copy-status" role="status"></p>`;
-      body.querySelector('#copy-teacher-link').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(url.href);body.querySelector('#teacher-copy-status').textContent='邀請連結已複製。';}catch{body.querySelector('#teacher-copy-status').textContent='請複製教師授權碼。';}});
-     }catch(e){error.textContent=e.message;error.hidden=false;button.disabled=false;}
-    });
+    const taskIds=context.tasks.filter(t=>!t.completed).map(t=>t.taskId);
+    if(!taskIds.length){body.innerHTML='<p>目前沒有可邀請的教師問卷。</p>';return;}
+    const invitation=await api(`/api/parent/cases/${selectedCase}/teacher-invitation`,{method:'POST',body:JSON.stringify({taskIds})});
+    if(!modal.open||currentId!==selectedCase)return;
+    const url=new URL(invitation.invitationUrl);
+    if(url.origin!==location.origin||!invitation.qrCodeDataUrl.startsWith('data:image/png;base64,'))throw new Error('無法確認邀請資訊。');
+    body.innerHTML=`<p>請將邀請碼或 QR Code 交給主責教師。指定問卷全部提交或授權撤銷後失效。</p><label>教師授權碼<input class="account-input" id="parent-teacher-code" readonly value="${esc(invitation.authorizationCode)}"></label><img alt="教師填答邀請 QR Code" style="display:block;width:200px;max-width:100%;margin:16px auto" src="${esc(invitation.qrCodeDataUrl)}"><div class="actions"><button class="btn secondary" id="copy-teacher-link" type="button">複製邀請連結</button><a class="btn" href="${esc(url.href)}" target="_blank" rel="noopener noreferrer">開啟教師登入</a></div><p id="teacher-copy-status" role="status"></p>`;
+    body.querySelector('#copy-teacher-link').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(url.href);body.querySelector('#teacher-copy-status').textContent='邀請連結已複製。';}catch{body.querySelector('#teacher-copy-status').textContent='請複製教師授權碼。';}});
    }catch(e){if(modal.open)document.querySelector('#modal-body').innerHTML=`<p role="alert">${esc(e.message)}</p>`;}
+   finally{teacherInvitationBusy=false;}
    return;
   }
   const fillButton=event.target.closest("[data-parent-task]");
