@@ -2,6 +2,24 @@
     "use strict";
     const header = document.querySelector("[data-staff-header]");
     if (!header || header.dataset.staffHeaderInitialized === "true") return;
+    const routeParams = new URLSearchParams(location.search);
+    const apiMode = window.MedicalCaseMode?.mode === "api" || window.MedicalApiConfig?.caseSource === "api" ||
+        routeParams.has("caseId") && !routeParams.get("caseId")?.startsWith("DEMO-") ||
+        routeParams.getAll("source").includes("api");
+    if (apiMode) {
+        // Keep explicit API navigation from silently reopening static fixture pages.
+        document.querySelectorAll('a[href="cases.html"], a[href="staff-dashboard.html"], a[href="case-create.html"]').forEach(link => {
+            link.href = link.getAttribute("href") + "?source=api";
+        });
+        const createLinks = document.querySelectorAll('a[href="case-create.html?source=api"]');
+        const updateCreateLinks = () => createLinks.forEach(link => {
+            link.setAttribute("data-medical-create", "");
+            link.hidden = window.StaffAuth?.getCurrentUser()?.role !== "CASE_MANAGER";
+        });
+        updateCreateLinks();
+        document.addEventListener("staff-authenticated", updateCreateLinks);
+        document.addEventListener("staff-permissions-changed", updateCreateLinks);
+    }
     const actions = header.querySelector(".header-actions");
     const bell = header.querySelector("#staff-notification-toggle");
     const user = header.querySelector("#staff-user-toggle");
@@ -22,6 +40,7 @@
         { title: "提醒家長完成表單", name: "王○安", caseId: "DEMO-001", date: "2026-10-14", status: "pending" },
         { title: "首次聯絡家長", name: "林○宇", caseId: "DEMO-003", date: "2026-10-08", status: "pending" }
     ];
+    if (window.MedicalDemoAccess?.active && !window.MedicalDemoAccess.can("dashboard")) reminders.length = 0;
     const detailRoutes = { "DEMO-001": "case-detail.html", "DEMO-024": "case-detail-empty.html" };
     const list = header.querySelector("#staff-notification-list");
     const empty = header.querySelector("#staff-notification-empty");
@@ -66,6 +85,8 @@
             .sort((a, b) => a.date.localeCompare(b.date) || a.order - b.order);
     }
     function reminderSource() {
+        if (window.MedicalCaseMode?.mode === "api") return [];
+        if (apiMode) return [];
         const rows = Array.from(document.querySelectorAll(".todo-panel .todo-item"));
         if (!rows.length) return reminders;
         return rows.map((row) => ({
@@ -128,6 +149,8 @@
     }
 
     let active = null;
+    const userDescription = () => window.MedicalDemoAccess?.active ?
+        [window.MedicalDemoAccess.actor?.name, window.MedicalDemoAccess.actor?.profession].filter(Boolean).join("，") : "醫療人員，個案管理師";
     function closePanels(restoreFocus = false) {
         const previous = active;
         remindersPanel.hidden = true;
@@ -135,7 +158,7 @@
         bell.setAttribute("aria-expanded", "false");
         user.setAttribute("aria-expanded", "false");
         bell.setAttribute("aria-label", "開啟提醒清單，共 " + bell.dataset.reminderCount + " 項待處理提醒");
-        user.setAttribute("aria-label", "開啟使用者選單：醫療人員，個案管理師");
+        user.setAttribute("aria-label", "開啟使用者選單：" + userDescription());
         active = null;
         if (restoreFocus && previous) previous.button.focus();
     }
@@ -145,7 +168,7 @@
         closePanels();
         panel.hidden = false;
         button.setAttribute("aria-expanded", "true");
-        button.setAttribute("aria-label", button === bell ? "關閉提醒清單，共 " + bell.dataset.reminderCount + " 項待處理提醒" : "關閉使用者選單：醫療人員，個案管理師");
+        button.setAttribute("aria-label", button === bell ? "關閉提醒清單，共 " + bell.dataset.reminderCount + " 項待處理提醒" : "關閉使用者選單：" + userDescription());
         feedback.hidden = true;
         active = { button, panel };
         if (focusContent) (panel.querySelector("a[href], button:not([disabled])") || panel).focus();

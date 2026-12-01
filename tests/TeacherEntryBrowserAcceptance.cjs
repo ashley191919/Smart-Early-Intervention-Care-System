@@ -34,6 +34,16 @@ let processHandle,cdp;
  const active=path.join(temporary,'profile','DevToolsActivePort');for(let i=0;i<200&&!fs.existsSync(active);i++)await sleep(50);assert.ok(fs.existsSync(active));
  const port=fs.readFileSync(active,'utf8').split('\n')[0];const target=await(await fetch(`http://127.0.0.1:${port}/json/new?about:blank`,{method:'PUT'})).json();const socket=new WebSocket(target.webSocketDebuggerUrl);await new Promise(r=>socket.addEventListener('open',r,{once:true}));cdp=new CDP(socket);await cdp.send('Page.enable');await cdp.send('Runtime.enable');
  await cdp.send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
+ await cdp.send('Page.navigate',{url:base+'/'});await cdp.until("!!document.querySelector('#parent-email')");
+ for(const [width,height] of [[1440,900],[390,844],[768,1024]]){
+  await cdp.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});
+  check(await cdp.evaluate(`document.documentElement.scrollWidth<=${width}&&Array.from(document.querySelectorAll('.role-tab')).every(x=>x.getBoundingClientRect().width>50)`),'three role tabs fit '+width);
+  check(await cdp.evaluate("!!document.querySelector('#parent-email')&&!document.querySelector('#parent-phone')&&!document.querySelector('#panel-parent a[href*=workspace]')"),'Email-only parent entry '+width);
+  await cdp.screenshot('unified-parent-'+width);
+ }
+ await cdp.send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
+ await cdp.evaluate("document.querySelector('#tab-medical').click()");await cdp.until("location.pathname==='/staff-login.html'");
+ check(await cdp.evaluate("!!document.querySelector('#organization-code')&&!!document.querySelector('#staff-password')"),'medical entry reaches organization Cookie login');await cdp.screenshot('unified-staff-1440');
  await cdp.send('Page.navigate',{url:base+'/?role=teacher'});await cdp.until("document.querySelector('#tab-teacher')?.getAttribute('aria-selected')==='true'");
  check(await cdp.evaluate("!document.querySelector('#panel-teacher a[href*=teacher-workspace]')"),'teacher has no pre-auth shortcut');
  check(await cdp.evaluate("!!document.querySelector('#teacher-code')&&!!document.querySelector('#scan-qr')"),'authorization-code and QR entry retained');

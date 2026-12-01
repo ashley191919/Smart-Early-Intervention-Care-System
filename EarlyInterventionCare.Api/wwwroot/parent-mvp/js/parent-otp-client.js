@@ -76,6 +76,7 @@
   });
   changeEmail.addEventListener("click",()=>{reset();email.focus();});
   window.addEventListener("pagehide",reset);
+  document.addEventListener("login-role-change", reset);
   email.disabled=false;code.disabled=false;initialSubmit.disabled=false;
  }
  const api=Object.freeze({createClient,mount});if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.EarlyCareParentOtp=api;

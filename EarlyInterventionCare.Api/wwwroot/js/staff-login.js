@@ -4,11 +4,13 @@ const loginForm = document.querySelector(".login-form");
 const verificationState = document.querySelector(".verification-state");
 const loginErrorState = document.querySelector(".login-error-state");
 const retryLoginButton = document.querySelector(".retry-login-button");
+const organizationCodeInput = document.querySelector("#organization-code");
 const staffAccountInput = document.querySelector("#staff-account");
 const staffPasswordInput = document.querySelector("#staff-password");
 const loginErrorMessage = loginErrorState?.querySelector("p");
 
 let isSubmitting = false;
+const medicalTransport = window.MedicalApi.createTransport(window.MedicalApiConfig);
 
 function showVerificationState() {
     loginCard.classList.remove("is-login-error");
@@ -40,8 +42,8 @@ function showLoginForm() {
 
 function getErrorMessage(response, body) {
     if (response.status === 401) {
-        // The API intentionally returns the same message for unknown, inactive and invalid-password users.
-        return "帳號或密碼有誤，請確認後重新輸入。";
+        // Organization, account, role and password failures intentionally share one message.
+        return "登入資料有誤，請確認後重新輸入。";
     }
 
     if (response.status === 403) {
@@ -52,9 +54,8 @@ function getErrorMessage(response, body) {
         return "登入服務暫時無法使用，請稍後再試。";
     }
 
-    return typeof body?.message === "string" && body.message.trim()
-        ? body.message
-        : "登入服務暫時無法使用，請稍後再試。";
+    // Never display arbitrary backend HTML, SQL or credential-bearing error messages.
+    return new window.MedicalApi.MedicalApiError(response.status, "HTTP_ERROR").message;
 }
 
 function isValidStaffSessionResponse(body) {
@@ -70,7 +71,7 @@ async function addCsrfForExistingSession(headers) {
     // A valid existing HttpOnly session cookie makes this POST subject to the same
     // cookie-write CSRF protection as every other unsafe request. We deliberately
     // do not inspect browser cookies or retain the token after this request.
-    const response = await fetch("/api/auth/csrf", {
+    const response = await medicalTransport.fetch("/api/auth/csrf", {
         method: "GET",
         headers: { "Accept": "application/json" },
         credentials: "same-origin"
@@ -98,11 +99,16 @@ async function addCsrfForExistingSession(headers) {
 async function submitLogin() {
     if (isSubmitting) return;
 
+    const organizationCode = organizationCodeInput?.value.trim() ?? "";
     const username = staffAccountInput?.value.trim() ?? "";
     const password = staffPasswordInput?.value ?? "";
 
-    if (!username || !password) {
-        showLoginErrorState("請輸入醫療人員帳號與登入密碼。");
+    if (!organizationCode || !username || !password) {
+        showLoginErrorState("請輸入單位代碼、醫療人員帳號與登入密碼。");
+        return;
+    }
+    if (organizationCode.length > 50 || username.length > 100) {
+        showLoginErrorState("單位代碼不得超過 50 字元，帳號不得超過 100 字元。");
         return;
     }
 
@@ -116,11 +122,11 @@ async function submitLogin() {
             "Content-Type": "application/json"
         });
         await addCsrfForExistingSession(headers);
-        const response = await fetch("/api/auth/staff-session", {
+        const response = await medicalTransport.fetch("/api/auth/staff-session", {
             method: "POST",
             headers,
             credentials: "same-origin",
-            body: JSON.stringify({ username, password })
+            body: JSON.stringify({ organizationCode, username, password })
         });
 
         let body = null;
@@ -144,7 +150,8 @@ async function submitLogin() {
         }
 
         // The server stores the JWT in its HttpOnly Secure Cookie. No credential is exposed to JavaScript.
-        window.location.assign("/staff-dashboard.html");
+        window.location.assign(window.MedicalApi.staffPagePath("/staff-dashboard.html",
+            window.MedicalApiConfig, window.location.search));
     } catch {
         showLoginErrorState("無法連線至登入服務，請確認網路後再試。");
     } finally {

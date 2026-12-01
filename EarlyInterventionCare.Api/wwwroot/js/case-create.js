@@ -39,6 +39,8 @@
         if (field.value !== value) field.value = value;
     }
 
+    // API submission is owned by the Cookie/CSRF client and contact controller.
+    if (window.MedicalCaseMode?.mode === "api") return;
     const form = document.querySelector("#case-create-form");
     if (!form) return;
 
@@ -117,12 +119,14 @@
 
     form.addEventListener("submit", (event) => {
         event.preventDefault();
+        if (window.MedicalDemoAccess?.active && !window.MedicalDemoAccess.can("case.create")) return;
         // Normalize again for autofill, then run existing required/email checks before contact formats.
         // Do not truncate at submit: an overlong programmatic value must fail validation.
-        contactFormatFields.forEach((field) => normalizeContactField(field));
-        const invalidFields = fields.filter((field) => !validateField(field, false));
+        contactFormatFields.filter(field => !field.disabled).forEach((field) => normalizeContactField(field));
+        if (window.MedicalCreateContacts && !window.MedicalCreateContacts.validate()) return;
+        const invalidFields = fields.filter((field) => !field.disabled && !validateField(field, false));
         contactFormatFields.forEach((field) => {
-            if (!invalidFields.includes(field) && !validateField(field)) invalidFields.push(field);
+            if (!field.disabled && !invalidFields.includes(field) && !validateField(field)) invalidFields.push(field);
         });
         feedback.classList.toggle("is-error", invalidFields.length > 0);
         feedback.hidden = false;
@@ -133,7 +137,7 @@
             return;
         }
 
-        feedback.textContent = "目前為前端 Demo，個案資料尚未送出。";
+        feedback.textContent = "資料檢查完成。";
     });
 
     // Enable submission only after the handler is ready, avoiding an accidental native form submission.
