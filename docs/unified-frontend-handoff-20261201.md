@@ -38,3 +38,14 @@
 2. 共同部署維護者選取本次前端差異，保留其後端與核准 Schema，提供實際部署完整 SHA、同源 HTTPS 網址及安全交接的合成帳號。
 3. 共同 Host 實測醫療登入→Guardian 查詢→建案→MySQL 重查，以及家長 Email OTP→綁定→Consent→問卷草稿／提交／回執。
 4. 目前本機 parent acceptance Host 為家長合成驗收專用，不提供共同醫療登入服務。正式 SMTP、同意本文、資格交易協定與共同 MySQL 結果依原交接狀態另驗，不因 UI 整合宣稱完成。
+
+## 醫療來源小幅更新（2026-12-01）
+
+- 新來源：feature/medical-backend，03d17b638ff0ea2d7e4343c38d79eaefbed96fb3，基於 8c45deb。
+- 產品差異限 case-create.html、js/case-create-contacts.js、js/medical-contact-selection.js、response-detail.html 四檔。未修改左側導覽（包含總覽）、Dashboard HTML／CSS／JS、家長或教師入口。
+- 沒有可用聯絡人來源時，停用既有聯絡人選項並提供提示；查詢 401／403／404／409 時顯示對應安全訊息、清除過期選取，避免使用舊 Revision 繼續建案。
+- 移除 Word 匯出按鈕，Excel 保留；尚無正式下載 API 時保持停用，不宣稱已能下載。
+- 更新來源的三份 Node 測試，新增 MedicalContactBrowserSmoke.cjs 與其驗收說明。
+- 本輪 `node --test tests/*.test.cjs`：515 PASS、0 FAIL、0 SKIP。
+- `node tests/MedicalContactBrowserSmoke.cjs`：PASS，涵蓋聯絡人來源不可用、分頁／搜尋／關係選擇、新增及既有兩模式、錯誤拒絕、桌面及手機對話框邊界、僅保留 Excel。使用明確合成 HTTP，不是共同 MySQL 驗收。臨時 viewport 清除，獨立瀏覽器程序結束。
+- 本輪沒有修改或執行 Excel 後端 Harness，組員提供的 1,691 項結果不列為本輪重跑成果。共同 Guardian 與 Excel 下載端點仍需部署後驗收。

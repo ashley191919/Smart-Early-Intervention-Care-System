@@ -138,8 +138,9 @@
                         <fieldset class="contact-mode-switch" id="contact-mode-switch">
                             <legend>聯絡人來源</legend>
                             <label><input type="radio" name="contactMode" value="new" checked> 新增聯絡人</label>
-                            <label><input type="radio" name="contactMode" value="existing"> 選用既有聯絡人</label>
+                            <label><input type="radio" name="contactMode" value="existing" aria-describedby="contact-selection-unavailable"> 選用既有聯絡人</label>
                         </fieldset>
+                        <p id="contact-selection-unavailable" class="create-field-helper" role="status" hidden>目前無法查詢既有聯絡人。</p>
                         <div id="existing-contact-fields" hidden>
                             <div class="contact-selection-heading"><p>選擇已登記的聯絡人，再指定與本次兒童的關係。</p><button type="button" class="create-secondary-button" id="choose-contact">選擇聯絡人</button></div>
                             <div id="selected-contact" class="selected-contact" aria-live="polite">尚未選擇聯絡人</div>

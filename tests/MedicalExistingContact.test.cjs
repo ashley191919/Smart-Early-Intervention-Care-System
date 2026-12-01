@@ -100,6 +100,23 @@ test('selection snapshots cannot mutate stored Guardian revisions or names', asy
   const copy = store.snapshot(); copy.rows[0].revision = 900; copy.selected.displayName = 'forged';
   assert.equal(store.snapshot().selected.revision, 0); assert.equal(store.snapshot().selected.displayName, initial[0].displayName);
 });
+
+for (const [status, message] of [[401, '登入狀態已失效，請重新登入。'], [403, '您無法查詢既有聯絡人。'],
+  [404, '目前無法查詢既有聯絡人。'], [409, '聯絡資料已更新，請重新查詢並選擇。']])
+  test('directory HTTP ' + status + ' clears the old choice and shows a safe actionable message', async () => {
+    let failed = false;
+    const store = createStore({ canSelect: () => true, loadPage: async () => {
+      if (failed) throw Object.assign(new Error('<private backend detail>'), { status });
+      return [initial[0]];
+    } });
+    store.mode('existing'); await store.load(); store.choose(initial[0].guardianId); store.relationship('mother');
+    failed = true; await store.load();
+    assert.equal(store.snapshot().selected, null); assert.equal(store.snapshot().relationship, '');
+    assert.deepEqual(store.visible(), []); assert.equal(store.snapshot().error, message);
+    assert.throws(() => adapter.request({ ...form, ...store.input() }, today));
+    failed = false; await store.load(); store.choose(initial[0].guardianId); store.relationship('father');
+    assert.equal(adapter.request({ ...form, ...store.input() }, today).existingPrimaryContact.revision, 0);
+  });
 test('late pages and access revocation cannot reveal stale rows', async () => {
   let resolve, allowed = true;
   const store = createStore({ canSelect: () => allowed, loadPage: () => new Promise(r => { resolve = r; }) });

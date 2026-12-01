@@ -60,7 +60,7 @@ for (const status of [400,401,403,404,409,503]) test('shared Mock: HTTP ' + stat
     assert.equal(calls.filter(call => call.method === 'POST').length, 1);
   });
 });
-for (const directoryStatus of [403,404,503]) test('shared Mock: Guardian ' + directoryStatus + ' never falls back', async () => {
+for (const directoryStatus of [401,403,404,409,503]) test('shared Mock: Guardian ' + directoryStatus + ' never falls back', async () => {
   await withClient({ directoryStatus }, async ({ client, calls }) => {
     await assert.rejects(client.guardians(), error => error.status === directoryStatus);
     assert.equal(calls.filter(call => call.path.startsWith('/api/guardians')).length, 1);

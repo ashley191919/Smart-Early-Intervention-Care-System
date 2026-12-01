@@ -30,7 +30,14 @@
                     state = { ...state, page, rows, phase: "ready" }; publish();
                 } catch (error) {
                     if (current !== sequence) return;
-                    state = { ...state, phase: "error", rows: [], error: "無法讀取聯絡人清單，請重新查詢。" }; publish();
+                    const messages = {
+                        401: "登入狀態已失效，請重新登入。",
+                        403: "您無法查詢既有聯絡人。",
+                        404: "目前無法查詢既有聯絡人。",
+                        409: "聯絡資料已更新，請重新查詢並選擇。"
+                    };
+                    state = { ...state, phase: "error", rows: [], selected: null, relationship: "",
+                        error: messages[error?.status] || "無法讀取聯絡人清單，請重新查詢。" }; publish();
                 }
             },
             search(query) { requireAccess(); state.query = String(query).trim(); publish(); },
