@@ -6,8 +6,8 @@
    const id = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
    const method = options.method || "GET";
    const accepted = method === "GET" && (["/api/parent/profile","/api/parent/consent/context"].includes(path) ||
-    new RegExp("^/api/parent/(?:cases\\?page=[1-9]\\d{0,5}&pageSize=100|cases/"+id+"/tasks|tasks/"+id+"/(?:questionnaire|draft|receipt))$","i").test(path)) ||
-    method === "POST" && (["/api/parent/bindings","/api/parent/consent"].includes(path) ||
+    new RegExp("^/api/parent/(?:cases\\?page=[1-9]\\d{0,5}&pageSize=100|cases/"+id+"/(?:tasks|teacher-invitation)|tasks/"+id+"/(?:questionnaire|draft|receipt))$","i").test(path)) ||
+    method === "POST" && (new RegExp("^/api/parent/cases/"+id+"/teacher-(?:invitation|participation)$","i").test(path) || ["/api/parent/bindings","/api/parent/consent"].includes(path) ||
      new RegExp("^/api/parent/tasks/"+id+"/submit$","i").test(path)) ||
     method === "PUT" && new RegExp("^/api/parent/tasks/"+id+"/draft$","i").test(path);
    if (!accepted) throw Object.assign(new Error("此操作未開放。"),{status:400,code:"ROUTE_NOT_ALLOWED"});

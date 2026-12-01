@@ -1,6 +1,32 @@
+# 最新交付補充（2026-12-01）
+
+此節對照 16 的 `db157cb641df19d46efd7bbf1112610e74808e74` 審查需求，適用於本文件同筆交付 Commit。下方原審查保留為歷史紀錄，教師正式接線狀態以此節為準。
+
+| 項目 | 狀態 | 程式依據及差異 |
+| --- | --- | --- |
+| 家長 Email OTP | 已實作，共同 Staging 待驗收 | `EarlyInterventionCare.Api/Services/Email/EfParentEmailVerification.cs:74`，仍為 Email OTP，須有效 PARENT／院所及驗證 Email，不要求醫療 organizationCode。 |
+| 綁定及家長存取 | 已實作，復原政策待確認 | `EarlyInterventionCare.Api/ParentModule/ParentBindingService.cs:16`、`ConsentService.cs:61`，單次邀請、同院、本人有效綁定。未新增帳號。 |
+| 資料使用同意 | 已實作，正式本文待院方 | `EarlyInterventionCare.Api/ParentModule/ConsentService.cs:80`，保留核准版本、Hash、生效時間與 Scope 檢查。本機文件僅供合成驗收。 |
+| 教師參與選項變更 | 已實作，共同部署待驗收 | `EarlyInterventionCare.Api/ParentModule/ParentTeacherService.cs:59`，獨立變更教師選項，確認原 Consent ID／舊選項，同交易保存稽核並撤銷舊教師授權。資料使用同意紀錄保留。 |
+| 家長核發教師授權 | 已實作，共同部署待驗收 | `ParentTeacherService.cs:95`，已綁定家長及教師同意、明確允許的 TEACHER Task。僅存代碼 Hash，連結以 fragment 傳碼。重新核發使該 Case 舊授權失效，配合一位主責教師。 |
+| 教師登入及指定問卷 | 已實作，共同部署待驗收 | `EarlyInterventionCare.Api/Controllers/TeacherWorkspaceController.cs:23`、`ParentTeacherService.cs:123`。HTTPS、同源、限流、Secure／HttpOnly／Strict Cookie，每次重新核對家長資格、Consent、Case、Task。原 Development 固定個案流程保留獨立入口。 |
+| 教師草稿、提交與回執 | 已實作，共同部署待驗收 | `EarlyInterventionCare.Api/Services/Questionnaires/TeacherQuestionnaireWorkflowService.cs:19`，沿用既有儲存核心、Revision、Idempotency。指定任務全提交後授權失效；Session 8 小時，完成回執短期可讀。 |
+| 家長查看教師資料 | 已限制為完成狀態 | `ParentTeacherService.cs:40`，回傳指定任務標題與完成狀態，排除教師答案、分數、摘要、觀察與草稿。 |
+| 家長登出及 JWT 即時撤銷 | 部分實作 | 清除前端 Token 並回三端入口，家長既有 JWT 的即時伺服器撤銷仍需共同決策。教師登出會撤銷伺服器 Session。 |
+
+## 給共同整合者
+
+- 從本次固定 SHA 整合，避免與舊家長／教師 Controller 重複接線。新增家長 `/api/parent/cases/{caseId}/teacher-invitation`（GET／POST）、`teacher-participation`（POST），以及 `/api/teacher-workspace`。
+- 設定 `ParentMvp:TeacherTaskIds` 為已核准且已存在的教師任務 ID；空清單不會開放教師任務。家長原有 `TaskId`／`AdditionalTaskIds` 設定繼續使用。
+- 使用現有 TeacherGrant／TeacherSession／Consent／Audit 表，本批未新增或執行 Migration。共同 Staging 須核對這些表與 Mapping、服務註冊、HTTPS Origin 和 Cookie Path。
+- 院方須確認正式同意本文、適用範圍、教師選項變更政策與稽核留存。此批採獨立教師參與變更，歷史變更寫入 Audit，不覆寫資料使用同意本文。
+- 本機隔離測試使用合成家長、孩子與教師任務。共同 Staging、真實院方文件及跨裝置驗收由三方後續執行。
+
+---
+
 # 三端角色權限審查回覆｜11 家長與教師端
 
-審查日期為 2026-12-01。規格來源為 [07 的 v0.1 草稿](role-permission-review-v0.1.md)（`db157cb641df19d46efd7bbf1112610e74808e74`）。程式查核基準為 `codex/11-parent-mvp-contract-review` 的 `3eebe34d02e34170718bf7083520f6580d9ac948`，本機與遠端 SHA 一致。下列行號以這筆程式版本為準。
+審查日期為 2026-12-01。規格來源為 [16 的 v0.1 草稿](role-permission-review-v0.1.md)（`db157cb641df19d46efd7bbf1112610e74808e74`）。程式查核基準為 `codex/11-parent-mvp-contract-review` 的 `3eebe34d02e34170718bf7083520f6580d9ac948`，本機與遠端 SHA 一致。下列行號以這筆程式版本為準。
 
 「已實作」指查到後端有對應處理及守衛。「部分實作」表示現有入口受設定、測試環境或特定範圍限制。「未實作」指這個固定版本找不到符合規格的入口。「待確認」指需要共同環境、業務決策或院方資訊。本輪採程式審查與既有測試證據核對，Staging 的部署 SHA 和實際行為另待驗收。
 

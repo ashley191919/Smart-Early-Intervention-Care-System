@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using EarlyInterventionCare.Api.ParentModule;
 using EarlyInterventionCare.Api.Services.Email;
 using EarlyInterventionCare.Api.Data;
@@ -200,6 +201,10 @@ builder.Services.AddScoped<ParentActorProvider>();
 builder.Services.AddScoped<ParentConsentService>();
 builder.Services.AddScoped<ParentBindingService>();
 builder.Services.AddScoped<ParentTaskWorkflow>();
+builder.Services.AddScoped<ParentTeacherService>();
+builder.Services.TryAddSingleton<EarlyInterventionCare.Api.Services.Questionnaires.QuestionnaireAnswerValidator>();
+builder.Services.TryAddScoped<EarlyInterventionCare.Api.Services.Questionnaires.ITeacherQuestionnaireStore, EarlyInterventionCare.Api.Services.Questionnaires.EfTeacherQuestionnaireStore>();
+builder.Services.TryAddScoped<EarlyInterventionCare.Api.Services.Questionnaires.TeacherQuestionnaireWorkflowService>();
 if (!builder.Environment.IsDevelopment())
     builder.Services.AddSingleton<EarlyInterventionCare.Api.Services.Questionnaires.QuestionnaireAnswerValidator>();
 builder.Services.AddScoped<AuthenticationService>();

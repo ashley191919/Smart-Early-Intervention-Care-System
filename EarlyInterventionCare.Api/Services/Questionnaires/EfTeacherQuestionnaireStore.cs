@@ -13,9 +13,12 @@ public sealed class EfTeacherQuestionnaireStore(ApplicationDbContext db) : ITeac
         var grantId = await db.TeacherSessions.AsNoTracking().Where(s => s.SessionHash == sessionHash)
             .Select(s => (Guid?)s.GrantId).SingleOrDefaultAsync(ct);
         if (grantId is null) return null;
-        var tx = await db.Database.BeginTransactionAsync(ct);
+        var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
         try
         {
+            var caseId = await db.TeacherGrants.AsNoTracking().Where(g => g.GrantId == grantId.Value).Select(g => (Guid?)g.CaseId).SingleOrDefaultAsync(ct);
+            if (caseId is not null)
+                await db.Cases.FromSqlInterpolated($"SELECT * FROM cases WHERE case_id = {caseId.Value.ToString()} FOR UPDATE").ToListAsync(ct);
             var grant = (await db.TeacherGrants.FromSqlInterpolated(
                 $"SELECT * FROM teacher_grants WHERE grant_id = {grantId.Value.ToString()} FOR UPDATE").ToListAsync(ct)).SingleOrDefault();
             var session = await db.TeacherSessions.SingleOrDefaultAsync(s => s.SessionHash == sessionHash, ct);

@@ -4,7 +4,8 @@
  const role=params.get('role')==='teacher'?'teacher':'parent',taskId=params.get('taskId'),template=params.get('template');
  const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(x);
  const isTemplate=!!template&&!taskId;
- const back=isTemplate?'/questionnaire-library.html':role==='teacher'?'/teacher-workspace.html':'/parent-mvp-workspace.html';
+ const teacherApiBase=params.get('mode')==='parent-authorized'?'/api/teacher-workspace':'/api/dev/teacher-workspace';
+ const back=isTemplate?'/questionnaire-library.html':role==='teacher'?('/teacher-workspace.html'+(params.get('mode')==='parent-authorized'?'?mode=parent-authorized':'')):'/parent-mvp-workspace.html';
  $('back').href=back;$('complete-back').href=back;
  if(isTemplate){$('back').textContent='返回空白表單';$('signout').closest('details').hidden=true;}
  const form=$('answer-form');let replayReceipt=null,definition,revision=null,busy=false,pending=null,baseline='',conflict=false,submitted=false,api,client;
@@ -30,7 +31,7 @@
  }
  async function load(){
   if(role==='parent'){render(await client.draft(taskId));return;}
-  const d=await teacherApi(`/api/dev/teacher-workspace/tasks/${taskId}/draft`);
+  const d=await teacherApi(`${teacherApiBase}/tasks/${taskId}/draft`);
   if(d.taskId!==taskId||d.questionnaireVersionId!==definition.questionnaireVersionId||!/^\d+$/.test(String(d.revision)))throw new Error('無法確認草稿版本。');
   revision=String(d.revision);render(d);
  }
@@ -45,8 +46,8 @@
    if(!uuid(taskId)||location.protocol!=='https:')throw new Error('請從 HTTPS 任務清單開啟已授權的表單。');
    if(role==='parent'){api=window.EarlyCareParentClient.createClient(window.EarlyCareParentSession,fetch.bind(window));client=window.EarlyCareParentQuestionnaireClient.create(api,()=>crypto.randomUUID());
     definition=await window.EarlyCareParentClient.loadDefinition(api,taskId);
-   }else if(params.get('submitted')==='true'){replayReceipt=await teacherApi(`/api/dev/teacher-workspace/tasks/${taskId}/receipt`);definition={schemaVersion:'forms-v2',title:'已提交的表單',questions:[],questionnaireVersionId:replayReceipt.questionnaireVersionId};
-   }else{const workspace=await teacherApi('/api/dev/teacher-workspace/task'),assigned=workspace.questionnaires?.find(x=>x.taskId===taskId);
+   }else if(params.get('submitted')==='true'){replayReceipt=await teacherApi(`${teacherApiBase}/tasks/${taskId}/receipt`);definition={schemaVersion:'forms-v2',title:'已提交的表單',questions:[],questionnaireVersionId:replayReceipt.questionnaireVersionId};
+   }else{const workspace=await teacherApi(teacherApiBase+'/task'),assigned=workspace.questionnaires?.find(x=>x.taskId===taskId);
     if(!assigned?.definition||assigned.definition.respondentRole!=='TEACHER')throw new Error('無法取得本次授權的表單。');
     definition={...assigned.definition,questionnaireVersionId:assigned.versionId};definition.questions.forEach(q=>q.requiredOnSubmit=q.required);}
   }
@@ -61,7 +62,7 @@
   if(busy||conflict||pending)return;busy=true;lock();$('error').hidden=true;
   try{const p=input();let saved;
    if(role==='parent')saved=await client.save(taskId,p);
-   else saved=await teacherApi(`/api/dev/teacher-workspace/tasks/${taskId}/draft`,{method:'PUT',headers:{'Content-Type':'application/json','X-Teacher-Draft':'1'},body:JSON.stringify({...p,expectedRevision:revision}).replace(/"expectedRevision":"(\d+)"/,'"expectedRevision":$1')});
+   else saved=await teacherApi(`${teacherApiBase}/tasks/${taskId}/draft`,{method:'PUT',headers:{'Content-Type':'application/json','X-Teacher-Draft':'1'},body:JSON.stringify({...p,expectedRevision:revision}).replace(/"expectedRevision":"(\d+)"/,'"expectedRevision":$1')});
    if(saved.taskId!==taskId||saved.questionnaireVersionId!==definition.questionnaireVersionId)throw new Error('草稿回應與任務不符。');
    if(role==='teacher'){if(BigInt(saved.revision)!==BigInt(revision)+1n)throw new Error('草稿版本不符。');revision=String(saved.revision);}
    render(saved);
@@ -77,16 +78,16 @@
   pending??={key:crypto.randomUUID(),fingerprint:JSON.stringify(p),body:JSON.stringify(p)};busy=true;lock();$('error').hidden=true;
   try{let receipt;
    if(role==='parent')receipt=await client.submit(taskId,p);
-   else receipt=await teacherApi(`/api/dev/teacher-workspace/tasks/${taskId}/submit`,{method:'POST',headers:{'Content-Type':'application/json','X-Teacher-Submission':'1','Idempotency-Key':pending.key},body:pending.body});
+   else receipt=await teacherApi(`${teacherApiBase}/tasks/${taskId}/submit`,{method:'POST',headers:{'Content-Type':'application/json','X-Teacher-Submission':'1','Idempotency-Key':pending.key},body:pending.body});
    showReceipt(receipt);
   }catch(e){error(e);if(e.status&&e.status<500){pending=null;if(e.status===409)conflict=true;}
    else{$('status').textContent='尚未確認提交結果，請保留原內容重試。';$('receipt').hidden=false;}}
   finally{busy=false;lock();}
  });
- $('receipt').addEventListener('click',async()=>{if(busy)return;busy=true;lock();try{showReceipt(role==='parent'?await client.receipt(taskId,definition.questionnaireVersionId):await teacherApi(`/api/dev/teacher-workspace/tasks/${taskId}/receipt`));}catch(e){error(e);}finally{busy=false;lock();}});
+ $('receipt').addEventListener('click',async()=>{if(busy)return;busy=true;lock();try{showReceipt(role==='parent'?await client.receipt(taskId,definition.questionnaireVersionId):await teacherApi(`${teacherApiBase}/tasks/${taskId}/receipt`));}catch(e){error(e);}finally{busy=false;lock();}});
  window.addEventListener('beforeunload',event=>{if(!submitted&&(pending||JSON.stringify(input())!==baseline)){event.preventDefault();event.returnValue='';}});
  $('signout').addEventListener('click',async()=>{if(busy||pending)return;if(JSON.stringify(input())!==baseline&&!confirm('還有未保存的輸入，確定登出？'))return;
   if(role==='parent'){window.EarlyCareParentSession.signOut();baseline=JSON.stringify(input());location.assign('/?role=parent');}
-  else{try{const r=await fetch('/api/dev/teacher-workspace/logout',{method:'POST',credentials:'same-origin',cache:'no-store'});if(!r.ok)throw new Error('無法完成登出。');baseline=JSON.stringify(input());location.assign('/?role=teacher');}catch(e){error(e);}}
+  else{try{const r=await fetch(teacherApiBase+'/logout',{method:'POST',credentials:'same-origin',cache:'no-store'});if(!r.ok)throw new Error('無法完成登出。');baseline=JSON.stringify(input());location.assign('/?role=teacher');}catch(e){error(e);}}
  });
 })();

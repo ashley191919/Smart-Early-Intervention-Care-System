@@ -167,7 +167,7 @@ public sealed partial class TeacherWorkspaceService(ApplicationDbContext db, IAu
         return tasks.Count > 0 && tasks.All(t => t.CaseId == grant.CaseId && t.RespondentRole == "TEACHER" && t.TaskStatus is "PENDING" or "IN_PROGRESS" or "SUBMITTED")
             && tasks.Any(t => t.TaskStatus is "PENDING" or "IN_PROGRESS");
     }
-    private static WorkspaceQuestionnaire Map(QuestionnaireTask task, QuestionnaireVersion version, string code)
+    internal static WorkspaceQuestionnaire Map(QuestionnaireTask task, QuestionnaireVersion version, string code)
     {
         using var snapshot = JsonDocument.Parse(version.DefinitionSnapshot);
         var root = snapshot.RootElement;

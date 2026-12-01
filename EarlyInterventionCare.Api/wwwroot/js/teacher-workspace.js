@@ -4,12 +4,13 @@ const $=id=>document.getElementById(id);
 // A direct teacher URL must validate its server session rather than render the default fixture.
 const teacherMode=new URLSearchParams(location.search).get('mode');
 const authorizedMode=teacherMode==='authorized'||(location.pathname.endsWith('/teacher-workspace.html')&&teacherMode!=='demo');
+const teacherApiBase=teacherMode==='parent-authorized'?'/api/teacher-workspace':'/api/dev/teacher-workspace';
 const sharedMode=new URLSearchParams(location.search).get('mode')==='demo';
 const sharedRole=location.pathname.includes('parent-questionnaire')?'parent':'teacher';
 const sharedCode=sessionStorage.getItem('earlycare.demo.teacher');
 let sharedTasks=[],sharedRevisions={};
 let assignedTask=null;
-const draftClient=authorizedMode?new TeacherDraftClient((...args)=>fetch(...args)):null;
+const draftClient=authorizedMode?new TeacherDraftClient((path,options)=>fetch(path.replace('/api/dev/teacher-workspace',teacherApiBase),options)):null;
 let draftBusy=false,formOpenSequence=0;
 if(authorizedMode){document.querySelector('.content').hidden=true;$('nav-count').textContent='—';}
 const icon=name=>`<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
@@ -80,11 +81,11 @@ async function openForm(id){
   const sequence=++formOpenSequence;
   if(authorizedMode){
     try{
-      const response=await fetch('/api/dev/teacher-workspace/task',{credentials:'same-origin',cache:'no-store'});
+      const response=await fetch(teacherApiBase+'/task',{credentials:'same-origin',cache:'no-store'});
       if(!response.ok)throw new Error('授權無法使用，請重新驗證。');
       const task=await response.json(),form=task.questionnaires.find(f=>f.id===id);
       if(!form)throw new Error('找不到可填寫的任務。');
-      if(form.definition?.schemaVersion==='forms-v2'){location.assign('/structured-questionnaire.html?role=teacher&taskId='+encodeURIComponent(form.taskId));return;}
+      if(form.definition?.schemaVersion==='forms-v2'){location.assign('/structured-questionnaire.html?role=teacher&taskId='+encodeURIComponent(form.taskId)+(teacherMode==='parent-authorized'?'&mode=parent-authorized':''));return;}
       const record=draftClient.record(form);
       if(!record.loaded||!state.forms[id]||state.forms[id].taskId!==form.taskId){
         const saved=record.loaded?record.snapshot:await draftClient.load(form);
@@ -177,7 +178,7 @@ $('form-error').hidden=true;captureCurrentInput();$('review-line').textContent=c
 $('cancel-submit').addEventListener('click',()=>$('confirm-dialog').close());
 $('confirm-submit').addEventListener('click',async()=>{if(authorizedMode){await submitAssigned();return;}if(!current||draft(current.id).submittedAt)return;$('confirm-submit').disabled=true;state.forms[current.id]={...draft(current.id),answers:readAnswers(),note:$('observation').value,submittedAt:Date.now()};if(!persist()){state.forms[current.id].submittedAt=null;$('confirm-submit').disabled=false;return;}$('confirm-dialog').close();const n=completed();$('success-title').textContent=n===forms.length?'本次填答已全部完成':'本份問卷已完成';$('success-description').textContent=sharedMode?'答案已保存。':n===forms.length?'本次問卷已完成。':`謝謝老師，尚有 ${forms.length-n} 份指定問卷待完成。`;$('receipt-form').textContent=current.title;$('receipt-respondent').textContent=draft(current.id).respondent;$('receipt-date').textContent=draft(current.id).date;$('receipt-time').textContent=formatter.format(draft(current.id).submittedAt);$('receipt-progress').textContent=`${n} / ${forms.length} 份`;$('success-actions').innerHTML='';if(n<forms.length){const next=forms.find(f=>!draft(f.id).submittedAt),b=document.createElement('button');b.type='button';b.className='btn';b.textContent='繼續下一份問卷';b.addEventListener('click',()=>openForm(next.id));$('success-actions').append(b);}const b=document.createElement('button');b.type='button';b.className='btn secondary';b.textContent=n===forms.length?'查看本次完成狀態':'返回任務首頁';b.addEventListener('click',()=>{renderHome();navigate('home');});$('success-actions').append(b);renderHome();navigate('success');});
 for(const id of ['reset-demo','help-reset'])$(id).addEventListener('click',()=>$('reset-dialog').showModal());$('cancel-reset').addEventListener('click',()=>$('reset-dialog').close());$('confirm-reset').addEventListener('click',()=>{state=fresh();current=null;persist();$('reset-dialog').close();renderHome();navigate('home');toast('已重設示範，可以重新體驗。');});
-async function leaveAuthorizedWorkspace(){if(!await saveDraft(true))return;try{const r=await fetch('/api/dev/teacher-workspace/logout',{method:'POST',credentials:'same-origin',cache:'no-store'});if(!r.ok)throw new Error();location.assign('/?role=teacher');}catch{toast('暫時無法登出，請稍後重試。');}}
+async function leaveAuthorizedWorkspace(){if(!await saveDraft(true))return;try{const r=await fetch(teacherApiBase+'/logout',{method:'POST',credentials:'same-origin',cache:'no-store'});if(!r.ok)throw new Error();location.assign('/?role=teacher');}catch{toast('暫時無法登出，請稍後重試。');}}
 let pendingSubmission=null;
 $('confirm-dialog').addEventListener('cancel',event=>{if(pendingSubmission)event.preventDefault();});
 async function submitAssigned(){
@@ -190,7 +191,7 @@ async function submitAssigned(){
   pendingSubmission??={key:crypto.randomUUID(),json};
   const button=$('confirm-submit');button.disabled=true;button.textContent='正在保存…';$('cancel-submit').disabled=true;
   try{
-    const response=await fetch(`/api/dev/teacher-workspace/tasks/${current.taskId}/submit`,{method:'POST',credentials:'same-origin',cache:'no-store',
+    const response=await fetch(`${teacherApiBase}/tasks/${current.taskId}/submit`,{method:'POST',credentials:'same-origin',cache:'no-store',
       headers:{'Content-Type':'application/json','Idempotency-Key':pendingSubmission.key,'X-Teacher-Submission':'1'},body:pendingSubmission.json});
     const receipt=await response.json();
     if(!response.ok){if(response.status<500)pendingSubmission=null;throw new Error(receipt.message||'暫時無法提交，請重試。');}
@@ -233,7 +234,7 @@ function applyTask(task){
 }
 async function loadAssignedTask(){
   try{
-    const response=await fetch('/api/dev/teacher-workspace/task',{credentials:'same-origin',cache:'no-store'});
+    const response=await fetch(teacherApiBase+'/task',{credentials:'same-origin',cache:'no-store'});
     if(!response.ok)throw new Error('unavailable');
     applyTask(await response.json());
   }catch{

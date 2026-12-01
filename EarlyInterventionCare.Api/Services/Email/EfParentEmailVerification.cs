@@ -17,6 +17,7 @@ public sealed class ParentMvpOptions
     public string ApprovedEmail { get; set; } = "";
     public string SyntheticEmail { get; set; } = "";
     public string OtpHmacKey { get; set; } = "";
+    public Guid[] TeacherTaskIds { get; set; } = [];
     public Guid[] AdditionalTaskIds { get; set; } = [];
     public Guid[] AllowedTaskIds => new[] { TaskId }.Concat(AdditionalTaskIds).Where(x => x != Guid.Empty).Distinct().ToArray();
     public Guid TaskId { get; set; }

@@ -5,7 +5,7 @@ const {spawn}=require('node:child_process');
 const temporary=process.env.EARLYCARE_PARENT_BROWSER_EVIDENCE||fs.mkdtempSync(path.join(os.tmpdir(),'earlycare-parent-mvp-browser-'));
 fs.mkdirSync(temporary,{recursive:true});
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const base='https://127.0.0.1:5395';
+const base=process.env.EARLYCARE_FORMS_BROWSER_BASE||'https://127.0.0.1:5395';
 function fixture(route){if(!route.startsWith('/_acceptance/'))throw Error('fixture only');return new Promise((resolve,reject)=>https.get(base+route,{rejectUnauthorized:false},r=>{let body='';r.setEncoding('utf8');r.on('data',x=>body+=x);r.on('end',()=>r.statusCode===200?resolve(body):reject(Error('fixture HTTP '+r.statusCode)));}).on('error',reject));}
 let passed=0;const evidence=[];function check(value,label){assert.ok(value,label);passed++;evidence.push({label,result:'PASS'});}
 class CDP{
@@ -64,8 +64,8 @@ let processHandle,cdp;
  await click('[data-action=bind]');await cdp.until("!!document.querySelector('#binding-code')");
  await fill('#binding-code',invite.invitationCode);await submit('#account-bind');await cdp.until("!!document.querySelector('.parent-entry-consent[open]')");
  for(const [w,h] of [[1440,900],[390,844],[768,1024]])await geometry('consent',w,h,'.parent-entry-consent[open]');
- await cdp.evaluate("document.querySelector('[name=dataUse]').click();document.querySelector('[name=teacher][value=DECLINED]').click()");await submit('.parent-entry-consent form');
- await cdp.until("!!document.querySelector('[data-parent-task]')");check(true,'bind and persisted Consent permit tasks even with teacher declined');
+ await click('[name=dataUse]');await submit('.parent-entry-consent form');
+ await cdp.until("!!document.querySelector('[data-parent-task]')");check(true,'bind and persisted Consent permit tasks with teacher consent left unchecked');
  await click('[data-parent-task]');await cdp.until("!!document.querySelector('.parent-answer-form')");
  for(const [w,h] of [[1440,900],[390,844],[768,1024]])await geometry('questionnaire',w,h,'#modal');
  await set(1440,900);await fill('[name=respondentName]','合成祖父母');await fill('[name=filledOn]',new Date(Date.now()+8*3600000).toISOString().slice(0,10));await fill('[name=relationship]','GRANDPARENT');await click('[name=answer-0][value=yes]');await click('[data-form-save]');
@@ -75,7 +75,8 @@ let processHandle,cdp;
  await submit('.parent-answer-form');await cdp.until("!!document.querySelector('.parent-receipt')");check(true,'submit displays server receipt');
  for(const [w,h] of [[1440,900],[390,844],[768,1024]])await geometry('receipt',w,h,'#modal');
  await cdp.send('Page.reload',{ignoreCache:true});await cdp.until("!!document.querySelector('[data-action=bind]:not(:disabled)')");await click('[data-page=tasks]');await cdp.until("!!document.querySelector('[data-parent-task][data-submitted=true]')");await click('[data-parent-task]');await cdp.until("!!document.querySelector('.parent-receipt')");check(true,'reload obtains persisted completion state and receipt');
- await click('[data-close-definition]');await click('[data-parent-signout]');await cdp.until("location.pathname==='/parent-mvp-login.html'");check(await cdp.evaluate("sessionStorage.getItem('earlycare.parent.mvp.accessToken')===null"),'signout removes parent session and returns login');
+ await click('[data-close-definition]');await click('[data-parent-signout]');await cdp.until("location.pathname==='/' && location.search==='?role=parent'");check(await cdp.evaluate("sessionStorage.getItem('earlycare.parent.mvp.accessToken')===null"),'signout removes parent session and returns login');
+ check(await cdp.evaluate("document.querySelectorAll('.role-tab').length===3 && document.querySelector('#tab-parent').getAttribute('aria-selected')==='true' && !document.querySelector('#parent-email').disabled"),'signout returns unified three-role login with active parent Email input');
  check(cdp.errors.length===0,'no unhandled browser JavaScript exceptions');
  fs.writeFileSync(path.join(temporary,'results.json'),JSON.stringify({passed,failed:0,evidence,transport:'loopback Kestrel HTTPS with test-only ephemeral certificate exception; independent MySQL; synthetic OTP delivery, no actual mail'},null,2));
  console.log(`RESULT: ${passed} PASS, 0 FAIL; evidence ${temporary}`);

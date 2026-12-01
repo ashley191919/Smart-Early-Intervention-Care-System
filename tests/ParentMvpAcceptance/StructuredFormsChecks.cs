@@ -28,6 +28,7 @@ internal static class StructuredFormsChecks
         }
         var ctx=await Ok(await client.GetAsync("/api/parent/consent/context"),"consent context");
         await Ok(await client.PostAsJsonAsync("/api/parent/consent",new {documentVersionId=ids.Document,contentHash=ctx.GetProperty("document").GetProperty("contentHash").GetString(),caseId=ids.Case,dataUseDecision="AGREED",teacherParticipation="DECLINED",requestId=Guid.NewGuid()}),"parent Consent gates structured forms");
+        await ParentTeacherChecks.Run(client, options, ids, tasks, check);
         var list=await Ok(await client.GetAsync($"/api/parent/cases/{ids.Case}/tasks"),"parent list includes structured tasks");
         check(list.GetArrayLength()==4,"four parent forms, no synthetic single-question or teacher form");
         foreach(var code in new[]{"FJUH_INTAKE","FJUH_SATISFACTION"})
@@ -73,7 +74,7 @@ internal static class StructuredFormsChecks
         await Ok(await client.SendAsync(submit),"school real MySQL submit");
         await using(var db=new ApplicationDbContext(options)){var row=await db.QuestionnaireResponses.AsNoTracking().SingleAsync(x=>x.TaskId==schoolTask);check(row.ParentAuthorUserId==null&&row.SubmittedByGrantId!=null,"school response has grant author, no parent author");}
     }
-    private static QuestionnaireAnswer[] Answers(JsonElement root)
+    internal static QuestionnaireAnswer[] Answers(JsonElement root)
     {
         var result=new List<QuestionnaireAnswer>();
         foreach(var q in root.GetProperty("questions").EnumerateArray())

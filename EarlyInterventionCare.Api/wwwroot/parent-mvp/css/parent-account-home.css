@@ -1,0 +1,43 @@
+.parent-workspace .content > :is(.heading, #page-content, .footer) {
+  max-width: 1120px;
+  margin-inline: auto;
+}
+
+.parent-workspace .parent-account-home {
+  grid-template-columns: minmax(0, 1fr) minmax(210px, 26%);
+  align-items: start;
+}
+
+.parent-account-home .account-card { margin-bottom: 0; }
+.parent-account-home .teacher-share-card .btn { width: 100%; }
+.parent-workspace .stat { min-width: 0; }
+.parent-workspace .stat-icon { flex: none; }
+.parent-identity-menu { position: relative; }
+.parent-identity-menu summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  list-style: none;
+}
+.parent-identity-menu summary::-webkit-details-marker { display: none; }
+.parent-identity-menu summary strong,
+.parent-identity-menu summary small { display: block; }
+.parent-identity-menu summary small { color: var(--muted); }
+.parent-identity-menu .workspace-logout {
+  position: absolute;
+  z-index: 2;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: white;
+  color: var(--dark);
+  box-shadow: var(--shadow);
+}
+
+@media (max-width: 800px) {
+  .parent-workspace .parent-account-home { grid-template-columns: minmax(0, 1fr); }
+}

@@ -26,6 +26,10 @@ internal static class StructuredFormsFixture
             db.Add(version);
             var task = new QuestionnaireTask { TaskId = Guid.NewGuid(), CaseId = role == "TEACHER" ? CoreDevelopmentSeed.CaseId : caseId, QuestionnaireId = questionnaire.QuestionnaireId, QuestionnaireVersionId = version.QuestionnaireVersionId, RespondentRole = role, AssignmentRound = 1, TaskStatus = "PENDING", CreatedAtUtc = now, UpdatedAtUtc = now };
             db.Add(task); result.Add(code, task.TaskId);
+            if(role=="TEACHER"){
+                var parentTeacherTask=new QuestionnaireTask { TaskId=Guid.NewGuid(),CaseId=caseId,QuestionnaireId=questionnaire.QuestionnaireId,QuestionnaireVersionId=version.QuestionnaireVersionId,RespondentRole="TEACHER",AssignmentRound=1,TaskStatus="PENDING",CreatedAtUtc=now,UpdatedAtUtc=now };
+                db.Add(parentTeacherTask);result.Add(code+"_PARENT",parentTeacherTask.TaskId);
+            }
         }
         await db.SaveChangesAsync();return result;
     }

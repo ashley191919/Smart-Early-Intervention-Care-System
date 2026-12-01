@@ -155,8 +155,8 @@ if (realMail)
 else builder.Services.AddSingleton<IParentOtpDelivery>(delivery);
 builder.Services.AddScoped<IParentEmailVerification, EfParentEmailVerification>();
 builder.Services.AddScoped<ParentEmailAuthenticationService>();builder.Services.AddScoped<ParentActorProvider>();builder.Services.AddScoped<ParentConsentService>();
-builder.Services.AddScoped<ParentBindingService>();builder.Services.AddScoped<ParentTaskWorkflow>();builder.Services.AddScoped<CaseAccessService>();builder.Services.AddSingleton<QuestionnaireAnswerValidator>();
-builder.Services.Configure<ParentMvpOptions>(o => { o.Enabled = true; o.SyntheticEmail = "parent@example.invalid"; o.DeliveryMode = realMail ? "Smtp" : "Synthetic"; o.ApprovedEmail = realMail ? loginEmail : ""; o.OtpHmacKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)); o.TaskId = formTasks.TryGetValue("SNAP_IV", out var primaryFormTask) ? primaryFormTask : ids.Task; o.AdditionalTaskIds = formTasks.Where(x => x.Key != "FJUH_SCHOOL").Select(x => x.Value).ToArray(); });
+builder.Services.AddScoped<ParentBindingService>();builder.Services.AddScoped<ParentTaskWorkflow>();builder.Services.AddScoped<ParentTeacherService>();builder.Services.AddScoped<CaseAccessService>();builder.Services.AddSingleton<QuestionnaireAnswerValidator>();
+builder.Services.Configure<ParentMvpOptions>(o => { o.Enabled = true; o.TeacherTaskIds = formTasks.TryGetValue("FJUH_SCHOOL_PARENT",out var teacherTask) ? [teacherTask] : []; o.SyntheticEmail = "parent@example.invalid"; o.DeliveryMode = realMail ? "Smtp" : "Synthetic"; o.ApprovedEmail = realMail ? loginEmail : ""; o.OtpHmacKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)); o.TaskId = formTasks.TryGetValue("SNAP_IV", out var primaryFormTask) ? primaryFormTask : ids.Task; o.AdditionalTaskIds = formTasks.Where(x => x.Key != "FJUH_SCHOOL").Select(x => x.Value).ToArray(); });
 builder.Services.Configure<ParentModuleOptions>(o => { o.ConsentEnabled = true; o.DocumentVersionId = ids.Document; o.ScopeCode = "CASE"; });
 if (installForms)
 {
