@@ -3,9 +3,11 @@
  'use strict';const $=id=>document.getElementById(id),params=new URLSearchParams(location.search),fields=window.EarlyCareFormFields;
  const role=params.get('role')==='teacher'?'teacher':'parent',taskId=params.get('taskId'),template=params.get('template');
  const uuid=x=>typeof x==='string'&&/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(x);
- const back=role==='teacher'?'/teacher-workspace.html':'/parent-mvp-workspace.html';$('back').href=back;$('complete-back').href=back;
- const form=$('answer-form');let replayReceipt=null,definition,revision=null,busy=false,pending=null,baseline='',conflict=false,submitted=false,api,client;
  const isTemplate=!!template&&!taskId;
+ const back=isTemplate?'/questionnaire-library.html':role==='teacher'?'/teacher-workspace.html':'/parent-mvp-workspace.html';
+ $('back').href=back;$('complete-back').href=back;
+ if(isTemplate){$('back').textContent='返回空白表單';$('signout').closest('details').hidden=true;}
+ const form=$('answer-form');let replayReceipt=null,definition,revision=null,busy=false,pending=null,baseline='',conflict=false,submitted=false,api,client;
  function error(e){$('error').textContent=e.message||'目前無法完成操作，請稍後重試。';$('error').hidden=false;}
  function lock(){form.querySelectorAll('input,select,textarea,button').forEach(e=>e.disabled=busy||submitted);
   if(!busy&&!submitted){fields.sync($('fields'),definition.questions);$('save').disabled=!!pending||conflict;$('submit').disabled=conflict;

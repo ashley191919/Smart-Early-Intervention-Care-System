@@ -63,19 +63,35 @@ let processHandle,cdp;
  const ids=JSON.parse(await fixture('/_acceptance/ids'));
  const tasks=await cdp.evaluate(`fetch('/api/parent/cases/${ids.case}/tasks',{headers:{Authorization:'Bearer '+sessionStorage.getItem('earlycare.parent.mvp.accessToken')}}).then(r=>r.json())`);
  check(tasks.length===4,'parent list shows SNAP Clancy intake satisfaction only');
+ await click('[data-page=tasks]');
  async function fillStructured(){
   await fill('[name=respondentName]','合成填表人');await fill('[name=filledOn]','2026-12-01');
   await cdp.evaluate("(()=>{const f=document.querySelector('#answer-form');f.elements.relationship.value='MOTHER';const gate=Array.from(f.querySelectorAll('[data-field]')).find(x=>x.querySelector('legend').textContent.includes('是否於本院接受療育'));if(gate)gate.querySelector('input[value=\"2\"]').checked=true;for(const e of f.querySelectorAll('input[required]')){if(e.type==='radio'){if(!f.querySelector('input[name=\"'+e.name+'\"]:checked'))e.checked=true;}else if(e.type==='date')e.value='2026-12-01';else if(!e.value)e.value='合成兒童';}f.querySelectorAll('textarea').forEach(e=>e.value='合成補充觀察');const choices=f.querySelectorAll('input[type=checkbox]');if(choices[0])choices[0].checked=true;const n=f.querySelector('input[type=number]');if(n)n.value='2';f.dispatchEvent(new Event('input',{bubbles:true}));})()");
  }
  for(const title of ['早療評估個案基本資料','滿意度']){
   const task=tasks.find(t=>t.questionnaireTitle.includes(title));assert(task);
-  await cdp.send('Page.navigate',{url:base+`/structured-questionnaire.html?role=parent&taskId=${task.taskId}`});await cdp.until("document.querySelector('#answer-form').hidden===false");
+  const taskButton=`[data-parent-task="${task.taskId}"]`;
+  await cdp.until(`!!document.querySelector(${JSON.stringify(taskButton)})`);
+  await click(taskButton);
+  await cdp.until(`location.pathname==='/structured-questionnaire.html'&&new URLSearchParams(location.search).get('taskId')===${JSON.stringify(task.taskId)}&&document.querySelector('#answer-form')?.hidden===false`);
+  check(true,'parent task list opens the assigned form '+title);
   await fillStructured();check(await cdp.evaluate("document.querySelector('#answer-form').checkValidity()"),'parent structured form valid '+title);
   await click('#save');await cdp.until("document.querySelector('#status').textContent.startsWith('上次保存')");check(true,'parent typed draft saves '+title);
   await reload();await cdp.until("document.querySelector('[name=respondentName]').value==='合成填表人'");check(await cdp.evaluate("Array.from(document.querySelectorAll('textarea')).every(e=>e.value==='合成補充觀察')"),'typed drafts restored '+title);
   await cdp.evaluate('window.confirm=()=>true');await submit('#answer-form');await cdp.until("!document.querySelector('#completed').hidden");check(true,'parent submit server receipt '+title);
   await geometry('live-'+task.questionnaireId,1440,900);
   await reload();await cdp.until("!document.querySelector('#completed').hidden");check(true,'parent refresh reads receipt '+title);
+  await click('#complete-back');
+  await cdp.until("location.pathname==='/parent-mvp-workspace.html'&&!!document.querySelector('[data-page=tasks]')");
+  await click('[data-page=tasks]');
+  const completedTaskButton=taskButton+'[data-submitted="true"]';
+  await cdp.until(`!!document.querySelector(${JSON.stringify(completedTaskButton)})`);
+  await click(completedTaskButton);
+  await cdp.until("location.pathname==='/structured-questionnaire.html'&&document.querySelector('#completed')?.hidden===false");
+  check(true,'parent task list reopens the submitted receipt '+title);
+  await click('#complete-back');
+  await cdp.until("location.pathname==='/parent-mvp-workspace.html'&&!!document.querySelector('[data-page=tasks]')");
+  await click('[data-page=tasks]');
  }
  const invitation=JSON.parse(await fixture('/_acceptance/school-invitation'));
  await cdp.send('Page.navigate',{url:base+'/?role=teacher#code='+encodeURIComponent(invitation.authorizationCode)});await cdp.until("document.querySelector('#teacher-code').value.length>0");await submit('#teacher-form');

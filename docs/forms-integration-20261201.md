@@ -42,10 +42,10 @@ Snapshot 明確標示 `schemaVersion: forms-v2`；舊快照繼續採原單選驗
 - Node：525 PASS、0 FAIL、0 SKIP（包含新增欄位、型態、跳題與轉義測試）。一次併行執行有 worker 檔案測試失敗，單檔重跑通過；最終用 concurrency=1 完整通過，未放寬斷言。
 - 結構化伺服器驗證：47 PASS、0 FAIL。
 - 既有問卷 Phase 2-2：158 PASS，含草稿、scope、revision、idempotency、rollback。
-- 空白表單 Edge：27 PASS；三份原表所有控制、滿意度跳題、內容檢查及 1440×900／390×844／768×1024 無橫向溢出，臨時 viewport 已還原。
+- 空白表單 Edge：30 PASS，涵蓋三份原表的填寫控制、滿意度跳題、內容檢查及返回表單清單。1440×900／390×844／768×1024 均無橫向溢出，臨時 viewport 已還原。
 - 獨立 MySQL 基線：42 PASS；基線重啟 3 PASS。
 - 新表單 HTTP／MySQL：37 PASS；重啟查回 7 PASS（含 migration 計數）。家長基本資料與滿意度已保存、提交、同 key 重送查原回執；家長不可讀學校任務；教師 60 題及三段觀察可保存、提交。
-- 真瀏覽器＋Kestrel HTTPS＋合成 MySQL：19 PASS，完成合成 OTP→綁定→同意→兩份家長表單草稿／重開／提交／回執，以及教師授權→學校問卷草稿／重開／提交／回執。其後新程序重啟查回再 7 PASS。
+- 真瀏覽器＋Kestrel HTTPS＋合成 MySQL：23 PASS，完成合成 OTP→綁定→同意→從「我的問卷」開啟兩份表單、保存草稿、重開、提交及重新查看回執，以及教師授權→學校問卷草稿／重開／提交／回執。其後新程序重啟查回再 7 PASS。
 - 本輪瀏覽器信件為合成 delivery，未重寄使用者真實信箱；HTTPS 測試僅在獨立無頭瀏覽器對臨時 localhost 憑證例外，不修改產品 TLS 驗證。
 
 證據：`docs/evidence/forms-20261201/`。各數字是不同驗證層，不代表同數量的獨立臨床情境。

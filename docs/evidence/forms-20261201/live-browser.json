@@ -1,5 +1,5 @@
 {
-  "passed": 19,
+  "passed": 23,
   "failed": 0,
   "evidence": [
     {
@@ -8,6 +8,10 @@
     },
     {
       "label": "parent list shows SNAP Clancy intake satisfaction only",
+      "result": "PASS"
+    },
+    {
+      "label": "parent task list opens the assigned form 早療評估個案基本資料",
       "result": "PASS"
     },
     {
@@ -27,11 +31,19 @@
       "result": "PASS"
     },
     {
-      "label": "live-58cd3bb3-251b-456c-9bb8-aed4ab1a9d5f no horizontal overflow 1440x900",
+      "label": "live-eb1c0f43-2ba3-449b-bb35-e2991f4b9bbe no horizontal overflow 1440x900",
       "result": "PASS"
     },
     {
       "label": "parent refresh reads receipt 早療評估個案基本資料",
+      "result": "PASS"
+    },
+    {
+      "label": "parent task list reopens the submitted receipt 早療評估個案基本資料",
+      "result": "PASS"
+    },
+    {
+      "label": "parent task list opens the assigned form 滿意度",
       "result": "PASS"
     },
     {
@@ -51,11 +63,15 @@
       "result": "PASS"
     },
     {
-      "label": "live-ca52e805-0475-4496-b59b-5fd0bcaa4716 no horizontal overflow 1440x900",
+      "label": "live-822f8a8b-8aa6-4d5a-8320-b3358b7b675a no horizontal overflow 1440x900",
       "result": "PASS"
     },
     {
       "label": "parent refresh reads receipt 滿意度",
+      "result": "PASS"
+    },
+    {
+      "label": "parent task list reopens the submitted receipt 滿意度",
       "result": "PASS"
     },
     {

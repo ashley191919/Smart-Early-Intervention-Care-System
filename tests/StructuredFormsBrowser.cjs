@@ -43,6 +43,7 @@ let processHandle,cdp;
   await cdp.until("document.querySelector('#answer-form')?.hidden===false");
   check(await cdp.evaluate(`document.querySelectorAll('[data-field]').length===${item.questionCount}`),'all source fields rendered '+code);
   check(await cdp.evaluate("document.querySelector('#save').hidden&&document.querySelector('#reload').hidden&&document.querySelector('#submit').textContent==='檢查內容'"),'blank templates never claim server save '+code);
+  check(await cdp.evaluate("document.querySelector('#back').pathname==='/questionnaire-library.html'&&document.querySelector('#signout').closest('details').hidden"),'blank forms link back to the library without session controls '+code);
   if(code==='FJUH_SATISFACTION'){
    await cdp.evaluate("(()=>{const box=Array.from(document.querySelectorAll('[data-field]')).find(x=>x.querySelector('legend').textContent.includes('是否於本院接受療育'));box.querySelector('input[value=\"2\"]').click();})()");
    check(await cdp.evaluate("document.querySelectorAll('[data-field][hidden]').length===14"),'14 therapy ratings skipped for no local therapy');
