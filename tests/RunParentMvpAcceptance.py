@@ -17,6 +17,7 @@ import time
 parser = argparse.ArgumentParser()
 parser.add_argument('--mysql-bin', default='C:/Program Files/MySQL/MySQL Server 8.0/bin')
 parser.add_argument('--browser', action='store_true')
+parser.add_argument('--interactive', action='store_true', help='Keep the isolated HTTPS fixture running for manual testing; Ctrl+C stops only its own processes.')
 args = parser.parse_args()
 repo = Path(__file__).resolve().parent.parent
 binary = Path(args.mysql_bin)
@@ -43,7 +44,7 @@ def logged(command, label, env=None):
 
 try:
     free_port(33376)
-    if args.browser:
+    if args.browser or args.interactive:
         free_port(5395)
     with (root/'initialize.log').open('w') as log:
         run([str(binary/'mysqld.exe'), '--no-defaults', '--initialize-insecure',
@@ -83,8 +84,10 @@ try:
     logged(['dotnet',dll], 'api', env)
     env['EARLYCARE_PARENT_ACCEPTANCE_RESULT'] = str(root/'api-restart-results.json')
     logged(['dotnet',dll,'--verify-persistence'], 'api-restart', env)
-    if args.browser:
-        env = fixture('browser')
+    if args.browser or args.interactive:
+        env = fixture('manual' if args.interactive else 'browser')
+        if args.interactive:
+            env['EARLYCARE_PARENT_ACCEPTANCE_USE_LOCAL_CERT'] = '1'
         host_log = (root/'host.log').open('w'); handles.append(host_log)
         host = subprocess.Popen(['dotnet',dll,'--serve'],cwd=repo,env=env,stdout=host_log,stderr=host_log,creationflags=flags)
         for attempt in range(100):
@@ -96,11 +99,20 @@ try:
             time.sleep(.2)
         else:
             raise RuntimeError('Synthetic HTTPS fixture readiness timed out.')
-        env['EARLYCARE_PARENT_BROWSER_EVIDENCE'] = str(root/'screenshots')
-        logged(['node','tests/ParentMvpBrowserAcceptance.cjs'], 'browser', env)
-        host.terminate(); host.wait(timeout=15); host = None
-        logged(['dotnet',dll,'--verify-persistence'], 'browser-restart', env)
+        if args.interactive:
+            print('Manual parent test: https://localhost:5395/parent-mvp-login.html', flush=True)
+            print('Synthetic account: parent@example.invalid; mailbox /_acceptance/mailbox; invitation /_acceptance/invitation', flush=True)
+            print('No real mail, no shared Staging. Ctrl+C closes this fixture. Evidence: '+str(root), flush=True)
+            while host.poll() is None:
+                time.sleep(1)
+        else:
+            env['EARLYCARE_PARENT_BROWSER_EVIDENCE'] = str(root/'screenshots')
+            logged(['node','tests/ParentMvpBrowserAcceptance.cjs'], 'browser', env)
+            host.terminate(); host.wait(timeout=15); host = None
+            logged(['dotnet',dll,'--verify-persistence'], 'browser-restart', env)
     print('Evidence:',root)
+except KeyboardInterrupt:
+    print('Stopped manual synthetic fixture.', flush=True)
 except subprocess.CalledProcessError as error:
     # Do not print connection environment or SQL input containing the generated password.
     (root/'failed-command.log').write_text(str(error.stdout or '')+str(error.stderr or ''), encoding='utf-8')

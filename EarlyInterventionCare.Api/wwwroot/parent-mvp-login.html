@@ -10,10 +10,10 @@
   <link rel="stylesheet" href="/parent-mvp/css/login.css?v=20261006-hospital-mark">
 
 
-  <link rel="stylesheet" href="/parent-mvp/css/parent-login.css?v=20261011-shared-style">
+  <link rel="stylesheet" href="/parent-mvp/css/parent-login.css?v=20261201-email-entry">
   <script src="/parent-mvp/js/parent-session.js?v=20261015-account" defer></script>
   <script src="/parent-mvp/js/parent-otp-client.js?v=20261019-email" defer></script>
-  <script src="/parent-mvp/js/parent-login.js?v=20261019-email" defer></script>
+  <script src="/parent-mvp/js/parent-login.js?v=20261201-email-entry" defer></script>
 
 
 
@@ -50,9 +50,16 @@
           <div class="parent-otp-actions"><button type="button" class="parent-text-button" id="parent-change-email">更換電子郵件</button><button type="button" class="parent-text-button" id="parent-resend" disabled>重新取得驗證碼</button></div>
         </form>
       </section>
-
-
+      <section class="faq-section" aria-label="登入協助">
+        <button class="faq-button" id="parent-open-faq" type="button"><span class="help-icon" aria-hidden="true">?</span>系統操作說明與常見問題 (FAQ)</button>
+      </section>
     </section>
+    <footer class="page-footer"><p>天主教輔仁大學附設醫院</p><p class="copyright">© 2026 Fu Jen Catholic University Hospital. All rights reserved.</p></footer>
   </main>
+  <dialog id="parent-login-help" aria-labelledby="parent-login-help-title">
+    <div class="dialog-header"><h2 id="parent-login-help-title">家長登入協助</h2><button class="close-button" type="button" data-close-login-help aria-label="關閉登入協助">×</button></div>
+    <div class="parent-login-help-copy"><h3>如何登入？</h3><p>輸入提供給醫療團隊的電子郵件，取得本次驗證碼。驗證成功後會自動進入家長工作台。</p><h3>第一次使用需要什麼？</h3><p>登入後，使用醫護提供的邀請碼綁定孩子。邀請碼不是登入驗證碼，請勿提供給他人。</p><h3>無法取得驗證碼怎麼辦？</h3><p>請確認電子郵件是否正確，並檢查垃圾郵件匣。若仍無法完成，請聯絡承辦窗口確認帳號及收信方式。</p></div>
+    <button class="primary-button" type="button" data-close-login-help>我知道了</button>
+  </dialog>
 </body>
 </html>

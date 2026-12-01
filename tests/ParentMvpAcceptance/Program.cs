@@ -98,7 +98,13 @@ var delivery = new SyntheticParentOtpDelivery();
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "ParentAcceptance", WebRootPath = Path.GetFullPath("EarlyInterventionCare.Api/wwwroot") });
 builder.Logging.ClearProviders();
 X509Certificate2? certificate = null;
-if (serve)
+if (serve && Environment.GetEnvironmentVariable("EARLYCARE_PARENT_ACCEPTANCE_USE_LOCAL_CERT") == "1")
+{
+    // Manual loopback use: reuse the user's existing ASP.NET localhost development certificate.
+    // No certificate is created, exported, installed or trusted by this option.
+    builder.WebHost.ConfigureKestrel(o => o.Listen(System.Net.IPAddress.Loopback, 5395, l => l.UseHttps()));
+}
+else if (serve)
 {
     using var rsa = RSA.Create(2048); var request = new CertificateRequest("CN=localhost", rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
     var names = new SubjectAlternativeNameBuilder(); names.AddDnsName("localhost"); names.AddIpAddress(System.Net.IPAddress.Loopback); request.CertificateExtensions.Add(names.Build());

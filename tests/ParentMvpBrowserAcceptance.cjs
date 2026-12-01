@@ -48,6 +48,14 @@ let processHandle,cdp;
    await cdp.screenshot(label+'-'+w);
  };
  await set(1440,900);await cdp.send('Page.navigate',{url:base+'/parent-mvp-login.html'});await cdp.until("!!document.querySelector('#parent-email:not(:disabled)')");
+ check(await cdp.evaluate("!document.querySelector('a[href*=workspace]')"),'login has no unauthenticated workspace shortcut');
+ check(await cdp.evaluate("(()=>{const r=document.querySelector('.binding-info-icon').getBoundingClientRect();return r.width===16&&r.height===16&&getComputedStyle(document.querySelector('.binding-info-icon')).fill==='none';})()"),'binding info icon has bounded dimensions and outlined fill');
+ for(const [w,h] of [[1440,900],[390,844],[768,1024]]){
+   await geometry('login',w,h);
+   if(w===1440)check(await cdp.evaluate("document.documentElement.scrollHeight<=900&&document.querySelector('#parent-form .primary-button').getBoundingClientRect().bottom<=900&&document.querySelector('.faq-section').getBoundingClientRect().bottom<=900"),'desktop login and main actions fit 1440x900');
+   await click('#parent-open-faq');await geometry('login-help',w,h,'#parent-login-help');await click('#parent-login-help [data-close-login-help]');
+ }
+ await set(1440,900);
  await fill('#parent-email','parent@example.invalid');await submit('#parent-form');await cdp.until("!document.querySelector('#parent-otp-form').hidden");
  const code=await fixture('/_acceptance/mailbox');check(/^\d{6}$/.test(code),'OTP supplied by synthetic delivery, not fake login');
  await fill('#parent-otp',code==='000000'?'111111':'000000');await submit('#parent-otp-form');await cdp.until("!document.querySelector('#parent-otp-error').hidden");check(true,'wrong OTP displays safe UI error');
