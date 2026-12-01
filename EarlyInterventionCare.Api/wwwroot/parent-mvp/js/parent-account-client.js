@@ -6,8 +6,8 @@
    const id = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
    const method = options.method || "GET";
    const accepted = method === "GET" && (["/api/parent/profile","/api/parent/consent/context"].includes(path) ||
-    new RegExp("^/api/parent/(?:cases\\?page=[1-9]\\d{0,5}&pageSize=100|cases/"+id+"/tasks|tasks/"+id+"/(?:questionnaire|draft|receipt))$","i").test(path)) ||
-    method === "POST" && (["/api/parent/bindings","/api/parent/consent"].includes(path) ||
+    new RegExp("^/api/parent/(?:cases\\?page=[1-9]\\d{0,5}&pageSize=100|cases/"+id+"/(?:tasks|teacher-invitation)|tasks/"+id+"/(?:questionnaire|draft|receipt))$","i").test(path)) ||
+    method === "POST" && (new RegExp("^/api/parent/cases/"+id+"/teacher-(?:invitation|participation)$","i").test(path) || ["/api/parent/bindings","/api/parent/consent"].includes(path) ||
      new RegExp("^/api/parent/tasks/"+id+"/submit$","i").test(path)) ||
     method === "PUT" && new RegExp("^/api/parent/tasks/"+id+"/draft$","i").test(path);
    if (!accepted) throw Object.assign(new Error("此操作未開放。"),{status:400,code:"ROUTE_NOT_ALLOWED"});
@@ -78,9 +78,9 @@
       !validId(definition.questionnaireId) || !validId(definition.questionnaireVersionId) || !text(definition.title) || !text(definition.versionNumber) ||
       (definition.instructions != null && typeof definition.instructions !== "string") ||
       !Array.isArray(definition.questions) || !definition.questions.length || definition.questions.some(q =>
-       !q || !text(q.questionId) || !text(q.text) || q.type !== "singleChoice" ||
+       !q || !text(q.questionId) || !text(q.text) || (definition.schemaVersion === "forms-v2" ? !(root.EarlyCareFormFields || (typeof require === "function" ? require("./form-fields.js") : null))?.valid(q) : q.type !== "singleChoice") ||
        !Number.isInteger(q.order) || q.order < 1 || typeof q.requiredOnSubmit !== "boolean" ||
-       !Array.isArray(q.options) || !q.options.length || q.options.some(o => !o || typeof o.value !== "string" || !text(o.label)) || new Set(q.options.map(o => o.value)).size !== q.options.length) ||
+       !Array.isArray(q.options) || (definition.schemaVersion !== "forms-v2" && !q.options.length) || q.options.some(o => !o || typeof o.value !== "string" || !text(o.label)) || new Set(q.options.map(o => o.value)).size !== q.options.length) ||
       new Set(definition.questions.map(q => q.questionId)).size !== definition.questions.length)
    throw new Error("問卷內容格式有誤，請重新載入或聯絡醫療團隊。");
   return definition;

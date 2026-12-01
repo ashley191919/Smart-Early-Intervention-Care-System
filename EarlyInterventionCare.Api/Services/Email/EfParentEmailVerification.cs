@@ -13,8 +13,13 @@ namespace EarlyInterventionCare.Api.Services.Email;
 public sealed class ParentMvpOptions
 {
     public bool Enabled { get; set; }
+    public string DeliveryMode { get; set; } = "Synthetic";
+    public string ApprovedEmail { get; set; } = "";
     public string SyntheticEmail { get; set; } = "";
     public string OtpHmacKey { get; set; } = "";
+    public Guid[] TeacherTaskIds { get; set; } = [];
+    public Guid[] AdditionalTaskIds { get; set; } = [];
+    public Guid[] AllowedTaskIds => new[] { TaskId }.Concat(AdditionalTaskIds).Where(x => x != Guid.Empty).Distinct().ToArray();
     public Guid TaskId { get; set; }
 }
 
@@ -123,11 +128,11 @@ public sealed class EfParentEmailVerification(ApplicationDbContext db, IOptions<
     private (string Email, byte[] Key) Settings()
     {
         var o = options.Value;
-        if (!o.Enabled || !o.SyntheticEmail.EndsWith(".invalid", StringComparison.OrdinalIgnoreCase))
+        if (!o.Enabled)
             throw Error("EMAIL_LOGIN_UNAVAILABLE", 503);
         try
         {
-            var email = EmailAddressIdentity.LookupKey(o.SyntheticEmail);
+            var email = ParentOtpDeliveryPolicy.AllowedEmail(o);
             var key = Convert.FromBase64String(o.OtpHmacKey);
             if (key.Length == 32) return (email, key);
             CryptographicOperations.ZeroMemory(key);

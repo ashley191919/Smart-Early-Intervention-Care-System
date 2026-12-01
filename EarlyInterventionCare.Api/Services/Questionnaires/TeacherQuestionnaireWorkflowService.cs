@@ -9,10 +9,12 @@ using EarlyInterventionCare.Api.Services;
 
 namespace EarlyInterventionCare.Api.Services.Questionnaires;
 
-// Development fixture only. TODO(11): formal Case/Guardian scope and response-view policy.
+// Parent-issued grants revalidate Guardian, Consent and explicit Task scope in the same transaction.
+// Development fixtures retain their original fixed-Case restriction.
 // TODO(7): Case Status eligibility and completion/dashboard rules. Never mutate Case Status here.
 public sealed class TeacherQuestionnaireWorkflowService(ITeacherQuestionnaireStore store,
-    QuestionnaireAnswerValidator validator, TimeProvider clock, IAuditLogService audit)
+    QuestionnaireAnswerValidator validator, TimeProvider clock, IAuditLogService audit,
+    EarlyInterventionCare.Api.ParentModule.ParentTeacherService? parentGrants = null)
 {
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
     private DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(Now, TimeZoneInfo.FindSystemTimeZoneById("Taipei Standard Time")));
@@ -110,14 +112,25 @@ public sealed class TeacherQuestionnaireWorkflowService(ITeacherQuestionnaireSto
     private async Task<ITeacherQuestionnaireTransaction> Open(string? token, CancellationToken ct)
     {
         if (token is null || token.Length != 64 || !token.All(Uri.IsHexDigit)) throw Error("SESSION_REQUIRED", "請重新驗證授權碼。", 401);
-        return await store.OpenAsync(SHA256.HashData(Encoding.ASCII.GetBytes(token)), ct)
+        var tx = await store.OpenAsync(SHA256.HashData(Encoding.ASCII.GetBytes(token)), ct)
             ?? throw Error("SESSION_REQUIRED", "請重新驗證授權碼。", 401);
+        try
+        {
+            if (tx.Grant is { IsDevelopment: false } grant)
+            {
+                if (parentGrants is null) throw Error("GRANT_UNAVAILABLE", "授權無法使用。", 401);
+                await parentGrants.RequireGrantAsync(grant, ct);
+            }
+            return tx;
+        }
+        catch { await tx.DisposeAsync(); throw; }
     }
 
     private QuestionnaireTask RequireScope(ITeacherQuestionnaireTransaction tx, Guid taskId, bool allowReceipt)
     {
         var grant = tx.Grant; var session = tx.Session;
-        if (grant is not { IsDevelopment: true, RespondentRole: "TEACHER" } || grant.CaseId != CoreDevelopmentSeed.CaseId ||
+        if (grant is not { RespondentRole: "TEACHER" } ||
+            (grant.IsDevelopment ? grant.CaseId != CoreDevelopmentSeed.CaseId : parentGrants is null) ||
             session is null || session.GrantId != grant.GrantId || session.SessionExpiresAtUtc <= Now || grant.GrantStatus == "REVOKED")
             throw Error("GRANT_UNAVAILABLE", "授權無法使用。", 401);
         var receiptOnly = allowReceipt && grant.GrantStatus == "USED" && session.ReceiptExpiresAtUtc > Now;

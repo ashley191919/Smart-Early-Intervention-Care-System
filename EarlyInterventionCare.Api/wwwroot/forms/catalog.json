@@ -1,0 +1,42 @@
+[
+  {
+    "code": "SNAP_IV",
+    "title": "SNAP-IV 評量表",
+    "role": "PARENT",
+    "file": "snap_iv.json",
+    "version": "existing-source-v1",
+    "questionCount": 26
+  },
+  {
+    "code": "CLANCY",
+    "title": "克氏行為量表",
+    "role": "PARENT",
+    "file": "clancy.json",
+    "version": "existing-source-v1",
+    "questionCount": 14
+  },
+  {
+    "code": "FJUH_INTAKE",
+    "title": "輔仁大學附設醫院 早療評估個案基本資料",
+    "role": "PARENT",
+    "file": "fjuh_intake.json",
+    "version": "source-undated-20261201",
+    "questionCount": 141
+  },
+  {
+    "code": "FJUH_SATISFACTION",
+    "title": "輔大醫院早期療育兒童家長對早期療育服務滿意度調查表",
+    "role": "PARENT",
+    "file": "fjuh_satisfaction.json",
+    "version": "20220831",
+    "questionCount": 38
+  },
+  {
+    "code": "FJUH_SCHOOL",
+    "title": "自編學校行為問卷",
+    "role": "TEACHER",
+    "file": "fjuh_school.json",
+    "version": "20260930",
+    "questionCount": 63
+  }
+]

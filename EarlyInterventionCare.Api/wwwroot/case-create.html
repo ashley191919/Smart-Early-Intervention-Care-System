@@ -138,8 +138,9 @@
                         <fieldset class="contact-mode-switch" id="contact-mode-switch">
                             <legend>聯絡人來源</legend>
                             <label><input type="radio" name="contactMode" value="new" checked> 新增聯絡人</label>
-                            <label><input type="radio" name="contactMode" value="existing"> 選用既有聯絡人</label>
+                            <label><input type="radio" name="contactMode" value="existing" aria-describedby="contact-selection-unavailable"> 選用既有聯絡人</label>
                         </fieldset>
+                        <p id="contact-selection-unavailable" class="create-field-helper" role="status" hidden>目前無法查詢既有聯絡人。</p>
                         <div id="existing-contact-fields" hidden>
                             <div class="contact-selection-heading"><p>選擇已登記的聯絡人，再指定與本次兒童的關係。</p><button type="button" class="create-secondary-button" id="choose-contact">選擇聯絡人</button></div>
                             <div id="selected-contact" class="selected-contact" aria-live="polite">尚未選擇聯絡人</div>
@@ -203,8 +204,8 @@
         <div class="contact-picker-pagination"><button type="button" id="contacts-previous" class="create-secondary-button">上一頁</button><span id="contact-page-number"></span><button type="button" id="contacts-next" class="create-secondary-button">下一頁</button></div>
         <p class="create-field-helper">清單未提供總筆數；目前頁面滿 20 筆時可繼續查詢下一頁。</p>
     </dialog>
-    <script src="js/medical-contact-selection.js" defer></script>
-    <script src="js/case-create-contacts.js" defer></script>
+    <script src="js/medical-contact-selection.js?v=20261201-guardian1" defer></script>
+    <script src="js/case-create-contacts.js?v=20261201-guardian1" defer></script>
     <script src="js/case-create.js" defer></script>
     <script src="js/staff-header.js" defer></script>
 </body>

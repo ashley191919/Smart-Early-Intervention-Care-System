@@ -71,7 +71,9 @@
         const basic = node("div", undefined, "detail-basic-grid");
         basic.append(panel("兒童基本資料", [["姓名", value.name], ["性別", value.sex], ["出生日期", value.birthDate], ["身分證字號", value.nationalId], ["聯絡地址", value.address]]),
             panel("家長／主要聯絡人", [["聯絡人姓名", value.contactName], ["與兒童關係", value.relationship], ["手機號碼", value.phone], ["電子郵件", value.email]]));
-        panels[0].append(basic); panels[1].append(panel("追蹤摘要", [["聯絡紀錄", model.missing], ["預約資訊", model.missing], ["後續待辦", model.missing]]));
+        panels[0].append(basic);
+        window.MedicalParentBinding?.mount(panels[0]);
+        panels[1].append(panel("追蹤摘要", [["聯絡紀錄", model.missing], ["預約資訊", model.missing], ["後續待辦", model.missing]]));
         panels[3].append(panel("評估人員分配", [["狀態", "目前無法使用此功能。"]]));
         main.append(tabs, ...panels); activate(0);
         panels[2].append(panel("表單紀錄", [["狀態", model.missing]]));

@@ -46,6 +46,14 @@ public sealed class QuestionnaireAnswerValidator
             (name is not null && name.Any(char.IsControl)) || observation?.Length > 1000)
             throw InvalidInput();
 
+        try
+        {
+            using var parsedDefinition = JsonDocument.Parse(snapshot);
+            if (StructuredFormValidator.Supports(parsedDefinition.RootElement))
+                return new(name, filledOn, StructuredFormValidator.Validate(parsedDefinition.RootElement, input.Answers, complete), observation);
+        }
+        catch (JsonException) { throw new InvalidOperationException("Questionnaire definition is invalid or unsupported."); }
+
         var allowed = ReadDefinition(snapshot);
         var answers = input.Answers ?? (complete ? throw InvalidAnswers() : Array.Empty<QuestionnaireAnswer?>());
         if ((complete && answers.Length != allowed.Count) || answers.Length > allowed.Count ||

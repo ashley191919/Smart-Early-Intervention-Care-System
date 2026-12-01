@@ -7,6 +7,27 @@ const vm = require('node:vm');
 const root = path.join(__dirname, '..', 'EarlyInterventionCare.Api', 'wwwroot');
 const read = (...parts) => fs.readFileSync(path.join(root, ...parts), 'utf8');
 
+function loadPageScripts(page, entry, globals) {
+    const scripts = Array.from(read(page).matchAll(/<script\b[^>]*\bsrc="js\/([^"?]+)(?:\?[^"]*)?"/g),
+        match => match[1]);
+    const entryIndex = scripts.indexOf(entry);
+    assert.ok(entryIndex >= 0, entry + ' is referenced by ' + page);
+    const context = vm.createContext({ URL, Headers, AbortController, setTimeout, clearTimeout, ...globals });
+    for (const filename of scripts.slice(0, entryIndex + 1)) {
+        vm.runInContext(read('js', filename), context, { filename });
+    }
+}
+
+function assertCookieRequests(calls, paths) {
+    assert.deepEqual(calls.map(call => call.url), paths);
+    for (const { options } of calls) {
+        assert.equal(options.credentials, 'same-origin');
+        assert.equal(options.redirect, 'error');
+        assert.equal(options.cache, 'no-store');
+        assert.equal(new Headers(options.headers).has('Authorization'), false);
+    }
+}
+
 async function loadStaffAuth(responses) {
     const protectedArea = { hidden: false, cleared: false, replaceChildren() { this.cleared = true; } };
     const errorArea = { hidden: true, textContent: '' };
@@ -18,7 +39,8 @@ async function loadStaffAuth(responses) {
         dispatchEvent() {}
     };
     const window = {
-        location: { origin: 'https://localhost:7127', replace: (url) => redirects.push(url) }
+        location: { origin: 'https://localhost:7127', replace: (url) => redirects.push(url) },
+        addEventListener() {}
     };
     const context = {
         window,
@@ -33,7 +55,7 @@ async function loadStaffAuth(responses) {
             return new Response(next?.body === undefined ? null : JSON.stringify(next.body), { status: next.status });
         }
     };
-    vm.runInNewContext(read('js', 'staff-auth.js'), context, { filename: 'staff-auth.js' });
+    loadPageScripts('staff-dashboard.html', 'staff-auth.js', context);
     await new Promise((resolve) => setImmediate(resolve));
     return { protectedArea, errorArea, redirects, calls, auth: window.StaffAuth };
 }
@@ -49,7 +71,7 @@ async function submitStaffLogin(responses) {
         addEventListener(type, handler) { handlers[this.name + ':' + type] = handler; }
     });
     const loginCard = { classList: { add() {}, remove() {} } };
-    const loginButton = makeElement(); loginButton.name = 'loginButton';
+    const loginButton = makeElement(); loginButton.name = 'loginButton'; loginButton.disabled = true;
     const loginForm = makeElement(); loginForm.name = 'loginForm';
     const verificationState = makeElement();
     const loginErrorState = makeElement();
@@ -58,7 +80,9 @@ async function submitStaffLogin(responses) {
     const retryLoginButton = makeElement(); retryLoginButton.name = 'retryLoginButton';
     const staffAccountInput = makeElement(); staffAccountInput.name = 'staffAccountInput'; staffAccountInput.value = 'staff';
     const staffPasswordInput = makeElement(); staffPasswordInput.name = 'staffPasswordInput'; staffPasswordInput.value = 'correct-password';
+    const organizationCodeInput = makeElement(); organizationCodeInput.value = ' SYNTH-ORG ';
     const selectors = new Map([
+        ['#organization-code', organizationCodeInput],
         ['.login-card', loginCard], ['.login-button', loginButton], ['.login-form', loginForm],
         ['.verification-state', verificationState], ['.login-error-state', loginErrorState],
         ['.retry-login-button', retryLoginButton], ['#staff-account', staffAccountInput], ['#staff-password', staffPasswordInput]
@@ -66,7 +90,7 @@ async function submitStaffLogin(responses) {
     const calls = [];
     const redirects = [];
     const context = {
-        window: { location: { assign: (url) => redirects.push(url) } },
+        window: { location: { origin: 'https://localhost:7127', assign: (url) => redirects.push(url) } },
         document: { querySelector: (selector) => selectors.get(selector) || null },
         Headers,
         fetch: async (url, options = {}) => {
@@ -75,21 +99,26 @@ async function submitStaffLogin(responses) {
             return new Response(next?.body === undefined ? null : JSON.stringify(next.body), { status: next.status });
         }
     };
-    vm.runInNewContext(read('js', 'staff-login.js'), context, { filename: 'staff-login.js' });
+    loadPageScripts('staff-login.html', 'staff-login.js', context);
+    assert.equal(loginButton.disabled, false);
     handlers['loginForm:submit']({ preventDefault() {} });
     await new Promise((resolve) => setImmediate(resolve));
     return { calls, redirects };
 }
 
-const activeUser = { userId: '10000000-0000-4000-8000-000000000001', username: 'staff', role: 'MEDICAL_STAFF' };
+const activeUser = { userId: '10000000-0000-4000-8000-000000000001', username: 'staff', role: 'MEDICAL_STAFF', permissions: [], expiresAt: '2026-10-15T00:30:00Z' };
 
-test('staff login uses the cookie session endpoint without exposing a JWT', () => {
+test('staff login uses the cookie session endpoint without exposing a JWT', async () => {
     const source = read('js', 'staff-login.js');
-    assert.match(source, /fetch\("\/api\/auth\/staff-session"/);
-    assert.doesNotMatch(source, /fetch\("\/api\/auth\/login"/);
+    const state = await submitStaffLogin([
+        { status: 401 },
+        { status: 200, body: activeUser }
+    ]);
+    assertCookieRequests(state.calls, ['/api/auth/csrf', '/api/auth/staff-session']);
+    assert.equal(state.calls[1].options.method, 'POST');
+    assert.equal(JSON.parse(state.calls[1].options.body).organizationCode, 'SYNTH-ORG');
+    assert.deepEqual(state.redirects, ['/staff-dashboard.html?source=api']);
     assert.doesNotMatch(source, /accessTokenInMemory|body\.accessToken|localStorage|sessionStorage|console\s*\./);
-    assert.match(source, /credentials:\s*"same-origin"/);
-    assert.match(source, /location\.assign\("\/staff-dashboard\.html"\)/);
 });
 
 test('dashboard loads the common cookie authentication guard before exposing its workspace', () => {
@@ -99,22 +128,23 @@ test('dashboard loads the common cookie authentication guard before exposing its
     assert.match(page, /js\/staff-auth\.js/);
 });
 
-test('common staff authentication uses me, csrf and logout without script-readable token storage', () => {
-    const source = read('js', 'staff-auth.js');
-    assert.match(source, /fetch\("\/api\/auth\/me"/);
-    assert.match(source, /fetch\("\/api\/auth\/csrf"/);
-    assert.match(source, /X-EarlyCare-CSRF/);
-    assert.match(source, /cookieFetch\("\/api\/auth\/logout", \{ method: "POST" \}\)/);
-    assert.match(source, /credentials:\s*"same-origin"/);
-    assert.match(source, /window\.location\.replace\("\/staff-login\.html"\)/);
-    assert.doesNotMatch(source, /localStorage|sessionStorage|document\.cookie|Authorization\s*:/);
+test('common staff authentication uses me, csrf and logout without script-readable token storage', async () => {
+    const state = await loadStaffAuth([
+        { status: 200, body: activeUser },
+        { status: 200, body: { requestToken: 'csrf-token' } },
+        { status: 204 }
+    ]);
+    await state.auth.logout();
+    assertCookieRequests(state.calls, ['/api/auth/me', '/api/auth/csrf', '/api/auth/logout']);
+    assert.equal(state.calls[2].options.method, 'POST');
+    assert.doesNotMatch(read('js', 'staff-auth.js'), /localStorage|sessionStorage|document\.cookie|Authorization\s*:/);
 });
 
 test('未登入時 Dashboard 隱藏受保護內容並導回登入頁', async () => {
     const state = await loadStaffAuth([{ status: 401 }]);
     assert.equal(state.protectedArea.hidden, true);
     assert.equal(state.protectedArea.cleared, true);
-    assert.deepEqual(state.redirects, ['/staff-login.html']);
+    assert.deepEqual(state.redirects, ['/staff-login.html?source=api']);
 });
 
 test('Dashboard API 回傳 401 時會要求重新登入', async () => {
@@ -142,7 +172,7 @@ test('正常登出取得 CSRF token 後清除畫面並返回登入頁', async ()
     assert.equal(state.calls[2].url, '/api/auth/logout');
     assert.equal(new Headers(state.calls[2].options.headers).get('X-EarlyCare-CSRF'), 'csrf-token');
     assert.equal(state.protectedArea.cleared, true);
-    assert.deepEqual(state.redirects, ['/staff-login.html']);
+    assert.deepEqual(state.redirects, ['/staff-login.html?source=api']);
 });
 
 test('CSRF 驗證失敗時登出不可假裝成功', async () => {
@@ -171,13 +201,12 @@ test('已有 Cookie 時重新登入會先取得並送出 CSRF token，且不讀�
     const source = read('js', 'staff-login.js');
     const state = await submitStaffLogin([
         { status: 200, body: { requestToken: 'csrf-token' } },
-        { status: 200, body: { ...activeUser, permissions: [], expiresAt: '2026-10-15T00:30:00Z' } }
+        { status: 200, body: activeUser }
     ]);
     assert.match(source, /async function addCsrfForExistingSession/);
-    assert.equal(state.calls[0].url, '/api/auth/csrf');
-    assert.equal(state.calls[1].url, '/api/auth/staff-session');
+    assertCookieRequests(state.calls, ['/api/auth/csrf', '/api/auth/staff-session']);
     assert.equal(new Headers(state.calls[1].options.headers).get('X-EarlyCare-CSRF'), 'csrf-token');
-    assert.deepEqual(state.redirects, ['/staff-dashboard.html']);
+    assert.deepEqual(state.redirects, ['/staff-dashboard.html?source=api']);
     assert.doesNotMatch(source, /document\.cookie|localStorage|sessionStorage|accessToken/);
 });
 

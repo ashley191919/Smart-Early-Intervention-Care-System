@@ -6,7 +6,7 @@ public sealed record QuestionnaireAnswer(string? QuestionId, string? OptionValue
 public sealed record QuestionnaireSubmission(Guid QuestionnaireVersionId, string? RespondentName,
     string? FilledOn, QuestionnaireAnswer?[]? Answers, string? Observation);
 public sealed record SaveQuestionnaireDraftRequest(
-    Guid QuestionnaireVersionId, [property: Required] ulong? ExpectedRevision,
+    Guid QuestionnaireVersionId, [Required] ulong? ExpectedRevision,
     string? RespondentName, string? FilledOn, QuestionnaireAnswer?[]? Answers, string? Observation);
 public sealed record QuestionnaireDraftResponse(Guid TaskId, Guid QuestionnaireVersionId, ulong Revision,
     string? RespondentName, string? FilledOn, IReadOnlyList<QuestionnaireAnswer> Answers,

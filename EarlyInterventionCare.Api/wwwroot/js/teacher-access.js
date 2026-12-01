@@ -95,7 +95,7 @@ document.querySelector("#teacher-form").addEventListener("submit", async event =
   teacherRequest=new AbortController();
   showTeacherView("verifying");event.target.setAttribute("aria-busy","true");
   try{
-    const response=await fetch("/api/dev/teacher-workspace/verify",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({code}),signal:teacherRequest.signal});
+    const response=await fetch(code.toUpperCase().startsWith("T-")?"/api/teacher-workspace/verify":"/api/dev/teacher-workspace/verify",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",cache:"no-store",body:JSON.stringify({code}),signal:teacherRequest.signal});
     if(attempt!==teacherAttempt)return;
     if(response.ok){const result=await response.json();teacherCode.value="";location.assign(result.workspaceUrl);}
     else if(response.status===400||response.status===401){showTeacherView("failure");}
@@ -124,7 +124,7 @@ if (!teacherPreview.hidden && teacherViews.includes(teacherInitialView)) {
   showTeacherView(teacherInitialView, false);
 }
 if(importedTeacherCode!==null){
-  if(!teacherPreview.hidden && /^[0-9a-fA-F]{4}(?:-?[0-9a-fA-F]{4}){3}$/.test(importedTeacherCode)){
+  if(!teacherPreview.hidden && /^(?:T-[0-9a-fA-F]{32}|[0-9a-fA-F]{4}(?:-?[0-9a-fA-F]{4}){3})$/i.test(importedTeacherCode)){
     teacherCode.value=importedTeacherCode;
     showTeacherView('input');
     const status=document.querySelector('#test-code-status');

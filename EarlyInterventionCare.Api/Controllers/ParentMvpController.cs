@@ -39,7 +39,7 @@ public sealed record ParentBindingInput(string? InvitationCode);
 
 [ApiController, Authorize, ParentMvpErrors, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class ParentMvpController(ApplicationDbContext db, IOptions<ParentMvpOptions> options,
-    ParentTaskWorkflow tasks, ParentConsentService consent, ParentBindingService bindings, CaseAccessService medical) : ControllerBase
+    ParentTaskWorkflow tasks, ParentTeacherService teacher, ParentConsentService consent, ParentBindingService bindings, CaseAccessService medical) : ControllerBase
 {
     [HttpPost("api/parent/bindings"), EnableRateLimiting("parent-binding")]
     public async Task<IActionResult> Bind(ParentBindingInput input, CancellationToken ct)
@@ -67,6 +67,18 @@ public sealed class ParentMvpController(ApplicationDbContext db, IOptions<Parent
         await tx.CommitAsync(ct);
         return Ok(value);
     }
+
+    [HttpGet("api/parent/cases/{caseId:guid}/teacher-invitation")]
+    public async Task<IActionResult> TeacherContext(Guid caseId, CancellationToken ct)
+    { RequireEnabled(); return Ok(await teacher.ContextAsync(User, caseId, ct)); }
+
+    [HttpPost("api/parent/cases/{caseId:guid}/teacher-participation")]
+    public async Task<IActionResult> TeacherParticipation(Guid caseId, TeacherParticipationInput input, CancellationToken ct)
+    { RequireEnabled(); return Ok(await teacher.ParticipationAsync(User, caseId, input, ct)); }
+
+    [HttpPost("api/parent/cases/{caseId:guid}/teacher-invitation"), EnableRateLimiting("parent-binding")]
+    public async Task<IActionResult> TeacherInvitation(Guid caseId, ParentTeacherInvitationInput input, CancellationToken ct)
+    { RequireEnabled(); return Ok(await teacher.IssueAsync(User, caseId, input, $"{Request.Scheme}://{Request.Host}", ct)); }
 
     [HttpGet("api/parent/cases")]
     public async Task<IActionResult> Cases(int page = 1, int pageSize = 20, CancellationToken ct = default)
@@ -122,7 +134,7 @@ public sealed class ParentMvpController(ApplicationDbContext db, IOptions<Parent
 
     private void RequireEnabled()
     {
-        if (!options.Value.Enabled || options.Value.TaskId == Guid.Empty)
+        if (!options.Value.Enabled || options.Value.AllowedTaskIds.Length == 0)
             throw new CaseAccessException("PARENT_ACCESS_NOT_INTEGRATED", 503, "家長服務暫時無法使用。");
         if (!Request.IsHttps)
             throw new CaseAccessException("HTTPS_REQUIRED", 400, "請使用 HTTPS。");

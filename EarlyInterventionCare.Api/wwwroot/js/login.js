@@ -6,11 +6,30 @@ const tabs = Array.from(document.querySelectorAll(".role-tab"));
 const panels = Array.from(document.querySelectorAll(".role-panel"));
 const dialog = document.querySelector("#info-dialog");
 
+function clearLegacyMedicalPassword() {
+  const password = document.querySelector("#medical-form #staff-password");
+  if (password) password.value = "";
+}
+
+function redirectToStaffLogin() {
+  clearLegacyMedicalPassword();
+  window.location.assign("/staff-login.html");
+}
+
+// Also clear restored form values when returning through the browser's page cache.
+clearLegacyMedicalPassword();
+window.addEventListener("pagehide", clearLegacyMedicalPassword);
+window.addEventListener("pageshow", clearLegacyMedicalPassword);
+
 function selectRole(tab, focus = false) {
+  // The medical workspace has a dedicated authenticated login page.  Keep the
+  // shared page for the parent and teacher flows only, so every medical entry
+  // uses the staff session API instead of the legacy prototype form below.
   if (tab.id === "tab-medical") {
-    window.location.assign("/staff-login.html");
+    redirectToStaffLogin();
     return;
   }
+
   tabs.forEach(item => {
     const selected = item === tab;
     item.setAttribute("aria-selected", String(selected));
@@ -20,11 +39,11 @@ function selectRole(tab, focus = false) {
     panel.hidden = panel.id !== tab.getAttribute("aria-controls");
     panel.querySelectorAll(".form-status").forEach(status => { status.hidden = true; status.textContent = ""; });
     // Switching roles must not leave credentials in an inactive form.
-    const form = panel.querySelector("form");
-    form.reset();
+    panel.querySelectorAll("form").forEach(form => form.reset());
     panel.querySelectorAll("[aria-invalid]").forEach(input => input.removeAttribute("aria-invalid"));
   });
-  document.querySelector("#phone-error").hidden = true;
+  const emailError = document.querySelector("#email-error");
+  if (emailError) emailError.hidden = true;
   document.querySelector("#faq-section").hidden = tab.id === "tab-teacher";
   document.dispatchEvent(new CustomEvent("login-role-change", { detail: tab.id }));
   if (focus) tab.focus();
@@ -48,11 +67,12 @@ function showStatus(form, message) {
   status.hidden = false;
 }
 
-document.querySelector("#medical-form").addEventListener("submit", event => {
+const legacyMedicalForm = document.querySelector("#medical-form");
+legacyMedicalForm.addEventListener("submit", event => {
   event.preventDefault();
-  document.querySelector("#staff-password").value = "";
-  window.location.assign("/staff-login.html");
+  redirectToStaffLogin();
 });
+legacyMedicalForm.querySelector('a[href="/staff-login.html"]')?.addEventListener("click", clearLegacyMedicalPassword);
 
 function openInfo(title, paragraphs) {
   document.querySelector("#dialog-title").textContent = title;
@@ -66,7 +86,7 @@ function openInfo(title, paragraphs) {
 }
 
 document.querySelector("#open-faq").addEventListener("click", () => openInfo("系統操作說明與常見問題", [
-  "家長／照顧者：使用手機號碼與 OTP 登入；第一次使用時，再以醫護提供的一次性邀請碼綁定孩子。",
+  "家長／照顧者：使用電子郵件與驗證碼登入；第一次使用時，再以醫護提供的一次性邀請碼綁定孩子。",
   "幼兒園教師：使用家長提供的授權碼或 QR Code，進入指定問卷。",
   "醫療行政：使用院方核准的單位代碼、帳號與密碼登入，不開放自行註冊。",
   "請依您的身分選擇登入方式。"

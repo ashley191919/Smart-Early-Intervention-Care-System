@@ -15,6 +15,9 @@
     // 表單紀錄整合結果入口：僅已完成的獨立填答紀錄提供查看結果連結，不另設結果 Tab。
     // 同一表單的 parent / teacher 分別對應不同 Response，不共用答案或合併結果。
     // 以上僅為未來整合說明；本檔負責 Tabs 與記憶體內的聯絡紀錄 Demo。
+    const bindingSlot = document.querySelector("#parent-binding-slot");
+    if (bindingSlot) window.MedicalParentBinding.mount(bindingSlot);
+
     const tablist = document.querySelector(".detail-tabs");
     if (!tablist) return;
 

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using EarlyInterventionCare.Api.ParentModule;
 using EarlyInterventionCare.Api.Services.Email;
 using EarlyInterventionCare.Api.Data;
@@ -193,15 +194,17 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddControllers();
 builder.Services.Configure<ParentMvpOptions>(builder.Configuration.GetSection("ParentMvp"));
 builder.Services.Configure<ParentModuleOptions>(builder.Configuration.GetSection("ParentModule"));
-builder.Services.AddSingleton<IParentOtpDelivery, SyntheticParentOtpDelivery>();
+builder.Services.AddParentOtpDelivery(builder.Configuration);
 builder.Services.AddScoped<IParentEmailVerification, EfParentEmailVerification>();
 builder.Services.AddScoped<ParentEmailAuthenticationService>();
 builder.Services.AddScoped<ParentActorProvider>();
 builder.Services.AddScoped<ParentConsentService>();
 builder.Services.AddScoped<ParentBindingService>();
 builder.Services.AddScoped<ParentTaskWorkflow>();
-if (!builder.Environment.IsDevelopment())
-    builder.Services.AddSingleton<EarlyInterventionCare.Api.Services.Questionnaires.QuestionnaireAnswerValidator>();
+builder.Services.AddScoped<ParentTeacherService>();
+builder.Services.TryAddSingleton<EarlyInterventionCare.Api.Services.Questionnaires.QuestionnaireAnswerValidator>();
+builder.Services.TryAddScoped<EarlyInterventionCare.Api.Services.Questionnaires.ITeacherQuestionnaireStore, EarlyInterventionCare.Api.Services.Questionnaires.EfTeacherQuestionnaireStore>();
+builder.Services.TryAddScoped<EarlyInterventionCare.Api.Services.Questionnaires.TeacherQuestionnaireWorkflowService>();
 builder.Services.AddScoped<AuthenticationService>();
 builder.Services.AddScoped<CaseAccessService>();
 builder.Services.AddScoped<CaseGuardianService>();

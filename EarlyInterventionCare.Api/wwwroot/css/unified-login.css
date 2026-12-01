@@ -1,0 +1,2 @@
+/* Preserve three role tabs when reusing the parent-only login styles. */
+.login-page .role-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }

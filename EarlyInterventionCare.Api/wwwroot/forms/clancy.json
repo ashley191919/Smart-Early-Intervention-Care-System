@@ -1,0 +1,320 @@
+{
+  "schemaVersion": "forms-v2",
+  "questionnaireCode": "CLANCY",
+  "title": "克氏行為量表",
+  "respondentRole": "PARENT",
+  "versionNumber": "existing-source-v1",
+  "sourceReference": "克氏行為量表.pdf · Clancy Behavior Scale · 中文版本為宋維村等人修訂",
+  "sourceSha256": "d20e8e2a5e1b2f9cf97ca0f8e8734c5d13f492ca31beb2454950c7e8039523bc",
+  "instructions": "以下列出一些兒童行為的簡短描述。請根據您的孩子日常行為表現，選擇最符合的頻率：「從不」「偶爾」「經常」。原表適用年齡為二至五歲兒童。",
+  "questions": [
+    {
+      "questionId": "CLANCY_001",
+      "order": 1,
+      "section": "克氏行為量表",
+      "text": "不易與別人混在一起玩",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "從不"
+        },
+        {
+          "value": "1",
+          "label": "偶爾"
+        },
+        {
+          "value": "2",
+          "label": "經常"
+        }
+      ]
+    },
+    {
+      "questionId": "CLANCY_002",
+      "order": 2,
+      "section": "克氏行為量表",
+      "text": "聽而不聞，好像是聾子",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "從不"
+        },
+        {
+          "value": "1",
+          "label": "偶爾"
+        },
+        {
+          "value": "2",
+          "label": "經常"
+        }
+      ]
+    },
+    {
+      "questionId": "CLANCY_003",
+      "order": 3,
+      "section": "克氏行為量表",
+      "text": "強烈反抗學習，譬如拒絕模仿，或說話做動作",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "從不"
+        },
+        {
+          "value": "1",
+          "label": "偶爾"
+        },
+        {
+          "value": "2",
+          "label": "經常"
+        }
+      ]
+    },
+    {
+      "questionId": "CLANCY_004",
+      "order": 4,
+      "section": "克氏行為量表",
+      "text": "不顧危險",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "從不"
+        },
+        {
+          "value": "1",
+          "label": "偶爾"
+        },
+        {
+          "value": "2",
+          "label": "經常"
+        }
+      ]
+    },
+    {
+      "questionId": "CLANCY_005",
+      "order": 5,
+      "section": "克氏行為量表",
+      "text": "不能接受日常習慣之變化",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "從不"
+        },
+        {
+          "value": "1",
+          "label": "偶爾"
+        },
+        {
+          "value": "2",
+          "label": "經常"
+        }
+      ]
+    },
+    {
+      "questionId": "CLANCY_006",
+      "order": 6,
+      "section": "克氏行為量表",
+      "text": "以手勢表達需要",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "從不"
+        },
+        {
+          "value": "1",
+          "label": "偶爾"
+        },
+        {
+          "value": "2",
+          "label": "經常"
+        }
+      ]
+    },
+    {
+      "questionId": "CLANCY_007",
+      "order": 7,
+      "section": "克氏行為量表",
+      "text": "莫名其妙的笑",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "從不"
+        },
+        {
+          "value": "1",
+          "label": "偶爾"
+        },
+        {
+          "value": "2",
+          "label": "經常"
+        }
+      ]
+    },
+    {
+      "questionId": "CLANCY_008",
+      "order": 8,
+      "section": "克氏行為量表",
+      "text": "不喜歡被人擁抱",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "從不"
+        },
+        {
+          "value": "1",
+          "label": "偶爾"
+        },
+        {
+          "value": "2",
+          "label": "經常"
+        }
+      ]
+    },
+    {
+      "questionId": "CLANCY_009",
+      "order": 9,
+      "section": "克氏行為量表",
+      "text": "活動量過高",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "從不"
+        },
+        {
+          "value": "1",
+          "label": "偶爾"
+        },
+        {
+          "value": "2",
+          "label": "經常"
+        }
+      ]
+    },
+    {
+      "questionId": "CLANCY_010",
+      "order": 10,
+      "section": "克氏行為量表",
+      "text": "避免視線的接觸",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "從不"
+        },
+        {
+          "value": "1",
+          "label": "偶爾"
+        },
+        {
+          "value": "2",
+          "label": "經常"
+        }
+      ]
+    },
+    {
+      "questionId": "CLANCY_011",
+      "order": 11,
+      "section": "克氏行為量表",
+      "text": "過度偏愛某些物品",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "從不"
+        },
+        {
+          "value": "1",
+          "label": "偶爾"
+        },
+        {
+          "value": "2",
+          "label": "經常"
+        }
+      ]
+    },
+    {
+      "questionId": "CLANCY_012",
+      "order": 12,
+      "section": "克氏行為量表",
+      "text": "喜歡旋轉東西",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "從不"
+        },
+        {
+          "value": "1",
+          "label": "偶爾"
+        },
+        {
+          "value": "2",
+          "label": "經常"
+        }
+      ]
+    },
+    {
+      "questionId": "CLANCY_013",
+      "order": 13,
+      "section": "克氏行為量表",
+      "text": "反覆怪異的動作或玩",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "從不"
+        },
+        {
+          "value": "1",
+          "label": "偶爾"
+        },
+        {
+          "value": "2",
+          "label": "經常"
+        }
+      ]
+    },
+    {
+      "questionId": "CLANCY_014",
+      "order": 14,
+      "section": "克氏行為量表",
+      "text": "對周圍漠不關心",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "從不"
+        },
+        {
+          "value": "1",
+          "label": "偶爾"
+        },
+        {
+          "value": "2",
+          "label": "經常"
+        }
+      ]
+    }
+  ]
+}
