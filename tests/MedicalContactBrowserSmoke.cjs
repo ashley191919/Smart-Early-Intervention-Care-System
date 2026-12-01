@@ -6,7 +6,19 @@ const {createExistingContactPreviewServer}=require('./MedicalExistingContactPrev
 const temporary=fs.mkdtempSync(path.join(os.tmpdir(),'medical-contact-browser-'));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const server=createExistingContactPreviewServer();
-const baseline=require('./MedicalRolePreviewServer.cjs').createRolePreviewServer();
+const roleHandler=require('./MedicalRolePreviewServer.cjs').createRolePreviewServer().listeners('request')[0];
+const {actor}=require('./MedicalCaseCreateFixtures.cjs');
+let sessionRole='CASE_MANAGER', sessionStatus=200;
+const httpCalls=[];
+const baseline=require('node:http').createServer((req,res)=>{
+ const pathname=new URL(req.url,'http://isolated.invalid').pathname;
+ if(pathname.startsWith('/api/'))httpCalls.push({path:pathname,method:req.method});
+ if(pathname==='/api/auth/me'){
+   res.writeHead(sessionStatus,{'Content-Type':'application/json','Cache-Control':'no-store'});
+   res.end(JSON.stringify(sessionStatus===200?{...actor,role:sessionRole}:{code:'UNAUTHENTICATED'}));return;
+ }
+ roleHandler(req,res);
+});
 const apiFixture=require('./MedicalPhase1PreviewServer.cjs').createPhase1Server();
 const {form}=require('./MedicalExistingContactFixtures.js');
 class CDP{
@@ -110,6 +122,34 @@ let processHandle,cdp;
  await open(origin+'/case-create.html?source=api');
  await check(`!window.MedicalCaseCreatePreview && document.querySelector('#choose-contact').disabled && document.querySelector('#create-case-submit').disabled`);
  assert.equal((await fetch(origin+'/api/guardians')).status,503);
+ // HTTP transport rejection must not prevent the independently authenticated sidebar.
+ for(const [width,height] of [[1440,900],[390,844]]){
+   await cdp.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<500});
+   await cdp.send('Page.navigate',{url:baselineOrigin+'/cases.html?source=api'});
+   await cdp.until(`window.StaffAuth?.getCurrentUser()?.role==='CASE_MANAGER' && document.querySelector('.main-nav a[href="case-create.html?source=api"]')?.hidden===false`);
+   await click('.main-nav a[href="case-create.html?source=api"]');
+   await cdp.until(`!!window.MedicalCreateContacts && window.StaffAuth?.getCurrentUser()?.role==='CASE_MANAGER'`);
+   await check(`document.querySelector('#case-create-feedback').textContent.includes('HTTPS') && document.querySelector('#create-case-submit').disabled && !window.MedicalCaseCreateApi`);
+   await check(`(()=>{const a=document.querySelector('.main-nav a[href="case-create.html?source=api"]');return !a.hidden && a.classList.contains('is-active') && a.getAttribute('aria-current')==='page'})()`);
+   assert.deepEqual(await cdp.evaluate(`[...document.querySelectorAll('.main-nav a')].map(a=>a.textContent.trim())`),['總覽','個案管理','新增個案']);
+   assert.equal(await cdp.evaluate(`document.querySelectorAll('script[src*="/staff-auth.js"]').length`),1);
+   await geometry('http-create-sidebar-'+width);
+   await click('.main-nav a[href="staff-dashboard.html?source=api"]');
+   await cdp.until(`window.StaffAuth?.getCurrentUser()?.role==='CASE_MANAGER' && !!document.querySelector('#dashboard-title')`);
+   await check(`document.querySelector('.main-nav a[aria-current="page"]').getAttribute('href')==='staff-dashboard.html?source=api'`);
+   await click('.main-nav a[href="cases.html?source=api"]');
+   await cdp.until(`window.StaffAuth?.getCurrentUser()?.role==='CASE_MANAGER' && !!document.querySelector('#cases-title')`);
+ }
+ sessionRole='MEDICAL_STAFF';
+ await open(baselineOrigin+'/case-create.html?source=api');
+ await cdp.until(`window.StaffAuth?.getCurrentUser()?.role==='MEDICAL_STAFF'`);
+ await check(`document.querySelector('.main-nav a[href="case-create.html?source=api"]').hidden && document.querySelector('#create-case-submit').disabled && !window.MedicalCaseCreateApi`);
+ sessionStatus=401;
+ await cdp.send('Page.navigate',{url:baselineOrigin+'/case-create.html?source=api'});
+ await cdp.until(`location.pathname.endsWith('/staff-login.html')`);
+ await check(`!document.querySelector('.main-nav a[href*="case-create.html"]') && !window.MedicalCaseCreateApi`);
+ assert.equal(httpCalls.some(call=>call.path==='/api/cases'&&call.method==='POST'),false);
+ sessionStatus=200;sessionRole='CASE_MANAGER';
  // API consumer over real loopback HTTP with the existing test-only logical HTTPS adapter.
  // This does not establish production Cookie authentication, authorization or MySQL persistence.
  await new Promise(r=>apiFixture.server.listen(0,'127.0.0.1',r));
