@@ -36,9 +36,62 @@ test('teacher deep links execute only after the scoped Session task loads', () =
 test('teacher invitation keeps explicit Task selection and consumes the formal PNG QR response', () => {
   const js = read('parent-mvp/js/parent-account-workspace.js');
   assert.match(js, /teacherParticipation!=='AGREED'/);
-  assert.match(js, /name=taskId\]:checked/);
+  assert.match(js, /name=taskId\]:checked:not\(:disabled\)/);
   assert.match(js, /teacher-invitation.*method:'POST'.*JSON\.stringify\(\{taskIds\}\)/);
   assert.match(js, /url\.origin!==location\.origin/);
   assert.match(js, /qrCodeDataUrl\.startsWith\('data:image\/png;base64,'\)/);
   assert.match(js, /src="\$\{esc\(invitation\.qrCodeDataUrl\)\}"/);
+});
+
+test('teacher invitation snapshots only selected eligible tasks and requires confirmation', async () => {
+  const vm = require('node:vm');
+  const js = read('parent-mvp/js/parent-account-workspace.js');
+  const branch = js.slice(js.indexOf('    const available=context.tasks.filter'), js.indexOf('\n   }catch(e){if(modal.open)', js.indexOf('    const available=context.tasks.filter')));
+  const tasks = [
+    { taskId: 'A', title: 'First', completed: false },
+    { taskId: 'B', title: '<second>', completed: false },
+    { taskId: 'C', title: 'Completed', completed: true },
+  ];
+  const requests = [];
+  let checked = [];
+  const selection = { querySelectorAll: () => checked.map(value => ({ value })) };
+  const titles = { replaceChildren(...items) { this.items = items; } };
+  const confirmation = { hidden: true, querySelector: key => key === 'ul' ? titles : { focus() {} } };
+  const button = { focus() {} }, error = { hidden: true };
+  const edit = { addEventListener(_, fn) { this.click = fn; } };
+  const elements = new Map([
+    ['[data-invite-selection]', selection], ['[data-invite-confirmation]', confirmation],
+    ['[type=submit]', button], ['[role=alert]', error], ['[data-invite-edit]', edit],
+  ]);
+  const form = { dataset: {}, querySelector: key => elements.get(key), addEventListener(_, fn) { this.submit = fn; } };
+  const body = { querySelector: () => form };
+  vm.runInNewContext(branch, {
+    body, context: { tasks }, esc: x => x,
+    currentId: 'fixture', selectedCase: 'fixture', modal: { open: true },
+    document: { createElement: () => ({}) },
+    api: async (route, options) => {
+      requests.push([route, options.method, JSON.parse(options.body)]);
+      throw new Error('Synthetic API refusal');
+    },
+  });
+  assert.equal((body.innerHTML.match(/<input\b[^>]*\bchecked\b/g) || []).length, 0);
+  assert.match(body.innerHTML, /value="C"\s+disabled/);
+  const submit = () => form.submit({ preventDefault() {} });
+  await submit();
+  assert.equal(error.hidden, false);
+  assert.deepEqual(requests, []);
+  checked = ['B', 'C', 'not-in-context'];
+  await submit();
+  assert.equal(confirmation.hidden, false);
+  assert.deepEqual(titles.items.map(item => item.textContent), ['<second>']);
+  edit.click();
+  assert.equal(confirmation.hidden, true);
+  assert.deepEqual(requests, []);
+  await submit();
+  checked = ['A', 'B'];
+  await submit();
+  assert.deepEqual(requests, [['/api/parent/cases/fixture/teacher-invitation', 'POST', { taskIds: ['B'] }]]);
+  assert.equal(confirmation.hidden, true);
+  assert.equal(button.disabled, false);
+  assert.equal(error.textContent, 'Synthetic API refusal');
 });
