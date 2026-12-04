@@ -66,7 +66,7 @@
             </section>
 
             <div class="help-link-wrap">
-                <a class="help-link" href="#">ⓘ 系統操作說明與常見問題（FAQ）</a>
+                <button class="help-link staff-faq-trigger" id="open-staff-faq" type="button" aria-haspopup="dialog" aria-controls="staff-faq-dialog">ⓘ 系統操作說明與常見問題（FAQ）</button>
             </div>
         </section>
 
@@ -78,6 +78,19 @@
     </main>
 
 
+    <dialog id="staff-faq-dialog" aria-labelledby="staff-faq-title">
+        <div class="dialog-header"><h2 id="staff-faq-title">系統操作說明與常見問題</h2><button class="close-button" id="close-staff-faq" type="button" aria-label="關閉常見問題" autofocus>×</button></div>
+        <div class="staff-faq-content">
+            <h3>醫療人員如何登入？</h3><p>請輸入院方提供的單位代碼、醫療人員帳號及密碼，再按「安全登入」。請勿使用家長或教師的登入資料。</p>
+            <h3>單位代碼如何取得？</h3><p>請向所屬院所的系統管理人員確認單位代碼。單位代碼須與您的帳號所屬院所一致。</p>
+            <h3>醫療人員帳號如何取得？</h3><p>醫療人員帳號由院方核准及建立，不開放自行註冊。需要帳號或調整權限時，請聯絡院所系統管理人員。</p>
+            <h3>無法登入時如何處理？</h3><p>請確認單位代碼、帳號與密碼是否正確，並檢查網路連線。若系統提示稍後再試，請依提示操作；仍無法登入時，請聯絡院所系統管理人員，勿提供您的密碼。</p>
+            <h3>忘記密碼時如何處理？</h3><p>請聯絡院所系統管理人員協助核對身分及處理密碼。請勿將登入資料提供給其他人。</p>
+            <h3>家長與教師應使用哪個入口？</h3><p>家長／照顧者請使用首頁的「家長／照顧者」入口；幼兒園教師請使用「幼兒園教師」入口，依家長提供的授權碼或 QR Code 操作。</p>
+        </div>
+        <button class="login-button" id="staff-faq-done" type="button">我知道了</button>
+    </dialog>
+    <script src="js/staff-login-faq.js"></script>
     <script src="js/medical-config.js?v=20261024-client1"></script>
     <script src="js/medical-api.js?v=20261024-case-contract1"></script>
     <script src="js/staff-login.js?v=20261024-client1"></script>

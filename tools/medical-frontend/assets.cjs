@@ -8,7 +8,7 @@ const scripts = ['medical-case-create-adapter', 'medical-case-create-api', 'medi
   'case-assignment-model', 'case-assignment-demo-data', 'case-assignments',
   'medical-api', 'medical-case-detail', 'medical-parent-binding', 'medical-case-model', 'medical-case-source', 'medical-config', 'medical-demo-client',
   'medical-task-model', 'medical-task-view', 'response-detail', 'shared-demo', 'staff-auth', 'staff-dashboard',
-  'staff-forgot-password', 'staff-header', 'staff-login', 'staff-permissions', 'staff-reset-password', 'system-demo-ui'];
+  'staff-forgot-password', 'staff-header', 'staff-login', 'staff-login-faq', 'staff-permissions', 'staff-reset-password', 'system-demo-ui'];
 const styles = ['auth-common', 'case-create', 'case-detail', 'case-edit', 'cases', 'form-assign', 'invitation-success',
   'response-detail', 'staff-dashboard', 'staff-forgot-password', 'staff-header', 'staff-login-theme', 'staff-login',
   'staff-reset-password', 'system-demo', 'system-interface'];
