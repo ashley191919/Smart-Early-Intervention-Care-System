@@ -1,6 +1,15 @@
 (() => {
     "use strict";
 
+    // A real Case route must never load or save a Demo record while PUT is unconfirmed.
+    const candidateParams = new URLSearchParams(window.location.search);
+    if (window.MedicalApiConfig?.caseSource === "api" || candidateParams.has("source") || candidateParams.has("caseId")) {
+        const notice = document.getElementById("case-edit-load-feedback");
+        if (notice) { notice.hidden = false; notice.textContent = "目前無法使用此個案的編輯功能，請返回個案資料。"; }
+        const back = document.getElementById("edit-back-link");
+        if (back) { back.textContent = "← 返回個案管理"; back.href = "cases.html?source=api"; }
+        return;
+    }
     // Fictional fixtures from the two case-detail Demo pages, never real patient data.
     // No persistence or cross-page updates. A future API must authorize the case and fields,
     // repeat validation, and audit changes to identifiers and management information.
