@@ -9,6 +9,13 @@
     const params = new URLSearchParams(location.search);
     const apiMode = window.MedicalApiConfig?.caseSource === "api" || params.has("caseId") || params.has("source");
     if (apiMode) {
+        if (window.MedicalQuestionnaireAssignment && window.MedicalApi?.uuid(params.get("caseId")) && params.getAll("caseId").length === 1) {
+            window.MedicalQuestionnaireAssignment.mount(form, {
+                caseId: params.get("caseId"), getUser: () => window.StaffAuth?.getCurrentUser(),
+                client: window.MedicalQuestionnaireAssignment.createClient({ cookieFetch: (...args) => window.StaffAuth.cookieFetch(...args) })
+            });
+            return;
+        }
         // Case/Task write contracts and assignment Permission are owned by 11/16.
         // Do not create a second Task store or navigate an API Case into Demo assignment.
         const main = document.querySelector(".form-assign-content");
