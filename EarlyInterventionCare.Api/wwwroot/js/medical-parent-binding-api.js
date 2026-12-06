@@ -5,7 +5,7 @@
     else root.MedicalParentBindingCandidate = api;
 })(typeof window === "object" ? window : globalThis, function () {
     "use strict";
-    // Candidate 951f592 only. Not loaded by product pages and not enabled by default.
+    // A-contract confirmed by 1628974; opt-in client is mounted only on authenticated API Case detail.
     // Wire POST success does not prove a parent account has bound the child.
     const uuid = value => typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value) && !/^0{8}-0{4}-0{4}-0{4}-0{12}$/.test(value);
     const messages = { 401: "登入已逾時，請重新登入。", 403: "您沒有核發邀請碼的權限。",

@@ -77,9 +77,9 @@ test('session invalidation removes a previously issued code; no context cannot s
  const flow=candidate.createFlow({client:{issue:async()=>{calls++;return candidate.adaptResponse(wire(),caseId,guardianId,now);}},getContext:()=>current});
  await flow.issue();current=null;assert.equal(flow.snapshot().invitation,null);await flow.issue();assert.equal(calls,1);
 });
-test('product pages do not load candidate and existing card remains disabled',()=>{
+test('product pages load the confirmed consumer; default card remains disabled',()=>{
  for(const file of ['case-detail.html','case-detail-empty.html'])
- assert.doesNotMatch(fs.readFileSync(path.join(__dirname,'../EarlyInterventionCare.Api/wwwroot',file),'utf8'),/medical-parent-binding-api/);
+ assert.match(fs.readFileSync(path.join(__dirname,'../EarlyInterventionCare.Api/wwwroot',file),'utf8'),/medical-parent-binding-api/);
  assert.equal(binding.present().canGenerate,false);
 });
 
