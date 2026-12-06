@@ -7,7 +7,7 @@
   const previous=button('上一頁',()=>store.load(store.snapshot().page-1)),next=button('下一頁',()=>store.load(store.snapshot().page+1)),reload=button('重新載入預約',()=>store.load(store.snapshot().page));
   const count=doc.createElement('p');controls.before(count);$('appointment-history-title').textContent='預約歷程';$('appointment-history-list').setAttribute('aria-label','預約異動歷程');$('appointment-cancel-description').textContent='取消後保留預約及歷程，不會刪除紀錄。';
   const types={INITIAL:'初次評估',FOLLOW_UP:'追蹤評估',OTHER:'其他',EARLY_INTERVENTION:'早療評估'},inputs=['assessmentDate','assessmentTime','assessmentType','appointmentNote'];
-  const store=core.createStore({client,getContext,readPermission:api.readPermission,writePermission:api.writePermission,onChange:render});
+  const store=core.createStore({client,getContext,readPermission:api.readPermission,writePermission:api.writePermission,onChange:render,onSaved:detail=>doc.dispatchEvent(new doc.defaultView.CustomEvent('medical-case-data-changed',{detail}))});
   function render(state=store.snapshot()){if(disposed)return;const active=state.rows.find(r=>r.status==='SCHEDULED'),current=active||state.rows[0],busy=state.writePhase==='saving',lock=['saving','conflict','uncertain','confirmed'].includes(state.writePhase),ready=['ready','empty'].includes(state.phase),write=ready&&store.canWrite()&&!lock;
    $('add-appointment').hidden=!!active;$('edit-appointment').hidden=!active;$('cancel-appointment').hidden=!active;['add-appointment','edit-appointment','cancel-appointment'].forEach(id=>$(id).disabled=!write);
    $('appointment-save').disabled=!write;$('appointment-cancel-confirm').disabled=!write;inputs.forEach(id=>$(id).disabled=busy);

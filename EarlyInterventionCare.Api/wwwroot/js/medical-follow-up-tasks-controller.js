@@ -5,7 +5,7 @@
   function button(text,fn,parent=controls){const b=doc.createElement('button');b.type='button';b.className='contact-secondary-button';b.textContent=text;b.addEventListener('click',fn);parent.append(b);return b;}
   const previous=button('上一頁',()=>store.load(store.snapshot().page-1)),next=button('下一頁',()=>store.load(store.snapshot().page+1)),reload=button('重新載入待辦',()=>store.load(store.snapshot().page));
   const types={CONTACT:'聯絡',APPOINTMENT:'預約',FORM:'表單'},states={PENDING:'待處理',COMPLETED:'已完成',CANCELLED:'已取消'};
-  const store=core.createStore({client,getContext,readPermission:api.readPermission,writePermission:api.writePermission,onChange:render});
+  const store=core.createStore({client,getContext,readPermission:api.readPermission,writePermission:api.writePermission,onChange:render,onSaved:detail=>doc.dispatchEvent(new doc.defaultView.CustomEvent('medical-case-data-changed',{detail}))});
   const editable=s=>['ready','empty'].includes(s.phase)&&!['saving','conflict','confirmed','uncertain'].includes(s.writePhase)&&store.canWrite();
   function render(state=store.snapshot()){if(disposed)return;const busy=state.writePhase==='saving',write=editable(state);list.replaceChildren();
    for(const row of state.rows){const li=doc.createElement('li');li.className='case-todo-item';const text=doc.createElement('p');text.textContent=row.taskName+' · '+types[row.taskType]+' · '+row.dueDate+' · '+states[row.status]+(row.priority==='HIGH'?' · 優先':'')+(row.isOverdue?' · 逾期':'');li.append(text);if(row.note){const note=doc.createElement('p');note.textContent=row.note;note.style.overflowWrap='anywhere';li.append(note);}

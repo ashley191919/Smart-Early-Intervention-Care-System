@@ -14,7 +14,7 @@
   if(response.status!==expected)throw new OperationError(response.status,method!=='GET'&&(response.status>=500||response.status<400));
   try{if(!response.headers.get('content-type')?.toLowerCase().includes('application/json'))throw Error();return await response.json();}catch{throw new OperationError(0,method!=='GET');}
  };}
- function createStore({client,getContext,readPermission,writePermission,onChange=()=>{}}){
+ function createStore({client,getContext,readPermission,writePermission,onChange=()=>{},onSaved=()=>{}}){
   let state={phase:'idle',rows:[],page:1,writePhase:'idle'},epoch=0,read=0,scope='',busy=false;
   const key=()=>{const c=getContext();return c&&api.uuid(c.caseId)&&['CASE_MANAGER','MEDICAL_STAFF'].includes(c.role)&&typeof c.sessionKey==='string'&&c.sessionKey&&Array.isArray(c.permissions)?JSON.stringify([c.caseId,c.sessionKey,c.role,[...c.permissions].sort()]):'';};
   const permitted=p=>getContext()?.permissions?.includes(p)===true;
@@ -35,7 +35,7 @@
    try{await client.mutate(getContext().caseId,action,row,input);if(e===epoch&&key()===k){confirmed=true;state={...state,writePhase:'confirmed',lastConfirmed:true,writeMessage:'服務已確認保存，正在重新查詢。'};}}
    catch(error){if(e===epoch&&key()===k){const uncertain=!(error instanceof OperationError)||error.uncertain;state={...state,writePhase:uncertain?'uncertain':error.status===409?'conflict':'error',fields:error.fields||null,writeStatus:error.status||0,writeMessage:error instanceof OperationError?error.message:new OperationError(0,true).message};if([401,403,404].includes(error.status))state={...state,phase:'error',rows:[]};}}
    finally{busy=false;}
-   if(confirmed){await load(1);if(e===epoch&&key()===k)state={...state,lastConfirmed:true,writeMessage:state.phase==='error'?'已保存，但重新查詢失敗；請重新載入查核。':'已保存，並已重新載入資料。'};}
+   if(confirmed){try{onSaved({caseId:getContext().caseId,action});}catch{}await load(1);if(e===epoch&&key()===k)state={...state,lastConfirmed:true,writeMessage:state.phase==='error'?'已保存，但重新查詢失敗；請重新載入查核。':'已保存，並已重新載入資料。'};}
    return emit();
   }
   function clearField(field){if(state.fields){const fields={...state.fields};delete fields[field];state={...state,fields:Object.keys(fields).length?fields:null};emit();}}

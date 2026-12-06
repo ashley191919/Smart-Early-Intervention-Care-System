@@ -1,0 +1,4 @@
+'use strict';const {id,utc}=require('./MedicalTestIds.cjs');
+const summary=()=>({snapshotId:'mock-snapshot-1',generatedAtUtc:utc,total:6,byStatus:{NEW:1,TO_CONTACT:1,APPOINTED:1,WAITING_FORM:1,FORM_COMPLETED:1,COMPLETED:1}});
+const reminders=(filter='all')=>({snapshotId:'mock-snapshot-1',generatedAtUtc:utc,filter,totalCount:filter==='all'?6:filter==='pending-contact'?2:filter==='completed'?1:3,nextCursor:null,items:['NEW','TO_CONTACT','APPOINTED','WAITING_FORM','FORM_COMPLETED','COMPLETED'].filter(s=>filter==='all'||(filter==='pending-contact'?['NEW','TO_CONTACT'].includes(s):filter==='completed'?s==='COMPLETED':['APPOINTED','WAITING_FORM','FORM_COMPLETED'].includes(s))).map((caseStatus,i)=>({reminderId:'source-'+caseStatus,caseId:id,caseCode:'SYNTH-ONLY',displayName:'合成幼兒',caseStatus,casePriority:i%2?'HIGH':'NORMAL',updatedAtUtc:utc,assessmentDate:null,kind:'FOLLOW_UP',title:'合成待辦提醒'}))});
+module.exports={summary,reminders};
