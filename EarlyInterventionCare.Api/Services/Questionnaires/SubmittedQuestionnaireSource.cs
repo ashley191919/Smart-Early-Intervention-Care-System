@@ -7,7 +7,8 @@ namespace EarlyInterventionCare.Api.Services.Questionnaires;
 
 internal sealed record SubmittedQuestionnaire(
     Guid ResponseId, Guid CaseId, string CaseCode, Guid TaskId, Guid QuestionnaireId,
-    Guid QuestionnaireVersionId, string RespondentRole, uint AssignmentRound, DateTime SubmittedAtUtc,
+    Guid QuestionnaireVersionId, string QuestionnaireCode, string VersionNumber, string RespondentRole,
+    uint AssignmentRound, DateTime SubmittedAtUtc,
     string DefinitionSnapshot, string AnswersJson, string RespondentName, DateOnly FilledOn,
     string? RespondentRelationship, string? Observation);
 
@@ -26,10 +27,12 @@ internal sealed class SubmittedQuestionnaireSource(ApplicationDbContext db, Case
                join task in db.QuestionnaireTasks.AsNoTracking() on c.CaseId equals task.CaseId
                join response in db.QuestionnaireResponses.AsNoTracking() on task.TaskId equals response.TaskId
                join version in db.QuestionnaireVersions.AsNoTracking() on response.QuestionnaireVersionId equals version.QuestionnaireVersionId
+               join questionnaire in db.Questionnaires.AsNoTracking() on version.QuestionnaireId equals questionnaire.QuestionnaireId
                where c.CaseId == caseId && task.TaskId == taskId && task.TaskStatus == "SUBMITTED" &&
                    task.RespondentRole == respondentRole && version.RespondentRole == respondentRole &&
                    version.QuestionnaireId == task.QuestionnaireId &&
                    response.QuestionnaireVersionId == task.QuestionnaireVersionId &&
+                   task.SubmittedAtUtc == response.SubmittedAtUtc &&
                    (respondentRole == "PARENT" && response.ParentAuthorUserId != null && response.SubmittedByGrantId == null ||
                     respondentRole == "TEACHER" && response.ParentAuthorUserId == null &&
                     (from link in db.TeacherGrantTasks
@@ -40,7 +43,8 @@ internal sealed class SubmittedQuestionnaireSource(ApplicationDbContext db, Case
                          grant.IssuedByUserId != null && grant.ConsentReferenceId != null
                      select link).Any())
                select new SubmittedQuestionnaire(response.ResponseId, c.CaseId, c.CaseCode, task.TaskId,
-                   task.QuestionnaireId, response.QuestionnaireVersionId, task.RespondentRole, task.AssignmentRound,
+                   task.QuestionnaireId, response.QuestionnaireVersionId, questionnaire.QuestionnaireCode, version.VersionNumber,
+                   task.RespondentRole, task.AssignmentRound,
                    response.SubmittedAtUtc, version.DefinitionSnapshot, response.AnswersJson, response.RespondentName,
                    response.FilledOn, response.RespondentRelationship, response.Observation);
     }

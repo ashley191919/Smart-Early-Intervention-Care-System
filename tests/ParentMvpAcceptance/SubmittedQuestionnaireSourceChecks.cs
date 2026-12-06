@@ -65,6 +65,9 @@ internal static class SubmittedQuestionnaireSourceChecks
         check(row.ResponseId == responseId && row.CaseId == ids.Case && row.QuestionnaireVersionId == versionId &&
             definition.RootElement.GetProperty("title").GetString() == "Historical synthetic version",
             "teacher source selects the submitted retired snapshot instead of the latest version");
+        check(row.CaseCode == "SYNTHETIC-PARENT-ONLY" && row.QuestionnaireCode == "SYNTHETIC_PARENT" &&
+            row.VersionNumber == "source-old" && row.AssignmentRound == 1,
+            "internal source provides traceable export identifiers from the submitted version");
         check(answers.RootElement[0].GetProperty("optionValue").GetString() == "A" && row.Observation == "Synthetic observation",
             "teacher source preserves original answer values and observation for a future authorized adapter");
         check(!await source.Query(otherOrganization, ids.Case, taskId, "TEACHER").AnyAsync(), "cross-org read returns no source");
@@ -95,6 +98,13 @@ internal static class SubmittedQuestionnaireSourceChecks
         try { await access.MedicalActorAsync(Identity(ids.Parent)); }
         catch (CaseAccessException ex) when (ex.Status == 403) { parentDenied = true; }
         check(parentDenied, "parent identity cannot resolve as Staff");
+
+        var teacherTask = await db.QuestionnaireTasks.SingleAsync(task => task.TaskId == taskId);
+        teacherTask.SubmittedAtUtc = now.AddSeconds(1);
+        await db.SaveChangesAsync();
+        check(!await source.Query(staff, ids.Case, taskId, "TEACHER").AnyAsync(),
+            "a mismatched task and response submission time returns no source");
+        teacherTask.SubmittedAtUtc = now;
 
         grant.IsDevelopment = true;
         await db.SaveChangesAsync();
