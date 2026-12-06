@@ -47,7 +47,15 @@
                 state.rows.forEach(row => {
                     const item = node("tr");
                     [row.title + "／" + row.version, row.role, row.statusLabel, row.round, row.required, row.submittedAt, row.result]
-                        .forEach(text => item.append(node("td", text)));
+                        .forEach((text, index) => {
+                            const cell = node("td", text);
+                            if (index === 6 && row.status === "SUBMITTED" && row.role === "家長") {
+                                const link = node("a", "查看結果", "text-button");
+                                link.href = "response-detail.html?source=api&caseId=" + encodeURIComponent(row.caseId) + "&taskId=" + encodeURIComponent(row.taskId);
+                                cell.replaceChildren(link);
+                            }
+                            item.append(cell);
+                        });
                     body.append(item);
                 });
                 table.append(head, body); wrap.append(table); records.append(wrap);

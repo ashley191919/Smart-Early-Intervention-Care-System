@@ -215,13 +215,15 @@ class Element {
 }
 const document = { createElement(tag) { return new Element(tag, document); } };
 const all = node => [node, ...node.children.flatMap(all)];
-test('renderer shows server statistics, real status labels, roles and safe text; no result or Demo links are invented', async () => {
+test('renderer shows server statistics, real status labels, roles and safe text; only submitted parent tasks link to the confirmed scoped result route', async () => {
   const f = fixture({ rows: [{ ...tasks[2], questionnaireTitle: '<img onerror=secret>' }] }); await f.store.load(caseId);
   const container = document.createElement('div'), summary = document.createElement('strong');
   const render = view.mount(container, summary, () => {}); render(f.store.snapshot());
   assert.equal(summary.textContent, '必要已提交 1 / 3'); assert.match(container.textContent, /已提交/);
   assert.match(container.textContent, /不代表評估完成或個案結案/); assert.match(container.textContent, /<img onerror=secret>/);
-  assert.equal(all(container).some(e => ['a', 'img'].includes(e.tag)), false);
+  assert.equal(all(container).some(e => e.tag === 'img'), false);
+  const links=all(container).filter(e=>e.tag==='a');assert.equal(links.length,1);
+  assert.equal(links[0].href,'response-detail.html?source=api&caseId='+caseId+'&taskId='+tasks[2].taskId);
   render({ ...f.store.snapshot(), phase: 'error', rows: [], error: { message: '服務不可用' }, completionPhase: 'error', completion: null });
   assert.equal(container.textContent.includes('<img'), false); assert.equal(summary.textContent, '未提供');
 });

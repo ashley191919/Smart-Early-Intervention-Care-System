@@ -98,7 +98,20 @@
                 const href = caseId ? "case-detail.html?source=api&caseId=" + encodeURIComponent(caseId) + "#shared-tasks" : "cases.html?source=api";
                 $("response-back-top").href = href;
                 $("response-back-bottom").href = href;
-                return showState("尚未提供正式結果");
+                if (!window.MedicalParentResult) return showState("尚未提供正式結果");
+                const ids = params.getAll("taskId"), user = window.StaffAuth?.getCurrentUser();
+                showState("正在載入家長填答結果…");
+                if (!caseId || ids.length !== 1 || !window.MedicalApi.uuid(ids[0])) return showState("請從個案表單紀錄選擇已提交的家長問卷。");
+                if (!user) return showState("請先完成醫療端登入，再查閱填答結果。");
+                try {
+                    const result = await window.MedicalParentResult.createClient({ cookieFetch: (...args) => window.StaffAuth.cookieFetch(...args) }).read(caseId, ids[0]);
+                    if (current !== revision || window.StaffAuth?.getCurrentUser()?.userId !== user.userId) return;
+                    window.MedicalParentResult.present(document, result);
+                    state.hidden = true; record.hidden = false;
+                } catch (error) {
+                    if (current === revision) showState(({401:"登入已逾時，請重新登入。",403:"您沒有查閱此填答結果的權限。",404:"此任務目前無可查閱的家長結果；請確認已提交且在服務設定範圍內。",503:"結果服務暫時無法使用。"})[error.status] || "無法取得有效的原始填答結果。");
+                }
+                return;
             }
             const fixtures = window.MedicalDemo;
             const returnHref = fixtures.caseHref(caseIds.length === 1 ? caseIds[0] : "DEMO-001", location.search);
@@ -163,6 +176,10 @@
     window.addEventListener("pageshow", render);
     window.addEventListener("storage", render);
     document.addEventListener("staff-authenticated", render);
+    document.addEventListener("staff-permissions-changed", () => {
+        revision++; showState("請重新確認登入權限後查閱結果。");
+    });
+    window.addEventListener("pagehide", () => { revision++; showState("請重新載入填答結果。"); });
     document.addEventListener("medical-demo-invalidated", () => {
         if (new URLSearchParams(location.search).get("source") === "medical-demo") {
             revision++;
