@@ -49,13 +49,13 @@
 
 | 共同五類表單 | 既有匯出能力 |
 | --- | --- |
-| SNAP_IV，26題 | forms-v2 完整單選、無條件、明確一致 order/section 的限定子集可匯出；每角色不同版本/Task/Response |
-| CLANCY，14題 | 同上；本輪沒有共同 DB 實際匯出 |
-| FJUH_INTAKE，141題 | 含其他題型/條件；不能宣稱整份已支援 |
-| FJUH_SATISFACTION，38題 | 含其他題型/選填；不能宣稱整份已支援 |
-| FJUH_SCHOOL，63題，教師 | 含其他題型/條件；不能宣稱整份已支援 |
+| SNAP_IV，26題 | 固定候選家長版完整匯出；詳第7節 |
+| CLANCY，14題 | 固定候選家長版完整匯出；無共同DB驗收 |
+| FJUH_INTAKE，141題 | 固定候選家長版含各實際題型/條件，完整匯出 |
+| FJUH_SATISFACTION，38題 | 固定候選家長版含選填/條件，完整匯出 |
+| FJUH_SCHOOL，63題，教師 | 固定候選教師版含長文字，完整匯出 |
 
-單選限定子集及明確連續 section 已有；multiChoice、text/textarea、date、number、enableWhen、選填未填、分區來源衝突/未知 schema 尚未支援，整份422。需 11/16 ACK 複選順序、日期/數字原文、未啟用/選填表示及提交版本題號；未來擴充匯出專用 DTO，不另改共同答案格式。
+2026-12-06 本輪已擴充既有 Mapper/DTO/ExcelExportService：singleChoice、multiChoice、text/textarea、date、number、enableWhen、選填未填與連續 section 均支援，見第7節。未知 schema、含糊 order/分區仍整份拒絕，不漏題成功。原始答案格式未修改。
 匯出 DTO 現有 ResponseId，但尚未獨立帶 TaskId/QuestionnaireVersionId；如需檔內增加來源識別欄位，一併確認，不假稱既有檔案已含。
 歷史證據：核心1413 checks；samples模式1691（包含重疊，勿相加）；HTTP/forms-v2 275 checks。詳見 docs/excel-export-http-phase2.md。需16提供可信 Source/Authorizer、匯出 Permission/角色/姓名揭露規則及共同資料讀取協定後才可解除 gate。
 
@@ -97,3 +97,45 @@ Dashboard全量統計/提醒feed/六狀態彙整/日期時區/去重契約仍缺
 - UC07 381、UC08 449、Status Controller 8、History Query 12、Workflow 66 checks本輪實際通過；全為隔離替身/SQL翻譯或離線核心，非共同MySQL驗收。
 - 邀請、家長結果、B指派、預約、待辦、狀態：1440×900/390×844隔離Edge瀏覽器通過；邀請/B指派用真StaffAuth consumer驗CSRF，僅loopback Mock。不自動核發/消耗SYNTH-V2-001；共同測試Guardian/Email/時機須使用者確認。
 - 請16先ACK分配/匯出ports、四張Tracking表與授權、部署B候選；11/16提供Case PUT、結果提交版本內容、綁定狀態/Email政策、同源HTTPS/隔離MySQL及可追溯測試資料。正式HTTP/MySQL/三端驗收均另列，不以本文件或Mock PASS代填。
+
+## 7. 本輪增量：五類匯出、分配及 Dashboard
+
+### Excel 實際支援與驗證
+
+既有匯出表格、字型、列印範圍、分區、可編輯勾選與文字防公式注入均沿用；未新增另一套產檔器。以下是1628974目錄的實際角色/版本，不能推論其他角色或部署資料已具備。
+
+| Code | 角色 | 提交版本定義樣本 | 題數 | 本輪結果 |
+| --- | --- | --- | --- | --- |
+| SNAP_IV | PARENT | existing-source-v1 | 26 | 完整匯出 |
+| CLANCY | PARENT | existing-source-v1 | 14 | 完整匯出 |
+| FJUH_INTAKE | PARENT | source-undated-20261201 | 141 | 含複選、文字/長文字、日期、數字、條件題，完整匯出 |
+| FJUH_SATISFACTION | PARENT | 20220831 | 38 | 含複選、日期、條件/選填，完整匯出 |
+| FJUH_SCHOOL | TEACHER | 20260930 | 63 | 含長文字，完整匯出 |
+
+以候選 StructuredFormValidator 與實際 Snapshot 為依據：multiChoice 的 optionValue 是 JSON 字串陣列，非新陣列欄位；顯示依定義選項順序勾選，追溯欄保留儲存原文，不重排原始 JSON。日期/數字仍保留字串原文。enableWhen 僅接受先前 singleChoice 的 value/values；未啟用題仍列出並標示「不適用（條件未啟用）」；啟用選填缺答列出「未填寫（選填）」，追溯欄為空，絕不捏造答案。啟用必填缺答、停用題卻有答案、未知/重複選項或多餘答案拒絕整份匯出。這些標示是匯出顯示，不變更共同提交格式；請16確認呈現文字即可。
+每 Task 的 SUBMITTED 與歷史版本關聯獨立驗證，無「全案問卷完成」前置條件。正式 Source 只能讀提交版本，不能讀測試 fixture 或最新靜態定義。本輪未新增 Source/Authorizer/Permission，NonController 保留。
+`medical-excel-download.js` 提供預設停用的 scoped GET consumer/按鈕控制器，沿用 Cookie consumer；防重點擊、載入與錯誤、附件檔名/Content-Type/ZIP檔頭驗證、失敗不下載、身分/個案變更不落地舊檔。需呼叫端傳入可信 exportAllowed 與 sessionKey，不能用角色或「已提交」自行推定匯出權限。產品按鈕未啟用。瀏覽器交付下載不聲稱已寫入使用者磁碟；隔離驗收另核對實際下載 bytes。
+新增 ExcelExportCatalogHarness 使用 tests/fixtures/forms-v2-1628974 的五份固定定義及合成答案，含完整/選填省略兩組，共1538 checks；逐題核對題號、文字、原始值、勾選、分區，OpenXML格式驗證與 ClosedXML 編輯重開。五份原檔另以本機 Microsoft Excel COM 開啟、修改副本、儲存並重開驗證；未更動原始輸入。樣本 TEMP/medical-excel-catalog（*-native-edited.xlsx為編輯副本）。原匯出核心1413、HTTP285 checks本輪通過。不是正式 Source/MySQL 驗收。
+
+### 評估分配前端
+
+`medical-assessment-assignments.js` 與 `-controller.js` 沿用第2節六條路由/DTO，未另建候選後端。接線既有名單/兩組候選/確認對話框：候選搜尋與20筆分頁、跨頁保留選擇、單人POST、整組PUT（移除須確認）、POST revoke、歷程GET、保存後GET、Revision0/uint上限、409重新載入、防重送/未知保存鎖定及身分/個案清除。
+已分配 DTO 沒有姓名，候選頁尚未提供的人員顯示 evaluatorUserId，專業統計顯示未提供；不抓全院目錄、不從GUID推定姓名/資格。請16核定 scoped 身分摘要欄位或查詢方式。現核心只允許可信 CASE_MANAGER 的 case.assignment.read/manage；前端亦如此，醫師/治療師未擴權。正式 Store/資格Directory/Schema/Scope仍待第2節確認，控制器/consumer均須顯式 enabled，產品未載入。既有167核心/267 HTTP checks本輪回歸通過。
+
+### Dashboard 最小必要共同 API（提案，待16核定，未部署/未建立Producer）
+
+建議一條 `GET /api/medical/dashboard?filter=all|pending-contact|in-progress|completed&pageSize=20&cursor=...`，回傳同一讀取快照的 `{summary,reminders}`，避免跨兩條API保留伺服器快照的額外需求。無 body、以可信 Staff Cookie 和院所/Case可讀範圍決定母集合，拒絕客戶端傳 orgId 或 userId 擴權。提議 `case.dashboard.read` 仍待核定，沒有註冊/授予；醫師/治療師母集合待確認。401/403、400無效篩選/cursor、409過期游標要求重新查詢、503不可用；JSON/no-store，錯誤不回傳其他院所識別。
+
+| DTO | 欄位/口徑 |
+| --- | --- |
+| summary | snapshotId:非空opaque字串、generatedAtUtc:UTC、total:非負整數、byStatus:{NEW,TO_CONTACT,APPOINTED,WAITING_FORM,FORM_COMPLETED,COMPLETED:各非負整數}；total必須等於六者總和，涵蓋所有授權Case，不受提醒filter/分頁影響。刪除/停用Case納入規則待16 ACK。 |
+| reminders | 同snapshotId/generatedAtUtc、filter、totalCount:該filter全量提醒數、nextCursor:string或null、items:最多20筆。不是個案數，一案可有多個來源提醒。 |
+| item | reminderId:來源穩定唯一字串、caseId:GUID、caseCode/displayName:授權顯示文字、caseStatus:原六狀態、casePriority:NORMAL/HIGH（須正式來源）、kind:CONTACT/APPOINTMENT/FOLLOW_UP/QUESTIONNAIRE/OTHER、title:來源安全文案、updatedAtUtc:提醒來源更新UTC、assessmentDate:明確預約日或null。只由caseId產生頁面連結，不接受後端任意URL。 |
+
+既有 ViewModel 分類維持 NEW+TO_CONTACT→待聯繫；APPOINTED+WAITING_FORM+FORM_COMPLETED→進行中；COMPLETED→已完成。僅四按鈕；需16 ACK全量分組，不改後端狀態。高優先僅排序/標記，已完成篩選不優先排序；各頁需伺服器依優先（適用時）、updatedAtUtc DESC、reminderId ASC穩定分頁，前端只驗/整理當頁，不能製造全量排序。游標應綁定授權母集合/篩選/排序與快照，過期重新查詢。
+來源待共同確認：CONTACT 是既有聯絡進度/聯絡紀錄或提醒排程，不能把每筆已完成聯絡都當待辦；APPOINTMENT 來自有效預約/異動；FOLLOW_UP 僅待處理task，終止排除；QUESTIONNAIRE 依taskId/role/round/status，教師逐題答案不需要；OTHER須有核定來源ID。去重以 kind+來源ID，不以姓名/文案；Case Priority欄位、來源updatedAtUtc、預約時間窗、逾期待辦、已完成個案是否保留提醒及時區Asia/Taipei均需16核定。禁止以Case.updatedAt充當所有來源異動時間或把單頁Case當全量。
+`medical-dashboard-data.js` 是無固定路由的資料 Adapter 與顯式啟用控制器；可注入單次snapshotReader（建議），或已對齊快照的summaryReader/reminderReader。拒絕缺狀態/不一致總和、跨快照、錯誤篩選/日期/ID；沒有正式預設HTTP Producer。載入/空資料/錯誤/重查、下一頁、四按鈕及身分清除已驗。既有預約/待辦/狀態控制器僅在服務確認保存後發布 medical-case-data-changed（caseId/action，不含答案），Dashboard監聽重新查詢，返回視窗focus亦重查；失敗不發布成功通知。不自行輪詢共同環境，正式頁維持安全空狀態。
+
+本輪新增前端單元/Mock HTTP、三項真頁隔離瀏覽器（1440×900與390×844），逐張目視截圖且無水平溢出；下載驗收核對實際bytes。測試結束還原viewport、關閉Host/獨立瀏覽器；另重跑預約/待辦/狀態瀏覽器確認更新事件相容。正式HTTP、共同MySQL、三端權限與真實資料驗收仍未執行。FAQ保留在本分支最終交付範圍。
+
+完整前端回歸651 PASS / 0 FAIL / 0 SKIP（包含原有未提交測試），log TEMP/medical-remaining-final.txt；Dashboard/Tracking/套件針對性回歸47 PASS，分配/舊畫面/套件37 PASS。這些數字不是互斥集合，不能相加。原有26檔案以先前基準SHA256確認未改動；未變更任何正式Controller、權限、Schema/Migration或共同DB，未切換分支或push。
