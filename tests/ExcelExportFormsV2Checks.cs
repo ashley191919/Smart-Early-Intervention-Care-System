@@ -35,7 +35,7 @@ static class ExcelExportFormsV2Checks
         var optional = Choice("Q-A"); optional["required"] = false;
         check(ExportFixture.Map(Form(new JsonArray(optional), new[] { new { questionId = "Q-A", optionValue = "02" } })).Questions.Count == 1, "answered optional singleChoice supported");
         optional = Choice("Q-A"); optional["required"] = false;
-        Error(Form(new JsonArray(optional), Array.Empty<object>()), "QUESTIONNAIRE_FORMAT_UNSUPPORTED");
+        check(ExportFixture.Map(Form(new JsonArray(optional), Array.Empty<object>())).Questions.Single().AnswerState == "UNANSWERED", "optional omission retained");
         Error(Form(new JsonArray(Choice("Q-A")), Array.Empty<object>()), "RESPONSE_DATA_INCONSISTENT");
 
         foreach (var type in new[] { "multiChoice", "text", "textarea", "date", "number" })
@@ -45,7 +45,7 @@ static class ExcelExportFormsV2Checks
             if (type == "date") question.Remove("options");
             if (type == "number") { question.Remove("options"); question["min"] = 0; question["max"] = 10; }
             var value = type switch { "multiChoice" => "[\"01\",\"02\"]", "date" => "2026-12-01", "number" => "1.25", _ => "原始文字" };
-            Error(Form(new JsonArray(question), new[] { new { questionId = "Q-A", optionValue = value } }), "QUESTIONNAIRE_FORMAT_UNSUPPORTED");
+            check(ExportFixture.Map(Form(new JsonArray(question), new[] { new { questionId = "Q-A", optionValue = value } })).Questions.Single().AnswerCode == value, "typed raw value retained");
         }
         foreach (var useValues in new[] { false, true })
         {
@@ -53,9 +53,20 @@ static class ExcelExportFormsV2Checks
             conditional["enableWhen"] = useValues
                 ? new JsonObject { ["questionId"] = "Q-B", ["values"] = new JsonArray("01", "02") }
                 : new JsonObject { ["questionId"] = "Q-B", ["value"] = "01" };
-            Error(Form(new JsonArray(Choice("Q-B"), conditional)), "QUESTIONNAIRE_FORMAT_UNSUPPORTED");
+            check(ExportFixture.Map(Form(new JsonArray(Choice("Q-B"), conditional))).Questions.Count == 2, "conditional enabled");
         }
         var unknown = Form();
+        var disabled = Choice("Q-A"); disabled["enableWhen"] = new JsonObject { ["questionId"] = "Q-B", ["value"] = "02" };
+        var notApplicable = Form(new JsonArray(Choice("Q-B"), disabled), new[]{new{questionId="Q-B",optionValue="01"}});
+        check(ExportFixture.Map(notApplicable).Questions[1].AnswerState == "NOT_APPLICABLE", "disabled required question retained without fabricated answer");
+        Error(Form(new JsonArray(Choice("Q-B"), disabled.DeepClone())), "RESPONSE_DATA_INCONSISTENT");
+        foreach (var value in new[]{"[]", "[\"01\",\"01\"]", "[\"unknown\"]", "01"})
+        {
+            var multiple = Choice("Q-A"); multiple["type"]="multiChoice";
+            Error(Form(new JsonArray(multiple),new[]{new{questionId="Q-A",optionValue=value}}),"RESPONSE_DATA_INCONSISTENT");
+        }
+        var nonBoolean = Choice("Q-A"); nonBoolean["required"]="false";
+        Error(Form(new JsonArray(nonBoolean),new[]{new{questionId="Q-A",optionValue="01"}}),"RESPONSE_DATA_INCONSISTENT");
         unknown.Version.DefinitionSnapshot = unknown.Version.DefinitionSnapshot.Replace("forms-v2", "forms-v3");
         Error(unknown, "QUESTIONNAIRE_FORMAT_UNSUPPORTED");
         var noOrder = Choice("Q-A"); noOrder.Remove("order");

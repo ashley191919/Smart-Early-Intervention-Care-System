@@ -74,7 +74,17 @@ public sealed class ExcelExportService : IExcelExportService
                 if (!string.IsNullOrEmpty(section.Instructions)) Block(sheet, ref row, section.Instructions, paperColumns);
             }
             previousSection = section;
-            if (Matrix(question))
+            if (question.AnswerState != "ANSWERED" || question.Type is not ("singleChoice" or "multiChoice"))
+            {
+                var start = row;
+                Put(sheet, row, 1, 1, question.Order.ToString(CultureInfo.InvariantCulture), centered: true);
+                Block(sheet, ref row, question.Text, paperColumns, firstColumn: 2);
+                TraceHeader(sheet, start - 1, paperColumns); Trace(sheet, start, paperColumns, question);
+                Block(sheet, ref row, question.AnswerState == "NOT_APPLICABLE" ? "不適用（條件未啟用）" :
+                    question.AnswerState == "UNANSWERED" ? "未填寫（選填）" : question.AnswerText, paperColumns, firstColumn: 2);
+                i++;
+            }
+            else if (Matrix(question))
             {
                 var end = i + 1;
                 while (end < questions.Length && Matrix(questions[end]) &&
@@ -96,7 +106,7 @@ public sealed class ExcelExportService : IExcelExportService
                     Trace(sheet, row, paperColumns, question);
                     for (var option = 0; option < question.Options.Count; option++)
                         Put(sheet, row, option + 3, option == question.Options.Count - 1 ? paperColumns : option + 3,
-                            question.Options[option].Code == question.AnswerCode ? "☑" : "☐", centered: true, mark: true);
+                            Selected(question, question.Options[option].Code) ? "☑" : "☐", centered: true, mark: true);
                     row++;
                 }
             }
@@ -111,7 +121,7 @@ public sealed class ExcelExportService : IExcelExportService
                 {
                     var optionStart = row;
                     Block(sheet, ref row, option.Label, paperColumns, firstColumn: 2, centered: true);
-                    Put(sheet, optionStart, 1, 1, option.Code == question.AnswerCode ? "☑" : "☐", centered: true, mark: true);
+                    Put(sheet, optionStart, 1, 1, Selected(question, option.Code) ? "☑" : "☐", centered: true, mark: true);
                 }
                 i++;
             }
@@ -138,7 +148,9 @@ public sealed class ExcelExportService : IExcelExportService
         return new(FileName(document), output.ToArray());
     }
 
-    private static bool Matrix(QuestionnaireExportQuestion question) => question.Options.Count <= 6 &&
+    private static bool Selected(QuestionnaireExportQuestion q, string code) => q.SelectedCodes?.Contains(code, StringComparer.Ordinal) ?? q.AnswerCode == code;
+    private static bool Matrix(QuestionnaireExportQuestion question) => question.AnswerState == "ANSWERED" &&
+        question.Type is "singleChoice" or "multiChoice" && question.Options.Count is > 0 and <= 6 &&
         Height(question.Text, 50) <= 300 && question.Options.All(o => Height(o.Label, 52.0 / Math.Max(2, question.Options.Count)) <= 160);
 
     private static void TraceHeader(IXLWorksheet sheet, int row, int paperColumns)
@@ -253,15 +265,16 @@ public sealed class ExcelExportService : IExcelExportService
         foreach (var question in document.Questions)
         {
             if (question is null || string.IsNullOrEmpty(question.QuestionId) || question.Order < 1 ||
-                !ids.Add(question.QuestionId) || !orders.Add(question.Order) || question.Options is null || question.Options.Count == 0 ||
+                !ids.Add(question.QuestionId) || !orders.Add(question.Order) || question.Options is null ||
                 string.IsNullOrEmpty(question.Text) || question.AnswerCode is null || question.AnswerText is null ||
                 question.Options.Any(o => o is null || string.IsNullOrEmpty(o.Code) || string.IsNullOrEmpty(o.Label)) ||
                 question.Options.Select(o => o.Code).Distinct(StringComparer.Ordinal).Count() != question.Options.Count ||
-                !question.Options.Any(o => o.Code == question.AnswerCode && o.Label == question.AnswerText)) throw InvalidDocument();
+                !ValidAnswer(question)) throw InvalidDocument();
             optionCount += question.Options.Count;
             CheckText(question.QuestionId);
             CheckText(question.Text);
             CheckText(question.AnswerCode);
+            CheckText(question.AnswerText);
             foreach (var option in question.Options) { CheckText(option.Code); CheckText(option.Label); }
         }
         if (document.Sections is null || document.AuthorizedChildName is not null && string.IsNullOrWhiteSpace(document.AuthorizedChildName)) throw InvalidDocument();
@@ -277,6 +290,32 @@ public sealed class ExcelExportService : IExcelExportService
         // Title/metadata/header/spacing/observation occupy 18 rows in the single-sheet layout.
         if (document.Questions.Count > 1_048_558 || optionCount > 1_048_575)
             throw new QuestionnaireExportException("EXPORT_LIMIT_EXCEEDED", "資料超過 Excel 工作表列數限制。");
+    }
+
+    private static bool ValidAnswer(QuestionnaireExportQuestion q)
+    {
+        if (q.Type is not ("singleChoice" or "multiChoice" or "text" or "textarea" or "date" or "number")) return false;
+        if (q.AnswerState is "UNANSWERED" or "NOT_APPLICABLE")
+            return q.SelectedCodes is { Count: 0 } && q.AnswerCode == "" && q.AnswerText == "";
+        if (q.AnswerState != "ANSWERED") return false;
+        if (q.Type == "singleChoice") return q.Options.Any(o=>o.Code==q.AnswerCode && o.Label==q.AnswerText) &&
+            (q.SelectedCodes is null || q.SelectedCodes.SequenceEqual(new[]{q.AnswerCode}));
+        if (q.Type == "multiChoice") return MultiValueMatches(q) && q.SelectedCodes is { Count: > 0 } &&
+            q.SelectedCodes.Distinct(StringComparer.Ordinal).Count()==q.SelectedCodes.Count &&
+            q.SelectedCodes.All(c=>q.Options.Any(o=>o.Code==c)) &&
+            q.AnswerText==string.Join("\n",q.Options.Where(o=>q.SelectedCodes.Contains(o.Code,StringComparer.Ordinal)).Select(o=>o.Label));
+        return q.Options.Count==0 && q.SelectedCodes is { Count: 0 } && q.AnswerCode==q.AnswerText && q.AnswerText.Length>0;
+    }
+
+    private static bool MultiValueMatches(QuestionnaireExportQuestion q)
+    {
+        try
+        {
+            var values = System.Text.Json.JsonSerializer.Deserialize<string[]>(q.AnswerCode);
+            return values is not null && q.SelectedCodes is not null && values.Length == q.SelectedCodes.Count &&
+                values.Distinct(StringComparer.Ordinal).Count() == values.Length && values.All(v=>q.SelectedCodes.Contains(v,StringComparer.Ordinal));
+        }
+        catch (System.Text.Json.JsonException) { return false; }
     }
 
     private static void CheckText(string value)

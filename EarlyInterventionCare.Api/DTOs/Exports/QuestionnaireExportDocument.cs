@@ -15,7 +15,12 @@ public sealed record QuestionnaireExportDocument(
 public sealed record QuestionnaireExportSection(string Title, string? Instructions, IReadOnlyList<string> QuestionIds);
 
 public sealed record QuestionnaireExportQuestion(int Order, string QuestionId, string Text,
-    string AnswerCode, string AnswerText, IReadOnlyList<QuestionnaireExportOption> Options);
+    string AnswerCode, string AnswerText, IReadOnlyList<QuestionnaireExportOption> Options)
+{
+    public string Type { get; init; } = "singleChoice";
+    public string AnswerState { get; init; } = "ANSWERED";
+    public IReadOnlyList<string>? SelectedCodes { get; init; }
+}
 
 public sealed record QuestionnaireExportOption(string Code, string Label);
 

@@ -1,0 +1,688 @@
+{
+  "schemaVersion": "forms-v2",
+  "questionnaireCode": "SNAP_IV",
+  "title": "SNAP-IV 評量表",
+  "respondentRole": "PARENT",
+  "versionNumber": "existing-source-v1",
+  "sourceReference": "SNAP.pdf · James M. Swanson, PhD · Translated by Susan Shur-Fen Gau（高淑芬）, M.D., PhD",
+  "sourceSha256": "d20e8e2a5e1b2f9cf97ca0f8e8734c5d13f492ca31beb2454950c7e8039523bc",
+  "instructions": "請選擇一個代碼，最能表達在過去的一個星期中，您孩子的狀況。",
+  "questions": [
+    {
+      "questionId": "SNAP_IV_001",
+      "order": 1,
+      "section": "SNAP-IV 評量表",
+      "text": "無法專注於細節的部分，或在做學校作業或其他活動時，出現粗心的錯誤",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "完全沒有"
+        },
+        {
+          "value": "1",
+          "label": "有一點點"
+        },
+        {
+          "value": "2",
+          "label": "還算不少"
+        },
+        {
+          "value": "3",
+          "label": "非常的多"
+        }
+      ]
+    },
+    {
+      "questionId": "SNAP_IV_002",
+      "order": 2,
+      "section": "SNAP-IV 評量表",
+      "text": "很難持續專注於工作或遊戲活動",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "完全沒有"
+        },
+        {
+          "value": "1",
+          "label": "有一點點"
+        },
+        {
+          "value": "2",
+          "label": "還算不少"
+        },
+        {
+          "value": "3",
+          "label": "非常的多"
+        }
+      ]
+    },
+    {
+      "questionId": "SNAP_IV_003",
+      "order": 3,
+      "section": "SNAP-IV 評量表",
+      "text": "看起來好像沒有在聽別人對他（她）說話的內容",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "完全沒有"
+        },
+        {
+          "value": "1",
+          "label": "有一點點"
+        },
+        {
+          "value": "2",
+          "label": "還算不少"
+        },
+        {
+          "value": "3",
+          "label": "非常的多"
+        }
+      ]
+    },
+    {
+      "questionId": "SNAP_IV_004",
+      "order": 4,
+      "section": "SNAP-IV 評量表",
+      "text": "沒有辦法遵循指示，也無法完成學校作業或家事（並不是由於對立性行為或無法了解指示的內容）",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "完全沒有"
+        },
+        {
+          "value": "1",
+          "label": "有一點點"
+        },
+        {
+          "value": "2",
+          "label": "還算不少"
+        },
+        {
+          "value": "3",
+          "label": "非常的多"
+        }
+      ]
+    },
+    {
+      "questionId": "SNAP_IV_005",
+      "order": 5,
+      "section": "SNAP-IV 評量表",
+      "text": "組織規劃工作及活動有困難",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "完全沒有"
+        },
+        {
+          "value": "1",
+          "label": "有一點點"
+        },
+        {
+          "value": "2",
+          "label": "還算不少"
+        },
+        {
+          "value": "3",
+          "label": "非常的多"
+        }
+      ]
+    },
+    {
+      "questionId": "SNAP_IV_006",
+      "order": 6,
+      "section": "SNAP-IV 評量表",
+      "text": "逃避，或表達不願意，或有困難於需要持續性動腦的工作（例如學校作業或家庭作業）",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "完全沒有"
+        },
+        {
+          "value": "1",
+          "label": "有一點點"
+        },
+        {
+          "value": "2",
+          "label": "還算不少"
+        },
+        {
+          "value": "3",
+          "label": "非常的多"
+        }
+      ]
+    },
+    {
+      "questionId": "SNAP_IV_007",
+      "order": 7,
+      "section": "SNAP-IV 評量表",
+      "text": "會弄丟工作上或活動所必須的東西（例如學校作業、鉛筆、書、工具或玩具）",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "完全沒有"
+        },
+        {
+          "value": "1",
+          "label": "有一點點"
+        },
+        {
+          "value": "2",
+          "label": "還算不少"
+        },
+        {
+          "value": "3",
+          "label": "非常的多"
+        }
+      ]
+    },
+    {
+      "questionId": "SNAP_IV_008",
+      "order": 8,
+      "section": "SNAP-IV 評量表",
+      "text": "很容易受外在刺激影響而分心",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "完全沒有"
+        },
+        {
+          "value": "1",
+          "label": "有一點點"
+        },
+        {
+          "value": "2",
+          "label": "還算不少"
+        },
+        {
+          "value": "3",
+          "label": "非常的多"
+        }
+      ]
+    },
+    {
+      "questionId": "SNAP_IV_009",
+      "order": 9,
+      "section": "SNAP-IV 評量表",
+      "text": "在日常生活中忘東忘西的",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "完全沒有"
+        },
+        {
+          "value": "1",
+          "label": "有一點點"
+        },
+        {
+          "value": "2",
+          "label": "還算不少"
+        },
+        {
+          "value": "3",
+          "label": "非常的多"
+        }
+      ]
+    },
+    {
+      "questionId": "SNAP_IV_010",
+      "order": 10,
+      "section": "SNAP-IV 評量表",
+      "text": "在座位上玩弄手腳或不好好坐著",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "完全沒有"
+        },
+        {
+          "value": "1",
+          "label": "有一點點"
+        },
+        {
+          "value": "2",
+          "label": "還算不少"
+        },
+        {
+          "value": "3",
+          "label": "非常的多"
+        }
+      ]
+    },
+    {
+      "questionId": "SNAP_IV_011",
+      "order": 11,
+      "section": "SNAP-IV 評量表",
+      "text": "在教室或其他必須持續坐著的場合，會任意離開座位",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "完全沒有"
+        },
+        {
+          "value": "1",
+          "label": "有一點點"
+        },
+        {
+          "value": "2",
+          "label": "還算不少"
+        },
+        {
+          "value": "3",
+          "label": "非常的多"
+        }
+      ]
+    },
+    {
+      "questionId": "SNAP_IV_012",
+      "order": 12,
+      "section": "SNAP-IV 評量表",
+      "text": "在不適當的場合，亂跑或爬高爬低",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "完全沒有"
+        },
+        {
+          "value": "1",
+          "label": "有一點點"
+        },
+        {
+          "value": "2",
+          "label": "還算不少"
+        },
+        {
+          "value": "3",
+          "label": "非常的多"
+        }
+      ]
+    },
+    {
+      "questionId": "SNAP_IV_013",
+      "order": 13,
+      "section": "SNAP-IV 評量表",
+      "text": "很難安靜地玩或參與休閒活動",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "完全沒有"
+        },
+        {
+          "value": "1",
+          "label": "有一點點"
+        },
+        {
+          "value": "2",
+          "label": "還算不少"
+        },
+        {
+          "value": "3",
+          "label": "非常的多"
+        }
+      ]
+    },
+    {
+      "questionId": "SNAP_IV_014",
+      "order": 14,
+      "section": "SNAP-IV 評量表",
+      "text": "總是一直在動或是像被馬達所驅動",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "完全沒有"
+        },
+        {
+          "value": "1",
+          "label": "有一點點"
+        },
+        {
+          "value": "2",
+          "label": "還算不少"
+        },
+        {
+          "value": "3",
+          "label": "非常的多"
+        }
+      ]
+    },
+    {
+      "questionId": "SNAP_IV_015",
+      "order": 15,
+      "section": "SNAP-IV 評量表",
+      "text": "話很多",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "完全沒有"
+        },
+        {
+          "value": "1",
+          "label": "有一點點"
+        },
+        {
+          "value": "2",
+          "label": "還算不少"
+        },
+        {
+          "value": "3",
+          "label": "非常的多"
+        }
+      ]
+    },
+    {
+      "questionId": "SNAP_IV_016",
+      "order": 16,
+      "section": "SNAP-IV 評量表",
+      "text": "在問題還沒問完前就急著回答",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "完全沒有"
+        },
+        {
+          "value": "1",
+          "label": "有一點點"
+        },
+        {
+          "value": "2",
+          "label": "還算不少"
+        },
+        {
+          "value": "3",
+          "label": "非常的多"
+        }
+      ]
+    },
+    {
+      "questionId": "SNAP_IV_017",
+      "order": 17,
+      "section": "SNAP-IV 評量表",
+      "text": "在遊戲中或團體活動中，無法排隊或等待輪流",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "完全沒有"
+        },
+        {
+          "value": "1",
+          "label": "有一點點"
+        },
+        {
+          "value": "2",
+          "label": "還算不少"
+        },
+        {
+          "value": "3",
+          "label": "非常的多"
+        }
+      ]
+    },
+    {
+      "questionId": "SNAP_IV_018",
+      "order": 18,
+      "section": "SNAP-IV 評量表",
+      "text": "打斷或干擾別人（例如：插嘴或打斷別人的遊戲）",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "完全沒有"
+        },
+        {
+          "value": "1",
+          "label": "有一點點"
+        },
+        {
+          "value": "2",
+          "label": "還算不少"
+        },
+        {
+          "value": "3",
+          "label": "非常的多"
+        }
+      ]
+    },
+    {
+      "questionId": "SNAP_IV_019",
+      "order": 19,
+      "section": "SNAP-IV 評量表",
+      "text": "發脾氣",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "完全沒有"
+        },
+        {
+          "value": "1",
+          "label": "有一點點"
+        },
+        {
+          "value": "2",
+          "label": "還算不少"
+        },
+        {
+          "value": "3",
+          "label": "非常的多"
+        }
+      ]
+    },
+    {
+      "questionId": "SNAP_IV_020",
+      "order": 20,
+      "section": "SNAP-IV 評量表",
+      "text": "與大人爭論",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "完全沒有"
+        },
+        {
+          "value": "1",
+          "label": "有一點點"
+        },
+        {
+          "value": "2",
+          "label": "還算不少"
+        },
+        {
+          "value": "3",
+          "label": "非常的多"
+        }
+      ]
+    },
+    {
+      "questionId": "SNAP_IV_021",
+      "order": 21,
+      "section": "SNAP-IV 評量表",
+      "text": "主動地反抗或拒絕大人的要求與規定",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "完全沒有"
+        },
+        {
+          "value": "1",
+          "label": "有一點點"
+        },
+        {
+          "value": "2",
+          "label": "還算不少"
+        },
+        {
+          "value": "3",
+          "label": "非常的多"
+        }
+      ]
+    },
+    {
+      "questionId": "SNAP_IV_022",
+      "order": 22,
+      "section": "SNAP-IV 評量表",
+      "text": "故意地做一些事去干擾別人",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "完全沒有"
+        },
+        {
+          "value": "1",
+          "label": "有一點點"
+        },
+        {
+          "value": "2",
+          "label": "還算不少"
+        },
+        {
+          "value": "3",
+          "label": "非常的多"
+        }
+      ]
+    },
+    {
+      "questionId": "SNAP_IV_023",
+      "order": 23,
+      "section": "SNAP-IV 評量表",
+      "text": "因自己犯的錯或不適當的行為而怪罪別人",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "完全沒有"
+        },
+        {
+          "value": "1",
+          "label": "有一點點"
+        },
+        {
+          "value": "2",
+          "label": "還算不少"
+        },
+        {
+          "value": "3",
+          "label": "非常的多"
+        }
+      ]
+    },
+    {
+      "questionId": "SNAP_IV_024",
+      "order": 24,
+      "section": "SNAP-IV 評量表",
+      "text": "易怒的或很容易被別人激怒",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "完全沒有"
+        },
+        {
+          "value": "1",
+          "label": "有一點點"
+        },
+        {
+          "value": "2",
+          "label": "還算不少"
+        },
+        {
+          "value": "3",
+          "label": "非常的多"
+        }
+      ]
+    },
+    {
+      "questionId": "SNAP_IV_025",
+      "order": 25,
+      "section": "SNAP-IV 評量表",
+      "text": "生氣的及怨恨的",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "完全沒有"
+        },
+        {
+          "value": "1",
+          "label": "有一點點"
+        },
+        {
+          "value": "2",
+          "label": "還算不少"
+        },
+        {
+          "value": "3",
+          "label": "非常的多"
+        }
+      ]
+    },
+    {
+      "questionId": "SNAP_IV_026",
+      "order": 26,
+      "section": "SNAP-IV 評量表",
+      "text": "惡意的或有報復心的",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "0",
+          "label": "完全沒有"
+        },
+        {
+          "value": "1",
+          "label": "有一點點"
+        },
+        {
+          "value": "2",
+          "label": "還算不少"
+        },
+        {
+          "value": "3",
+          "label": "非常的多"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1902 @@
+{
+  "schemaVersion": "forms-v2",
+  "questionnaireCode": "FJUH_SCHOOL",
+  "title": "自編學校行為問卷",
+  "respondentRole": "TEACHER",
+  "versionNumber": "20260930",
+  "sourceReference": "自編學校行為問卷_FJUH_20260930.xlsx",
+  "sourceSha256": "eb63bf9db45976a23af745b27eff1c7edd8676ba1c98209a3dc11a0ac7393a26",
+  "instructions": "與同年齡的孩子比較，請在以下描述的反應中以畫記出孩童於「學校」出現該行為的頻率。\n頻率 說明：\n總是：孩子每次都會出現此反應。100%，即約10次中有9次以上出現下列所描述的情況。\n經常：孩子通常會出現此反應。至少75%的頻率，即約10次中有7～8次出現下列所描述的情況。\n有時：孩子出現此反應的頻率大約50%，約10次中有4～6次出現下列所描述的情況。\n很少：孩子偶爾會出現此反應。即頻率少於25%，約10次中有1～3次出現下列所描述的情況。\n從不：孩子從來不會出現下列所描述的狀況。即從未發生過，頻率0%。",
+  "questions": [
+    {
+      "questionId": "FJUH_SCHOOL_001",
+      "order": 1,
+      "section": "範疇一",
+      "text": "進行活動或完成任務時，是否容易因粗心而犯錯或容易忽略細節",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B3"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_002",
+      "order": 2,
+      "section": "範疇一",
+      "text": "很難在任務、學習或遊戲中持續維持注意力",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B4"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_003",
+      "order": 3,
+      "section": "範疇一",
+      "text": "當別人直接對他說話時，常常看起來像是在發呆或沒在聽",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B5"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_004",
+      "order": 4,
+      "section": "範疇一",
+      "text": "無法好好遵從指示完成作業或任務，容易中斷或遺忘",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B6"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_005",
+      "order": 5,
+      "section": "範疇一",
+      "text": "完成一件事情時，常常分不清什麼事情比較重要或必須先做。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B7"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_006",
+      "order": 6,
+      "section": "範疇一",
+      "text": "經常逃避、排斥或不情願參與需要持續動腦的任務。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B8"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_007",
+      "order": 7,
+      "section": "範疇一",
+      "text": "經常遺失上學或活動所需的物品。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B9"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_008",
+      "order": 8,
+      "section": "範疇一",
+      "text": "很容易被外界不相關的聲音或刺激分心。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B10"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_009",
+      "order": 9,
+      "section": "範疇一",
+      "text": "在日常活動或規律的生活作息中經常健忘",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B11"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_010",
+      "order": 10,
+      "section": "範疇一",
+      "text": "經常手腳動個不停，或者在座位上扭來扭去。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B12"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_011",
+      "order": 11,
+      "section": "範疇一",
+      "text": "在應該坐好的場合（如：上課、吃飯），經常擅自離開座位",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B13"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_012",
+      "order": 12,
+      "section": "範疇一",
+      "text": "在不適當的場合過度奔跑、攀爬，或顯得非常焦躁不安。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B14"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_013",
+      "order": 13,
+      "section": "範疇一",
+      "text": "很難安靜地玩耍或參與休閒活動。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B15"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_014",
+      "order": 14,
+      "section": "範疇一",
+      "text": "經常處於一直活動的狀態，好像有無限體力一樣停不下來。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B16"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_015",
+      "order": 15,
+      "section": "範疇一",
+      "text": "話太多，或在不適當的時機一直講話。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B17"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_016",
+      "order": 16,
+      "section": "範疇一",
+      "text": "經常在問題還沒問完之前，就搶著回答或脫口而出。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B18"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_017",
+      "order": 17,
+      "section": "範疇一",
+      "text": "在團體遊戲或排隊時，很難耐心等待輪到自己。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B19"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_018",
+      "order": 18,
+      "section": "範疇一",
+      "text": "經常打斷或干擾別人（如：別人講話時插嘴、中斷別人的遊戲）。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B20"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_019",
+      "order": 19,
+      "section": "範疇一",
+      "text": "上述狀況對孩子的 學業學習表現 造成的影響程度。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B21"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_020",
+      "order": 20,
+      "section": "範疇一",
+      "text": "上述狀況對孩子的 同儕人際互動 造成的影響程度。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B22"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_021",
+      "order": 21,
+      "section": "範疇一",
+      "text": "上述狀況對 家長照顧/老師管理 造成的負面影響程度。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B23"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_022",
+      "order": 22,
+      "section": "範疇一",
+      "text": "範疇一：其他意見或觀察（補充）",
+      "type": "textarea",
+      "required": false,
+      "options": [],
+      "maxLength": 1000
+    },
+    {
+      "questionId": "FJUH_SCHOOL_023",
+      "order": 23,
+      "section": "範疇二",
+      "text": "叫他的名字時經常沒有反應，或看起來像沒聽到，但對他感興趣的聲音卻有反應。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B26"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_024",
+      "order": 24,
+      "section": "範疇二",
+      "text": "說話或互動時，很少看著大人的眼睛（眼神接觸少或短暫）。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B27"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_025",
+      "order": 25,
+      "section": "範疇二",
+      "text": "很少主動拿東西給別人看，或與他人分享他的興趣、發現與開心的感受。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B28"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_026",
+      "order": 26,
+      "section": "範疇二",
+      "text": "很少使用手勢來溝通（例如：用手指指著想要的東西、揮手說再見、點頭/搖頭）。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B29"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_027",
+      "order": 27,
+      "section": "範疇二",
+      "text": "很難與人進行「一來一往」的對話，常常自顧自地講自己感興趣的話題，不在乎別人有沒有在聽。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B30"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_028",
+      "order": 28,
+      "section": "範疇二",
+      "text": "比起跟其他小孩玩，他更喜歡自己一個人玩，在同儕中顯得比較抽離。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B31"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_029",
+      "order": 29,
+      "section": "範疇二",
+      "text": "很少參與扮家家酒或假想遊戲（假裝用積木當作電話講），或玩法比較單調。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B32"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_030",
+      "order": 30,
+      "section": "範疇二",
+      "text": "很難察覺或理解別人的情緒（如：別人難過哭泣時，他沒有反應或出現不適當的笑或者說出不適切的話）。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B33"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_031",
+      "order": 31,
+      "section": "範疇二",
+      "text": "很難配合情境調整自己的行為（如：在需要安靜的場合仍大聲說話，且不容易被勸阻）。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B34"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_032",
+      "order": 32,
+      "section": "範疇二",
+      "text": "重複的肢體動作（如：開心時會拍手/揮舞手臂、原地轉圈、反覆搖晃身體或手指）。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B35"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_033",
+      "order": 33,
+      "section": "範疇二",
+      "text": "玩玩具的方式很固定或重複（如：總是把車子/積木排成一長排、反覆轉動車輪，而不是玩原本的遊戲功能）。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B36"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_034",
+      "order": 34,
+      "section": "範疇二",
+      "text": "經常重複別人剛說過的話，或在不相關的場合反覆背誦卡通台詞、廣告詞。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B37"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_035",
+      "order": 35,
+      "section": "範疇二",
+      "text": "非常堅持固定的日常作息或順序，只要稍微改變（如：走不同的路回家、改變用餐座位、換新的衣服）就會引發極大情緒崩潰。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B38"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_036",
+      "order": 36,
+      "section": "範疇二",
+      "text": "遊戲規則或思考模式很固執，無法接受別人改變他的玩法，或一定要按照他的規則進行。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B39"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_037",
+      "order": 37,
+      "section": "範疇二",
+      "text": "對某些特定主題（如：恐龍、火車時刻表、特定數字/標誌、捷運路線）有異常強烈、幾乎難以轉移的興趣。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B40"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_038",
+      "order": 38,
+      "section": "範疇二",
+      "text": "對特定的聲音、光線或材質反應過度（如：聽到吹風機/吸塵器的聲音會驚恐地摀住耳朵、極度抗拒衣服標籤或某種材質）。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B41"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_039",
+      "order": 39,
+      "section": "範疇二",
+      "text": "會尋求特殊的感官刺激（例如：喜歡近距離盯著旋轉的電風扇看、經常去聞或舔不是食物的物品）。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B42"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_040",
+      "order": 40,
+      "section": "範疇二",
+      "text": "這些特質對孩子建立 同儕人際關係 造成的困難程度。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B43"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_041",
+      "order": 41,
+      "section": "範疇二",
+      "text": "這些特質對孩子適應 學校團體規範與學習 造成的影響程度。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B44"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_042",
+      "order": 42,
+      "section": "範疇二",
+      "text": "這些特質對 日常活動 造成的影響程度。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B45"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_043",
+      "order": 43,
+      "section": "範疇二",
+      "text": "範疇二：其他意見或觀察（補充）",
+      "type": "textarea",
+      "required": false,
+      "options": [],
+      "maxLength": 1000
+    },
+    {
+      "questionId": "FJUH_SCHOOL_044",
+      "order": 44,
+      "section": "範疇三",
+      "text": "遇到一點小挫折或不如意（如積木倒了、遊戲輸了），就會出現極度強烈的情緒崩潰或大哭大鬧。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B48"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_045",
+      "order": 45,
+      "section": "範疇三",
+      "text": "情緒爆發後，很難被安撫或自己冷靜下來，發脾氣的時間持續很久。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B49"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_046",
+      "order": 46,
+      "section": "範疇三",
+      "text": "平常看起來就常處於生氣、暴躁、易怒或容易不耐煩的狀態。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B50"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_047",
+      "order": 47,
+      "section": "範疇三",
+      "text": "生氣或情緒失控時，會出現破壞物品、摔東西、傷害自己或攻擊他人的行為。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B51"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_048",
+      "order": 48,
+      "section": "範疇三",
+      "text": "當要求他停止某項喜歡的活動時，會出現強烈的反抗或敵意。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B52"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_049",
+      "order": 49,
+      "section": "範疇三",
+      "text": "經常將自己的錯誤或發脾氣的原因怪罪到別人身上。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B53"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_050",
+      "order": 50,
+      "section": "範疇三",
+      "text": "面對日常的小事也常表現出過度擔心、緊張、害怕或退縮",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B54"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_051",
+      "order": 51,
+      "section": "範疇三",
+      "text": "極度害怕與主要照顧者分開，面臨分離時會嚴重哭鬧、緊抓不放或極度恐慌。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B55"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_052",
+      "order": 52,
+      "section": "範疇三",
+      "text": "極度抗拒或害怕接觸新事物、新環境，在不熟悉的場合表現出強烈的退縮或黏人。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B56"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_053",
+      "order": 53,
+      "section": "範疇三",
+      "text": "因為害怕而不敢自己獨處、不敢自己睡覺，或經常做惡夢驚醒。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B57"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_054",
+      "order": 54,
+      "section": "範疇三",
+      "text": "非常在意別人的眼光或評價，很怕自己做錯事或表現不好而被嘲笑。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B58"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_055",
+      "order": 55,
+      "section": "範疇三",
+      "text": "經常看起來悶悶不樂、鬱鬱寡歡，或是很容易無故哭泣。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B59"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_056",
+      "order": 56,
+      "section": "範疇三",
+      "text": "對以前喜歡的玩具、遊戲或活動失去興趣，提不起勁去玩。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B60"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_057",
+      "order": 57,
+      "section": "範疇三",
+      "text": "經常說負面的話批評自己",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B61"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_058",
+      "order": 58,
+      "section": "範疇三",
+      "text": "看起來總是無精打采、很容易累，或整體的活動量明顯減少。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B62"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_059",
+      "order": 59,
+      "section": "範疇三",
+      "text": "遇到困難時很容易直接放棄，缺乏嘗試的動機。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B63"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_060",
+      "order": 60,
+      "section": "範疇三",
+      "text": "這些情緒狀況對孩子 參與學校學習與團體活動 造成的影響程度。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B64"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_061",
+      "order": 61,
+      "section": "範疇三",
+      "text": "這些情緒狀況對孩子 同儕交友與人際關係 造成的影響程度",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B65"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_062",
+      "order": 62,
+      "section": "範疇三",
+      "text": "這些情緒狀況對 照顧者的身心壓力 造成的影響程度",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "1",
+          "label": "總是（100%，9次以上）"
+        },
+        {
+          "value": "2",
+          "label": "經常（75%，7–8次）"
+        },
+        {
+          "value": "3",
+          "label": "有時（50%，4–6次）"
+        },
+        {
+          "value": "4",
+          "label": "很少（25%，1–3次）"
+        },
+        {
+          "value": "5",
+          "label": "從不（0%，0次）"
+        }
+      ],
+      "sourceCell": "題目!B66"
+    },
+    {
+      "questionId": "FJUH_SCHOOL_063",
+      "order": 63,
+      "section": "範疇三",
+      "text": "範疇三：其他意見或觀察（補充）",
+      "type": "textarea",
+      "required": false,
+      "options": [],
+      "maxLength": 1000
+    }
+  ]
+}

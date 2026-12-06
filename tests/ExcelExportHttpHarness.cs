@@ -150,7 +150,7 @@ try
     optionalForm["questions"]![0]!["required"] = false;
     source.Data.Version.DefinitionSnapshot = optionalForm.ToJsonString();
     source.Data.Response!.AnswersJson = JsonSerializer.Serialize(new[] { new { questionId = "Q-B", optionValue = "01" } });
-    await Send(422, "QUESTIONNAIRE_FORMAT_UNSUPPORTED");
+    await Send(200);
 
     source.Data = null; await Send(404, "TASK_NOT_FOUND");
     source.Data = ExportFixture.Create() with { CaseId = ExportTestIds.OtherCase }; await Send(503, "EXPORT_DATA_UNAVAILABLE");

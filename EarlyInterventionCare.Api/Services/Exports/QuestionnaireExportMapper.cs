@@ -45,6 +45,8 @@ public sealed class QuestionnaireExportMapper
             var title = Text(root, "title");
             var questions = root.GetProperty("questions").EnumerateArray().ToArray();
             if (questions.Length == 0) throw Inconsistent();
+            if (formsV2) return MapStructured(root, questions, answers.RootElement, caseCode, questionnaire,
+                version, task, response, authorizedChildName);
             // The existing XLSX DTO has one selected option per question. Do not flatten typed
             // answers or evaluate conditionals until their export presentation is agreed.
             if (formsV2 && questions.Any(q => Text(Object(q), "type") != "singleChoice" || q.TryGetProperty("enableWhen", out _)))
@@ -106,6 +108,75 @@ public sealed class QuestionnaireExportMapper
 
     private static string? OptionalText(JsonElement value, string property) =>
         !value.TryGetProperty(property, out var text) || text.ValueKind == JsonValueKind.Null ? null : text.GetString();
+
+    // Export-only interpretation of 1628974 StructuredFormValidator's stored string values.
+    // Raw values remain untouched, including multiChoice JSON order and decimal spelling.
+    private static QuestionnaireExportDocument MapStructured(JsonElement root, JsonElement[] questions,
+        JsonElement answers, string caseCode, Questionnaire questionnaire, QuestionnaireVersion version,
+        QuestionnaireTask task, QuestionnaireResponse response, string? childName)
+    {
+        var values = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var a in answers.EnumerateArray())
+            if (!values.TryAdd(Text(Object(a), "questionId"), Text(a, "optionValue"))) throw Inconsistent();
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        var definitions = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+        var rows = new List<QuestionnaireExportQuestion>();
+        foreach (var element in questions)
+        {
+            var q = Object(element); var id = Text(q, "questionId"); var type = Text(q, "type");
+            var required = q.GetProperty("required").GetBoolean();
+            if (!ids.Add(id)) throw Inconsistent();
+            if (!q.TryGetProperty("order", out var orderJson) || !orderJson.TryGetInt32(out var order) ||
+                order < 1 || rows.Count > 0 && order <= rows[^1].Order) throw Unsupported();
+            if (type is not ("singleChoice" or "multiChoice" or "text" or "textarea" or "date" or "number")) throw Unsupported();
+            var enabled = true;
+            if (q.TryGetProperty("enableWhen", out var when))
+            {
+                Object(when); var source = Text(when, "questionId");
+                if (!definitions.TryGetValue(source, out var previous) || Text(previous, "type") != "singleChoice") throw Unsupported();
+                var allowed = when.TryGetProperty("values", out var allowedJson)
+                    ? allowedJson.EnumerateArray().Select(x => x.GetString() ?? throw Inconsistent()).ToArray()
+                    : new[] { Text(when, "value") };
+                if (allowed.Length == 0 || allowed.Any(x => !previous.GetProperty("options").EnumerateArray().Any(o => Text(o,"value") == x))) throw Inconsistent();
+                enabled = values.TryGetValue(source, out var parentValue) && allowed.Contains(parentValue, StringComparer.Ordinal);
+            }
+            definitions.Add(id, q);
+            var options = type.EndsWith("Choice", StringComparison.Ordinal)
+                ? q.GetProperty("options").EnumerateArray().Select(o => new QuestionnaireExportOption(Text(Object(o),"value"),Text(o,"label"))).ToArray()
+                : Array.Empty<QuestionnaireExportOption>();
+            if (type.EndsWith("Choice", StringComparison.Ordinal) && (options.Length == 0 || options.Select(o=>o.Code).Distinct(StringComparer.Ordinal).Count()!=options.Length)) throw Inconsistent();
+            var present = values.TryGetValue(id, out var raw);
+            if (present && (!enabled || raw!.Length > 4000) || !present && enabled && required) throw Inconsistent();
+            var selected = Array.Empty<string>(); var label = "";
+            if (present)
+            {
+                switch (type)
+                {
+                    case "singleChoice":
+                        label = options.SingleOrDefault(o=>o.Code==raw)?.Label ?? throw Inconsistent(); selected = [raw!]; break;
+                    case "multiChoice":
+                        var input = JsonSerializer.Deserialize<string[]>(raw!) ?? throw Inconsistent();
+                        if (input.Length==0 || input.Distinct(StringComparer.Ordinal).Count()!=input.Length || input.Any(x=>!options.Any(o=>o.Code==x))) throw Inconsistent();
+                        selected = options.Where(o=>input.Contains(o.Code,StringComparer.Ordinal)).Select(o=>o.Code).ToArray();
+                        label = string.Join("\n",options.Where(o=>selected.Contains(o.Code,StringComparer.Ordinal)).Select(o=>o.Label)); break;
+                    case "date":
+                        if (!DateOnly.TryParseExact(raw,"yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.None,out _)) throw Inconsistent(); label=raw!; break;
+                    case "number":
+                        if (!decimal.TryParse(raw,System.Globalization.NumberStyles.AllowDecimalPoint,System.Globalization.CultureInfo.InvariantCulture,out var number) || number<q.GetProperty("min").GetDecimal() || number>q.GetProperty("max").GetDecimal()) throw Inconsistent(); label=raw!; break;
+                    default:
+                        if (string.IsNullOrWhiteSpace(raw) || raw.Length>q.GetProperty("maxLength").GetInt32() || raw.Any(c=>char.IsControl(c)&&!(type=="textarea"&&c is '\n' or '\r' or '\t'))) throw Inconsistent(); label=raw; break;
+                }
+            }
+            rows.Add(new(order,id,Text(q,"text"),raw??"",label,Array.AsReadOnly(options))
+            { Type=type, SelectedCodes=Array.AsReadOnly(selected), AnswerState=present?"ANSWERED":enabled?"UNANSWERED":"NOT_APPLICABLE" });
+        }
+        if (values.Keys.Any(id=>!ids.Contains(id))) throw Inconsistent();
+        return new(caseCode,questionnaire.QuestionnaireCode,Text(root,"title"),version.VersionNumber,task.RespondentRole,
+            task.AssignmentRound,response.RespondentName,response.FilledOn,Utc(response.SubmittedAtUtc),response.ResponseId,
+            Array.AsReadOnly(rows.ToArray()),response.Observation)
+        { Instructions=OptionalText(root,"instructions"),AuthorizedChildName=string.IsNullOrWhiteSpace(childName)?null:childName,
+          Sections=ReadFormsV2Sections(root,questions,ids) };
+    }
 
     private static IReadOnlyList<QuestionnaireExportSection> ReadFormsV2Sections(JsonElement root,
         JsonElement[] questions, HashSet<string> ids)
