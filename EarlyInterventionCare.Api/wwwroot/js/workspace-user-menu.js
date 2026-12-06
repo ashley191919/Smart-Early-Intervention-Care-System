@@ -6,6 +6,26 @@
   const role = parent ? 'parent' : 'teacher';
   const name = parent ? '家長／照顧者' : '幼兒園教師';
   const subtitle = parent ? '家長照顧工作台' : '教師填答工作台';
+  async function signOut(logout) {
+    logout.disabled=true;
+    try {
+      if (typeof authorizedMode !== 'undefined' && authorizedMode && typeof leaveAuthorizedWorkspace === 'function') {
+        await leaveAuthorizedWorkspace();
+        return;
+      }
+      if (typeof current !== 'undefined' && current && typeof saveDraft === 'function' && !await saveDraft(true)) return;
+      if (!parent) sessionStorage.removeItem('earlycare.demo.teacher');
+      location.assign('/?role=' + role);
+    } finally { logout.disabled=false; }
+  }
+  const identity = header.querySelector('[data-workspace-identity]');
+  if (identity) {
+    const priorStatus = header.querySelector('.session');
+    if (priorStatus) priorStatus.hidden = true;
+    const logout = identity.querySelector('.workspace-logout');
+    logout.addEventListener('click',() => signOut(logout));
+    return;
+  }
   const prior = header.querySelector('.identity,.session');
   const actions = document.createElement('div');
   actions.className = 'workspace-user-actions';
@@ -22,16 +42,5 @@
   document.addEventListener('click',event => { if(!actions.contains(event.target)) close(); });
   document.addEventListener('focusin',event => { if(!actions.contains(event.target)) close(); });
   document.addEventListener('keydown',event => { if(event.key === 'Escape' && !popup.hidden) { close(); toggle.focus(); } });
-  logout.addEventListener('click',async () => {
-    logout.disabled=true;
-    try {
-      if (typeof authorizedMode !== 'undefined' && authorizedMode && typeof leaveAuthorizedWorkspace === 'function') {
-        await leaveAuthorizedWorkspace();
-        return;
-      }
-      if (typeof current !== 'undefined' && current && typeof saveDraft === 'function' && !await saveDraft(true)) return;
-      if (!parent) sessionStorage.removeItem('earlycare.demo.teacher');
-      location.assign('/?role=' + role);
-    } finally { logout.disabled=false; }
-  });
+  logout.addEventListener('click',() => signOut(logout));
 })();
