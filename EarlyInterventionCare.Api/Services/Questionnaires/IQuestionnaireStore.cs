@@ -5,7 +5,7 @@ namespace EarlyInterventionCare.Api.Services.Questionnaires;
 
 public interface IQuestionnaireStore
 {
-    Task<IReadOnlyList<QuestionnaireSummary>> ListAsync(CancellationToken ct);
+    Task<IReadOnlyList<QuestionnaireSummary>> ListAsync(CancellationToken ct, Func<QuestionnaireVersion, bool>? includeVersion = null);
     Task<bool> CaseExistsAsync(Guid caseId, CancellationToken ct);
     Task<QuestionnaireVersion?> FindVersionAsync(Guid versionId, CancellationToken ct);
     Task<bool> AssignmentExistsAsync(Guid caseId, Guid questionnaireId, string role, uint round, CancellationToken ct);

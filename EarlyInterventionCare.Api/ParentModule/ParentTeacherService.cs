@@ -44,10 +44,11 @@ public sealed class ParentTeacherService(ApplicationDbContext db, ParentActorPro
         await LockCase(caseId, ct);
         var record = await ParentAccess(principal, caseId, ct);
         var allowed = options.Value.TeacherTaskIds;
+        var dynamicTasks = options.Value.UseDynamicQuestionnaireTasks;
         var tasks = await (from task in db.QuestionnaireTasks.AsNoTracking()
                            join version in db.QuestionnaireVersions on task.QuestionnaireVersionId equals version.QuestionnaireVersionId
                            join form in db.Questionnaires on task.QuestionnaireId equals form.QuestionnaireId
-                           where task.CaseId == caseId && task.RespondentRole == "TEACHER" && allowed.Contains(task.TaskId)
+                           where task.CaseId == caseId && task.RespondentRole == "TEACHER" && (dynamicTasks ? task.CaseId != CoreDevelopmentSeed.CaseId : allowed.Contains(task.TaskId))
                                && version.RespondentRole == "TEACHER" && version.VersionStatus == "PUBLISHED"
                                && version.QuestionnaireId == task.QuestionnaireId && task.TaskStatus != "CANCELLED"
                            orderby task.TaskId
@@ -96,7 +97,8 @@ public sealed class ParentTeacherService(ApplicationDbContext db, ParentActorPro
     {
         Enabled();
         if (input.TaskIds is not { Length: > 0 and <= 20 } || input.TaskIds.Distinct().Count() != input.TaskIds.Length ||
-            input.TaskIds.Any(id => !options.Value.TeacherTaskIds.Contains(id)))
+            (options.Value.UseDynamicQuestionnaireTasks ? caseId == CoreDevelopmentSeed.CaseId :
+                input.TaskIds.Any(id => !options.Value.TeacherTaskIds.Contains(id))))
             throw Error("INVALID_INPUT", 400, "請選擇已指派的教師問卷。");
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         await LockCase(caseId, ct);
@@ -132,11 +134,27 @@ public sealed class ParentTeacherService(ApplicationDbContext db, ParentActorPro
             var record = await ParentAccess(principal, grant.CaseId, ct);
             if (record.ConsentId != grant.ConsentReferenceId || record.TeacherParticipation != "AGREED") throw Error("GRANT_UNAVAILABLE", 401, "教師授權已失效。");
             var links = await db.TeacherGrantTasks.AsNoTracking().Where(l => l.GrantId == grant.GrantId).ToListAsync(ct);
-            if (links.Count == 0 || links.Any(l => l.CaseId != grant.CaseId || l.RespondentRole != "TEACHER" || !options.Value.TeacherTaskIds.Contains(l.TaskId)))
+            if (links.Count == 0 || links.Any(l => l.CaseId != grant.CaseId || l.RespondentRole != "TEACHER" || !TaskInConfiguredScope(l)))
                 throw Error("GRANT_UNAVAILABLE", 401, "教師授權已失效。");
+            if (options.Value.UseDynamicQuestionnaireTasks)
+            {
+                var eligible = await (from link in db.TeacherGrantTasks
+                                      join task in db.QuestionnaireTasks on link.TaskId equals task.TaskId
+                                      join version in db.QuestionnaireVersions on task.QuestionnaireVersionId equals version.QuestionnaireVersionId
+                                      where link.GrantId == grant.GrantId && task.CaseId == grant.CaseId &&
+                                          task.RespondentRole == "TEACHER" && version.RespondentRole == "TEACHER" &&
+                                          version.VersionStatus == "PUBLISHED" && version.QuestionnaireId == task.QuestionnaireId &&
+                                          (task.TaskStatus == "PENDING" || task.TaskStatus == "IN_PROGRESS" || task.TaskStatus == "SUBMITTED")
+                                      select link.TaskId).CountAsync(ct);
+                if (eligible != links.Count) throw Error("GRANT_UNAVAILABLE", 401, "教師授權已失效。");
+            }
         }
         catch (CaseAccessException) { throw Error("GRANT_UNAVAILABLE", 401, "教師授權已失效，請聯絡家長。"); }
     }
+    private bool TaskInConfiguredScope(TeacherGrantTask link) => options.Value.UseDynamicQuestionnaireTasks
+        ? link.CaseId != CoreDevelopmentSeed.CaseId
+        : options.Value.TeacherTaskIds.Contains(link.TaskId);
+
     public async Task<string> VerifyAsync(string? code, CancellationToken ct)
     {
         Enabled(); code = code?.Trim().ToUpperInvariant();
@@ -177,7 +195,8 @@ public sealed class ParentTeacherService(ApplicationDbContext db, ParentActorPro
             if (version is null || version.RespondentRole != "TEACHER" || version.QuestionnaireId != task.QuestionnaireId)
                 throw Error("TASK_NOT_FOUND", 404, "找不到問卷。");
             var form = await db.Questionnaires.AsNoTracking().SingleAsync(f => f.QuestionnaireId == task.QuestionnaireId, ct);
-            forms.Add(TeacherWorkspaceService.Map(task, version, form.QuestionnaireCode));
+            var mapped = TeacherWorkspaceService.Map(task, version, form.QuestionnaireCode);
+            forms.Add(options.Value.UseDynamicQuestionnaireTasks ? mapped with { Id = task.TaskId.ToString() } : mapped);
         }
         if (forms.Count == 0) throw Error("GRANT_UNAVAILABLE", 401, "指定問卷已完成。");
         var child = await db.Cases.AsNoTracking().SingleAsync(c => c.CaseId == grant.CaseId, ct);

@@ -13,6 +13,7 @@ namespace EarlyInterventionCare.Api.Services.Email;
 public sealed class ParentMvpOptions
 {
     public bool Enabled { get; set; }
+    public bool UseDynamicQuestionnaireTasks { get; set; }
     public string DeliveryMode { get; set; } = "Synthetic";
     public string ApprovedEmail { get; set; } = "";
     public string SyntheticEmail { get; set; } = "";

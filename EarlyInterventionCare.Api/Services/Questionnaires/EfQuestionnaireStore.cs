@@ -8,11 +8,12 @@ namespace EarlyInterventionCare.Api.Services.Questionnaires;
 
 public sealed class EfQuestionnaireStore(ApplicationDbContext db) : IQuestionnaireStore
 {
-    public async Task<IReadOnlyList<QuestionnaireSummary>> ListAsync(CancellationToken ct)
+    public async Task<IReadOnlyList<QuestionnaireSummary>> ListAsync(CancellationToken ct, Func<QuestionnaireVersion, bool>? includeVersion = null)
     {
         var forms = await db.Questionnaires.AsNoTracking().OrderBy(q => q.QuestionnaireCode).ToListAsync(ct);
         var versions = await db.QuestionnaireVersions.AsNoTracking().Where(v => v.VersionStatus == "PUBLISHED")
             .OrderBy(v => v.RespondentRole).ThenBy(v => v.VersionNumber).ToListAsync(ct);
+        if (includeVersion is not null) versions = versions.Where(includeVersion).ToList();
         return forms.Select(q => new QuestionnaireSummary(q.QuestionnaireId, q.QuestionnaireCode, q.Title,
             versions.Where(v => v.QuestionnaireId == q.QuestionnaireId).Select(v =>
                 new QuestionnaireVersionSummary(v.QuestionnaireVersionId, v.RespondentRole, v.VersionNumber, v.VersionStatus)).ToArray())).ToArray();

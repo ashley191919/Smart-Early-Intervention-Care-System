@@ -3,6 +3,10 @@ using EarlyInterventionCare.Api.Data;
 using EarlyInterventionCare.Api.Development;
 using EarlyInterventionCare.Api.DTOs.Questionnaires;
 using EarlyInterventionCare.Api.Services.Questionnaires;
+using EarlyInterventionCare.Api.Services.Authentication;
+using EarlyInterventionCare.Api.Services.Cases;
+using EarlyInterventionCare.Api.Services.Email;
+using Microsoft.Extensions.Options;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
@@ -14,7 +18,9 @@ public sealed class QuestionnaireErrorsAttribute : ExceptionFilterAttribute
 {
     public override void OnException(ExceptionContext context)
     {
-        if (context.Exception is QuestionnaireOperationException operation)
+        if (context.Exception is CaseAccessException access)
+            context.Result = new ObjectResult(new { code = access.Code, message = access.Message }) { StatusCode = access.Status };
+        else if (context.Exception is QuestionnaireOperationException operation)
             context.Result = new ObjectResult(new { code = operation.Code, message = operation.Message }) { StatusCode = operation.Status };
         else if (context.Exception is DbException or DbUpdateException or TimeoutException)
             context.Result = new ObjectResult(new { code = "SERVICE_UNAVAILABLE", message = "問卷服務暫時無法使用。" }) { StatusCode = 503 };
@@ -28,7 +34,7 @@ public sealed class QuestionnaireErrorsAttribute : ExceptionFilterAttribute
 [QuestionnaireErrors]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class QuestionnairesController(QuestionnaireService service, ApplicationDbContext db,
-    IWebHostEnvironment environment) : ControllerBase
+    IWebHostEnvironment environment, CaseAccessService access, IOptions<ParentMvpOptions> options) : ControllerBase
 {
     [HttpGet("api/questionnaires")]
     public async Task<IActionResult> List(CancellationToken ct)
@@ -40,10 +46,15 @@ public sealed class QuestionnairesController(QuestionnaireService service, Appli
     [HttpGet("api/cases/{caseId:guid}/tasks")]
     public async Task<IActionResult> Tasks(Guid caseId, CancellationToken ct)
     {
-        var denied = await CheckUser(ct);
-        if (denied is not null) return denied;
-        if (!CaseAllowed(caseId)) return StatusCode(403, new { code = "CASE_ACCESS_NOT_INTEGRATED", message = "目前僅支援 Development 虛構個案；正式個案權限尚未接入。" });
-        return Ok(await service.ListTasksAsync(caseId, ct));
+        var denied = await CheckCaseAsync(caseId, assign: false, ct);
+        return denied ?? Ok(await service.ListTasksAsync(caseId, ct));
+    }
+
+    [HttpGet("api/cases/{caseId:guid}/questionnaire-versions")]
+    public async Task<IActionResult> Versions(Guid caseId, CancellationToken ct)
+    {
+        var denied = await CheckFormalCaseAsync(caseId, assign: true, ct);
+        return denied ?? Ok(await service.ListAssignableAsync(ct));
     }
 
     [HttpGet("api/cases/{caseId:guid}/tasks/completion")]
@@ -58,11 +69,27 @@ public sealed class QuestionnairesController(QuestionnaireService service, Appli
     [HttpPost("api/cases/{caseId:guid}/tasks")]
     public async Task<IActionResult> Assign(Guid caseId, AssignQuestionnaireRequest request, CancellationToken ct)
     {
-        var denied = await CheckUser(ct);
+        var denied = await CheckCaseAsync(caseId, assign: true, ct);
         if (denied is not null) return denied;
-        if (!CaseAllowed(caseId)) return StatusCode(403, new { code = "CASE_ACCESS_NOT_INTEGRATED", message = "目前僅支援 Development 虛構個案；正式個案權限尚未接入。" });
-        var taskId = await service.AssignAsync(caseId, request, ct);
-        return CreatedAtAction(nameof(Tasks), new { caseId }, new { taskId, caseId, taskStatus = "PENDING" });
+        var taskId = await service.AssignAsync(caseId, request, ct, formal: !CaseAllowed(caseId));
+        return CreatedAtAction(nameof(Tasks), new { caseId }, new { taskId, caseId,
+            request.QuestionnaireVersionId, request.RespondentRole, request.AssignmentRound, request.IsRequired, taskStatus = "PENDING" });
+    }
+
+    private Task<IActionResult?> CheckCaseAsync(Guid caseId, bool assign, CancellationToken ct) =>
+        CaseAllowed(caseId) ? CheckUser(ct) : CheckFormalCaseAsync(caseId, assign, ct);
+
+    private async Task<IActionResult?> CheckFormalCaseAsync(Guid caseId, bool assign, CancellationToken ct)
+    {
+        if (options.Value is not { Enabled: true, UseDynamicQuestionnaireTasks: true } || caseId == CoreDevelopmentSeed.CaseId)
+            return NotFound();
+        if (User.Identity?.IsAuthenticated != true) return Unauthorized();
+        if (!Request.IsHttps || !StaffAuthenticationSource.IsValidatedStaffCookie(HttpContext))
+            return Forbid();
+        var actor = await access.MedicalActorAsync(User, ct);
+        if (assign && actor.Role != StaffSessionAuthorization.CaseManagerRole) return Forbid();
+        if (!await access.ReadableCases(actor).AnyAsync(c => c.CaseId == caseId, ct)) return NotFound();
+        return null;
     }
 
     private bool CaseAllowed(Guid caseId) => environment.IsDevelopment() && caseId == CoreDevelopmentSeed.CaseId;

@@ -45,6 +45,8 @@ internal static class TeacherIntegrationChecks
         builder.Services.AddScoped<ParentTaskWorkflow>();
         builder.Services.AddScoped<ParentTeacherService>();
         builder.Services.AddScoped<CaseAccessService>();
+        builder.Services.AddScoped<IQuestionnaireStore, EfQuestionnaireStore>();
+        builder.Services.AddScoped<QuestionnaireService>();
         builder.Services.AddSingleton<QuestionnaireAnswerValidator>();
         builder.Services.AddScoped<ITeacherQuestionnaireStore, EfTeacherQuestionnaireStore>();
         builder.Services.AddScoped<TeacherQuestionnaireWorkflowService>();
@@ -56,7 +58,7 @@ internal static class TeacherIntegrationChecks
 
         using (var scope = app.Services.CreateScope())
         {
-            foreach (var controller in new[] { typeof(ParentEmailAuthenticationController), typeof(ParentMvpController), typeof(TeacherWorkspaceController) })
+            foreach (var controller in new[] { typeof(ParentEmailAuthenticationController), typeof(ParentMvpController), typeof(TeacherWorkspaceController), typeof(QuestionnairesController) })
             {
                 scope.ServiceProvider.GetRequiredService(controller);
                 Console.WriteLine($"PASS DI {controller.Name}");
@@ -71,8 +73,12 @@ internal static class TeacherIntegrationChecks
                 (Method: method, Path: "/" + route.RoutePattern.RawText!.TrimStart('/'),
                     Controller: route.Metadata.GetMetadata<ControllerActionDescriptor>()!.ControllerTypeInfo.AsType())))
             .ToArray();
-        Require(routes.Length == 55 && routes.GroupBy(route => route.Method + " " + route.Path, StringComparer.OrdinalIgnoreCase)
-            .All(group => group.Count() == 1), "55 distinct MVC method and route pairs");
+        Require(routes.Length == 56 && routes.GroupBy(route => route.Method + " " + route.Path, StringComparer.OrdinalIgnoreCase)
+            .All(group => group.Count() == 1), "56 distinct MVC method and route pairs");
+        Require(routes.Contains(("GET", "/api/cases/{caseId:guid}/questionnaire-versions", typeof(QuestionnairesController))),
+            "formal assignment catalog route");
+        Require(routes.Contains(("POST", "/api/cases/{caseId:guid}/tasks", typeof(QuestionnairesController))) &&
+            routes.Contains(("GET", "/api/cases/{caseId:guid}/tasks", typeof(QuestionnairesController))), "case-scoped Task routes");
 
         var formal = new[] { "POST verify", "GET task", "POST logout", "GET tasks/{taskId:guid}/draft",
             "PUT tasks/{taskId:guid}/draft", "POST tasks/{taskId:guid}/submit", "GET tasks/{taskId:guid}/receipt" };

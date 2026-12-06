@@ -187,6 +187,40 @@
                 if (!Array.isArray(values)) invalid();
                 return unique(values.map(value => taskDto(value, caseId)), "taskId");
             },
+            async questionnaireVersions(caseId, signal) {
+                const forms = await get("/api/cases/" + id(caseId) + "/questionnaire-versions", signal);
+                if (!Array.isArray(forms)) invalid();
+                const versions = [];
+                for (const form of forms) {
+                    if (!form || !text(form.title) || !Array.isArray(form.versions)) invalid();
+                    for (const version of form.versions) {
+                        if (!version || !uuid(version.questionnaireVersionId) || !text(version.versionNumber) ||
+                            !["PARENT", "TEACHER"].includes(version.respondentRole) || version.versionStatus !== "PUBLISHED") invalid();
+                        versions.push({ ...version, questionnaireTitle: form.title });
+                    }
+                }
+                return unique(versions, "questionnaireVersionId");
+            },
+            async assignTask(caseId, { questionnaireVersionId, respondentRole, assignmentRound, isRequired }) {
+                const path = "/api/cases/" + id(caseId) + "/tasks";
+                id(questionnaireVersionId);
+                if (!["PARENT", "TEACHER"].includes(respondentRole) || !Number.isInteger(assignmentRound) ||
+                    assignmentRound < 1 || assignmentRound > 2147483647 || typeof isRequired !== "boolean")
+                    throw new MedicalApiError(400, "INVALID_INPUT");
+                const response = await cookieFetch(path, { method: "POST", headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ questionnaireVersionId, respondentRole, assignmentRound, isRequired }) });
+                const task = await readJson(response);
+                const location = response.headers.get("Location");
+                const origin = globalThis.location?.origin || "https://same-origin.invalid";
+                let target;
+                try { if (location) target = new URL(location, origin); } catch { invalid(); }
+                if (response.status !== 201 || !target || target.origin !== origin || target.pathname !== path ||
+                    target.search || target.hash || target.username || target.password ||
+                    !uuid(task?.taskId) || task.caseId !== caseId ||
+                    task.questionnaireVersionId !== questionnaireVersionId || task.respondentRole !== respondentRole ||
+                    task.assignmentRound !== assignmentRound || task.isRequired !== isRequired || task.taskStatus !== "PENDING") invalid();
+                return task;
+            },
             async taskCompletion(caseId, signal) {
                 return completionDto(await get(`/api/cases/${id(caseId)}/tasks/completion`, signal), caseId);
             }

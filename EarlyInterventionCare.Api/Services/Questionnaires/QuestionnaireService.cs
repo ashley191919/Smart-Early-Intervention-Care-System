@@ -1,3 +1,4 @@
+using System.Text.Json;
 using EarlyInterventionCare.Api.Data.Entities;
 using EarlyInterventionCare.Api.DTOs.Questionnaires;
 
@@ -14,6 +15,41 @@ public sealed class QuestionnaireService(IQuestionnaireStore store, TimeProvider
 {
     private static QuestionnaireOperationException Error(string code, string message, int status) => new(code, message, status);
     public Task<IReadOnlyList<QuestionnaireSummary>> ListAsync(CancellationToken ct = default) => store.ListAsync(ct);
+
+    private readonly QuestionnaireAnswerValidator definitionValidator = new();
+
+    public async Task<IReadOnlyList<QuestionnaireSummary>> ListAssignableAsync(CancellationToken ct) =>
+        (await store.ListAsync(ct, IsFormalVersion)).Where(form => form.Versions.Count > 0).ToArray();
+
+    private bool IsFormalVersion(QuestionnaireVersion version)
+    {
+        if (version.VersionStatus != "PUBLISHED" || version.RespondentRole is not ("PARENT" or "TEACHER"))
+            return false;
+        try
+        {
+            using var definition = JsonDocument.Parse(version.DefinitionSnapshot);
+            var root = definition.RootElement;
+            if (root.ValueKind != JsonValueKind.Object ||
+                (root.TryGetProperty("isDevelopment", out var dev) && dev.ValueKind != JsonValueKind.False)) return false;
+            definitionValidator.Validate(version.DefinitionSnapshot, new(version.QuestionnaireVersionId, null, null, [], null),
+                DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime), complete: false);
+            if (version.RespondentRole == "TEACHER")
+                _ = EarlyInterventionCare.Api.Development.TeacherWorkspaceService.Map(new QuestionnaireTask
+                {
+                    TaskId = Guid.Empty, QuestionnaireId = version.QuestionnaireId
+                }, version, "");
+            else if (!StructuredFormValidator.Supports(root))
+                foreach (var question in root.GetProperty("questions").EnumerateArray())
+                {
+                    if (string.IsNullOrWhiteSpace(question.GetProperty("text").GetString())) return false;
+                    foreach (var option in question.GetProperty("options").EnumerateArray())
+                        if (string.IsNullOrWhiteSpace(option.GetProperty("label").GetString())) return false;
+                }
+            return true;
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or KeyNotFoundException or
+            QuestionnaireWorkflowException or FormatException or ArgumentException) { return false; }
+    }
 
     public async Task<IReadOnlyList<CaseTaskResponse>> ListTasksAsync(Guid caseId, CancellationToken ct = default)
     {
@@ -33,7 +69,7 @@ public sealed class QuestionnaireService(IQuestionnaireStore store, TimeProvider
             required.Length > 0 && submitted == required.Length);
     }
 
-    public async Task<Guid> AssignAsync(Guid caseId, AssignQuestionnaireRequest input, CancellationToken ct = default)
+    public async Task<Guid> AssignAsync(Guid caseId, AssignQuestionnaireRequest input, CancellationToken ct = default, bool formal = false)
     {
         if (input.QuestionnaireVersionId is null || input.QuestionnaireVersionId == Guid.Empty ||
             input.RespondentRole is not ("PARENT" or "TEACHER") || input.AssignmentRound is null or < 1 || input.IsRequired is null)
@@ -42,6 +78,7 @@ public sealed class QuestionnaireService(IQuestionnaireStore store, TimeProvider
         var version = await store.FindVersionAsync(input.QuestionnaireVersionId.Value, ct)
             ?? throw Error("VERSION_NOT_FOUND", "找不到問卷版本。", 404);
         if (version.VersionStatus != "PUBLISHED") throw Error("VERSION_NOT_PUBLISHED", "只能指派已發布版本。", 409);
+        if (formal && !IsFormalVersion(version)) throw Error("VERSION_NOT_ASSIGNABLE", "此版本目前無法正式指派。", 409);
         if (version.RespondentRole != input.RespondentRole) throw Error("ROLE_MISMATCH", "版本與填答角色不符。", 400);
         var round = (uint)input.AssignmentRound.Value;
         if (await store.AssignmentExistsAsync(caseId, version.QuestionnaireId, input.RespondentRole, round, ct))

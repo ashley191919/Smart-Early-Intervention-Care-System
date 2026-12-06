@@ -1,5 +1,12 @@
 using System.ComponentModel.DataAnnotations;
 using System.Reflection;
+using System.Security.Claims;
+using EarlyInterventionCare.Api.Services.Authentication;
+using EarlyInterventionCare.Api.Services.Cases;
+using EarlyInterventionCare.Api.Services.Email;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using EarlyInterventionCare.Api.Controllers;
 using EarlyInterventionCare.Api.Data.Entities;
 using EarlyInterventionCare.Api.DTOs.Questionnaires;
@@ -25,11 +32,25 @@ async Task Error(Func<Task> action, string code, int status)
 
 Check(typeof(QuestionnairesController).GetCustomAttribute<AuthorizeAttribute>() is not null, "JWT required");
 var caseGuard = typeof(QuestionnairesController).GetMethod("CaseAllowed", BindingFlags.NonPublic | BindingFlags.Instance)!;
-var developmentController = new QuestionnairesController(service, null!, new TestEnvironment("Development"));
-var productionController = new QuestionnairesController(service, null!, new TestEnvironment("Production"));
+var developmentController = new QuestionnairesController(service, null!, new TestEnvironment("Development"),
+    new CaseAccessService(null!), Options.Create(new ParentMvpOptions()));
+var productionController = new QuestionnairesController(service, null!, new TestEnvironment("Production"),
+    new CaseAccessService(null!), Options.Create(new ParentMvpOptions { Enabled = true, UseDynamicQuestionnaireTasks = true }));
 Check((bool)caseGuard.Invoke(developmentController, new object[] { CoreDevelopmentSeed.CaseId })!, "development fixture allowed");
 Check(!(bool)caseGuard.Invoke(developmentController, new object[] { Guid.NewGuid() })!, "other cases fail closed");
 Check(!(bool)caseGuard.Invoke(productionController, new object[] { CoreDevelopmentSeed.CaseId })!, "production case operations fail closed");
+var context = new DefaultHttpContext();
+productionController.ControllerContext = new() { HttpContext = context };
+Check(await productionController.Assign(store.CaseId, Input(), default) is UnauthorizedResult, "formal anonymous assignment rejected");
+context.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("userId", Guid.NewGuid().ToString())], "test"));
+context.Request.Scheme = "https";
+StaffAuthenticationSource.Set(context, StaffAuthenticationSource.BearerHeader);
+Check(await productionController.Assign(store.CaseId, Input(), default) is ForbidResult, "formal Bearer assignment rejected");
+StaffAuthenticationSource.Set(context, StaffAuthenticationSource.StaffCookie);
+context.Request.Scheme = "http";
+Check(await productionController.Assign(store.CaseId, Input(), default) is ForbidResult, "insecure Cookie assignment rejected");
+context.Request.Scheme = "https";
+Check(await productionController.Assign(CoreDevelopmentSeed.CaseId, Input(), default) is NotFoundResult, "development case excluded in formal mode");
 var list = await service.ListAsync();
 Check(list.Count == 1 && list[0].Versions.Count == 1, "catalog versions");
 Check((await service.ListTasksAsync(store.CaseId)).Count == 0, "empty existing case list");
@@ -52,7 +73,12 @@ store.Version.VersionStatus = "PUBLISHED";
 Check(store.Tasks.Count == 0, "invalid assignments never persisted");
 var request = Input(required: false);
 Check(Validator.TryValidateObject(request, new ValidationContext(request), new List<ValidationResult>(), true), "false isRequired valid");
-var taskId = await service.AssignAsync(store.CaseId, request);
+store.Version.DefinitionSnapshot = """{"isDevelopment":true}""";
+Check((await service.ListAssignableAsync(default)).Count == 0, "development version hidden");
+await Error(async () => { await service.AssignAsync(store.CaseId, request, formal: true); }, "VERSION_NOT_ASSIGNABLE", 409);
+store.Version.DefinitionSnapshot = """{"title":"Synthetic","instructions":"Test","sourceReference":"Fixture","questions":[{"order":1,"questionId":"Q1","text":"Synthetic question","options":[{"value":"0","label":"No"}]}]}""";
+Check((await service.ListAssignableAsync(default)).Single().Versions.Count == 1, "formal published version listed");
+var taskId = await service.AssignAsync(store.CaseId, request, formal: true);
 var saved = store.Tasks.Single();
 Check(taskId != Guid.Empty && saved.TaskId == taskId && saved.TaskStatus == "PENDING", "new UUID and PENDING");
 Check(saved.QuestionnaireId == store.Version.QuestionnaireId && !saved.IsRequired, "derive questionnaire, preserve optional");
@@ -129,7 +155,8 @@ sealed class FakeStore : IQuestionnaireStore
         VersionStatus = "PUBLISHED", RespondentRole = "TEACHER", VersionNumber = "1.0.0" };
     public List<QuestionnaireTask> Tasks { get; } = new();
     public bool RejectInsert { get; set; }
-    public Task<IReadOnlyList<QuestionnaireSummary>> ListAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<QuestionnaireSummary>>(
+    public Task<IReadOnlyList<QuestionnaireSummary>> ListAsync(CancellationToken ct, Func<QuestionnaireVersion, bool>? includeVersion = null) => Task.FromResult<IReadOnlyList<QuestionnaireSummary>>(
+        includeVersion is not null && !includeVersion(Version) ? [] :
         new[] { new QuestionnaireSummary(Version.QuestionnaireId, "SNAP_IV", "SNAP-IV", new[] {
             new QuestionnaireVersionSummary(Version.QuestionnaireVersionId, Version.RespondentRole, Version.VersionNumber, Version.VersionStatus) }) });
     public Task<bool> CaseExistsAsync(Guid id, CancellationToken ct) => Task.FromResult(id == CaseId);

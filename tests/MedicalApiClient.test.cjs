@@ -190,3 +190,28 @@ test('integrated medical Session entry pages load config and transport once befo
     assert.doesNotMatch(source(file), /localStorage|sessionStorage|SharedDemo|document\.cookie|console\s*\./);
   assert.match(source('js/staff-login.js'), /new window\.MedicalApi\.MedicalApiError/);
 });
+
+test('formal assignment uses only the scoped catalog and Task routes and preserves duplicate conflicts', async () => {
+  const form = { title: 'Synthetic', versions: [{ questionnaireVersionId: ids.version,
+    respondentRole: 'PARENT', versionNumber: '1', versionStatus: 'PUBLISHED' }] };
+  const input = { questionnaireVersionId: ids.version, respondentRole: 'PARENT', assignmentRound: 2, isRequired: true };
+  const route = '/api/cases/' + ids.case + '/tasks';
+  const calls = [];
+  const client = api.createClient({ cookieFetch: async (url, options) => {
+    calls.push([url, options.method, options.body ? JSON.parse(options.body) : null]);
+    if (url.endsWith('/questionnaire-versions')) return json([form]);
+    if (options.method === 'GET') return json([task]);
+    if (calls.length === 4) return json({ code: 'ASSIGNMENT_EXISTS' }, 409);
+    return new Response(JSON.stringify({ ...input, caseId: ids.case, taskId: ids.task, taskStatus: 'PENDING' }),
+      { status: 201, headers: { Location: route } });
+  } });
+  assert.equal((await client.questionnaireVersions(ids.case))[0].questionnaireVersionId, ids.version);
+  assert.equal((await client.tasks(ids.case))[0].taskId, ids.task);
+  assert.equal((await client.assignTask(ids.case, { ...input, organizationId: 'ignored' })).taskId, ids.task);
+  await assert.rejects(client.assignTask(ids.case, input), error => error.status === 409 && error.code === 'ASSIGNMENT_EXISTS');
+  await assert.rejects(client.assignTask('DEMO-001', input), error => error.status === 400);
+  assert.deepEqual(calls, [
+    ['/api/cases/' + ids.case + '/questionnaire-versions', 'GET', null],
+    [route, 'GET', null], [route, 'POST', input], [route, 'POST', input]
+  ]);
+});

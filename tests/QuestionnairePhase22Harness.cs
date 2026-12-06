@@ -112,6 +112,16 @@ foreach (var mutation in new Action<FakeStore>[] {
     await Error(async () => { await f.Service.GetDraftAsync(null, s.TaskId); }, "SESSION_REQUIRED", 401);
     await Error(async () => { await f.Service.GetDraftAsync(new string('B', 64), s.TaskId); }, "SESSION_REQUIRED", 401);
     await Error(async () => { await f.Service.GetDraftAsync(FakeStore.Token, Guid.NewGuid()); }, "TASK_NOT_FOUND", 404);
+    var ungranted = new QuestionnaireTask
+    {
+        TaskId = Guid.NewGuid(), CaseId = s.State.Grant.CaseId, QuestionnaireId = s.State.Tasks[0].QuestionnaireId,
+        QuestionnaireVersionId = s.VersionId, RespondentRole = "TEACHER", TaskStatus = "PENDING", AssignmentRound = 2
+    };
+    s.State.Tasks.Add(ungranted);
+    Check((await f.Service.GetDraftAsync(FakeStore.Token, s.TaskId)).TaskId == s.TaskId, "selected task stays accessible");
+    await Error(async () => { await f.Service.GetDraftAsync(FakeStore.Token, ungranted.TaskId); }, "TASK_NOT_FOUND", 404);
+    ungranted.CaseId = Guid.NewGuid();
+    await Error(async () => { await f.Service.GetDraftAsync(FakeStore.Token, ungranted.TaskId); }, "TASK_NOT_FOUND", 404);
     s.State.Tasks[0].RespondentRole = "PARENT";
     await Error(async () => { await f.Service.GetDraftAsync(FakeStore.Token, s.TaskId); }, "TASK_NOT_FOUND", 404);
 }

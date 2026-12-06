@@ -1,6 +1,9 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
+<script src="/js/medical-config.js" defer></script>
+<script src="/js/medical-api.js?v=20261202-formal-tasks" defer></script>
+<script src="/js/medical-case-model.js" defer></script>
 <script src="/js/shared-demo.js" defer></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -87,7 +90,7 @@
                     </div>
                 </section>
 
-                <section class="panel assign-case-summary" aria-labelledby="assign-case-title" data-case-status="pending-contact">
+                <section hidden class="panel assign-case-summary" aria-labelledby="assign-case-title" data-case-status="pending-contact">
                     <div class="panel-heading"><h2 id="assign-case-title">個案資訊</h2></div>
                     <dl class="assign-case-grid">
                         <div><dt>個案姓名</dt><dd><span class="case-person"><span class="case-avatar" aria-hidden="true">林</span><strong>王○安</strong></span></dd></div>
@@ -97,7 +100,8 @@
                     <p class="assign-demo-note">專題展示 Demo，本輪替 DEMO-001 王○安建立共用示範任務，家長與教師端將看到相同任務進度。</p>
                 </section>
 
-                <form id="form-assign-form" class="assign-form" novalidate autocomplete="off">
+                <p id="assignment-status" role="status" hidden></p>
+                <form hidden id="form-assign-form" class="assign-form" method="post" novalidate autocomplete="off">
                     <section class="panel assign-section">
                         <fieldset id="assign-forms-group" class="assign-fieldset" aria-describedby="assign-selection-hint assign-forms-error">
                             <legend class="assign-section-title">選擇表單</legend>
@@ -193,7 +197,7 @@
             </main>
         </div>
     </div>
-    <script src="js/form-assign.js" defer></script>
+    <script src="js/form-assign.js?v=20261202-formal-tasks" defer></script>
     <script src="js/staff-header.js?v=20261011-product1" defer></script>
 </body>
 </html>

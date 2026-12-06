@@ -76,7 +76,13 @@
         panels[1].append(panel("追蹤摘要", [["聯絡紀錄", model.missing], ["預約資訊", model.missing], ["後續待辦", model.missing]]));
         panels[3].append(panel("評估人員分配", [["狀態", "目前無法使用此功能。"]]));
         main.append(tabs, ...panels); activate(0);
-        panels[2].append(panel("表單紀錄", [["狀態", model.missing]]));
+        const forms = panel("表單紀錄", [["狀態", model.missing]]);
+        if (window.StaffAuth?.getCurrentUser()?.role === "CASE_MANAGER" && window.MedicalApi.uuid(value.id)) {
+            const assign = node("a", "指派表單", "primary-button");
+            assign.href = "form-assign.html?source=api&caseId=" + encodeURIComponent(value.id);
+            forms.append(assign);
+        }
+        panels[2].append(forms);
     }
     const store = model.createStore(model.createApiAdapter(client), {
         onChange: render, canRead: () => Boolean(window.StaffAuth?.getCurrentUser())
