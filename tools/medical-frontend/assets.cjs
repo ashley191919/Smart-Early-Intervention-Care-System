@@ -6,7 +6,7 @@ const pages = ['staff-login', 'staff-dashboard', 'cases', 'case-detail', 'case-d
   'case-create', 'form-assign', 'response-detail', 'staff-forgot-password', 'staff-reset-password', 'invitation-success'];
 const scripts = ['medical-case-create-adapter', 'medical-case-create-api', 'medical-contact-selection', 'case-create-contacts', 'case-create', 'case-demo-data', 'case-detail', 'case-edit', 'cases', 'form-assign', 'invitation-success',
   'case-assignment-model', 'case-assignment-demo-data', 'case-assignments',
-  'medical-api', 'medical-case-detail', 'medical-parent-binding', 'medical-parent-binding-api', 'medical-case-model', 'medical-case-source', 'medical-config', 'medical-demo-client',
+  'medical-api', 'medical-case-detail', 'medical-parent-binding', 'medical-parent-binding-api', 'medical-parent-binding-controller', 'medical-case-model', 'medical-case-source', 'medical-config', 'medical-demo-client',
   'medical-task-model', 'medical-task-view', 'response-detail', 'shared-demo', 'staff-auth', 'staff-dashboard',
   'staff-forgot-password', 'staff-header', 'staff-login', 'staff-login-faq', 'staff-permissions', 'staff-reset-password', 'system-demo-ui'];
 const styles = ['auth-common', 'case-create', 'case-detail', 'case-edit', 'cases', 'form-assign', 'invitation-success',
