@@ -152,6 +152,12 @@ if (!File.Exists(manifestPath))
     await db.SaveChangesAsync();
     if (!medicalEntry) await File.WriteAllTextAsync(manifestPath, JsonSerializer.Serialize(ids, jsonOptions));
 }
+if (args.Contains("--submitted-source-only"))
+{
+    await SubmittedQuestionnaireSourceChecks.RunAsync(modelOptions, ids, Check);
+    Finish();
+    return;
+}
 if (args.Contains("--verify-forms-persistence"))
 {
     var known = JsonSerializer.Deserialize<Dictionary<string, Guid>>(await File.ReadAllTextAsync(Path.ChangeExtension(manifestPath, ".forms.json")), jsonOptions)!;

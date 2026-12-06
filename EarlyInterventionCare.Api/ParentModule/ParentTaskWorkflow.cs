@@ -216,7 +216,8 @@ public sealed class ParentTaskWorkflow(ApplicationDbContext db, ParentActorProvi
     public async Task<object> MedicalResultAsync(CaseActor actor, Guid caseId, Guid taskId, CancellationToken ct)
     {
         var row = await SubmittedParentResults(actor, caseId, taskId)
-            .Select(result => result.Response).SingleOrDefaultAsync(ct)
+            .Select(result => new { result.ResponseId, result.QuestionnaireVersionId, result.SubmittedAtUtc, result.AnswersJson })
+            .SingleOrDefaultAsync(ct)
             ?? throw Error("RESPONSE_NOT_FOUND", 404);
         return new { row.ResponseId, caseId, taskId, row.QuestionnaireVersionId,
             SubmittedAtUtc = Utc(row.SubmittedAtUtc), Answers = ReadAnswers(row.AnswersJson) };
@@ -225,31 +226,20 @@ public sealed class ParentTaskWorkflow(ApplicationDbContext db, ParentActorProvi
     public async Task<object> MedicalResultDefinitionAsync(CaseActor actor, Guid caseId, Guid taskId, CancellationToken ct)
     {
         var row = await SubmittedParentResults(actor, caseId, taskId)
-            .Select(result => new { result.Response.ResponseId, result.Response.QuestionnaireVersionId, result.DefinitionSnapshot })
+            .Select(result => new { result.ResponseId, result.QuestionnaireVersionId, result.DefinitionSnapshot })
             .SingleOrDefaultAsync(ct) ?? throw Error("RESPONSE_NOT_FOUND", 404);
         using var definition = JsonDocument.Parse(row.DefinitionSnapshot);
         return new { row.ResponseId, caseId, taskId, row.QuestionnaireVersionId,
             DefinitionSnapshot = definition.RootElement.Clone() };
     }
 
-    private sealed record SubmittedParentResult(QuestionnaireResponse Response, string DefinitionSnapshot);
-
-    private IQueryable<SubmittedParentResult> SubmittedParentResults(CaseActor actor, Guid caseId, Guid taskId)
+    private IQueryable<SubmittedQuestionnaire> SubmittedParentResults(CaseActor actor, Guid caseId, Guid taskId)
     {
         var dynamicTasks = options.Value.UseDynamicQuestionnaireTasks;
         if (taskId == Guid.Empty || (!dynamicTasks && !options.Value.AllowedTaskIds.Contains(taskId))) throw Missing();
 
-        return from c in caseAccess.ReadableCases(actor)
-               join task in db.QuestionnaireTasks.AsNoTracking() on c.CaseId equals task.CaseId
-               join response in db.QuestionnaireResponses.AsNoTracking() on task.TaskId equals response.TaskId
-               join version in db.QuestionnaireVersions.AsNoTracking() on response.QuestionnaireVersionId equals version.QuestionnaireVersionId
-               where c.CaseId == caseId && task.TaskId == taskId &&
-                   (!dynamicTasks || task.CaseId != CoreDevelopmentSeed.CaseId) &&
-                   task.TaskStatus == "SUBMITTED" && task.RespondentRole == "PARENT" &&
-                   response.ParentAuthorUserId != null && response.SubmittedByGrantId == null &&
-                   version.RespondentRole == "PARENT" && version.QuestionnaireId == task.QuestionnaireId &&
-                   response.QuestionnaireVersionId == task.QuestionnaireVersionId
-               select new SubmittedParentResult(response, version.DefinitionSnapshot);
+        return new SubmittedQuestionnaireSource(db, caseAccess).Query(actor, caseId, taskId, "PARENT",
+            includeDevelopmentParentCase: !dynamicTasks);
     }
 
     private async Task RequireOwnResponseIfSubmitted(CaseActor actor, QuestionnaireTask task, CancellationToken ct)
