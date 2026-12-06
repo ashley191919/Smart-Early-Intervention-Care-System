@@ -49,9 +49,9 @@ var jsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
 var v2 = V2DatabaseGuard.Requested(args);
 var v2Target = v2 ? await V2DatabaseGuard.ConfirmAsync(args) : default;
 var schemaOnly = args.Contains("--schema-only");
-var threeParty = args.Contains("--three-party-flow");
+var threeParty = args.Contains("--three-party-flow") || args.Contains("--dynamic-three-party-flow");
 var medicalEntry = threeParty || args.Contains("--medical-entry");
-var sameCaseTeacherTask = threeParty ? Guid.NewGuid() : Guid.Empty;
+var sameCaseTeacherTask = Guid.Empty;
 var installForms = args.Contains("--forms");
 var mysqlPort = v2 ? V2DatabaseGuard.Port : uint.Parse(Environment.GetEnvironmentVariable("EARLYCARE_PARENT_ACCEPTANCE_MYSQL_PORT") ?? "33376");
 var httpsPort = v2 ? 5395 : int.Parse(Environment.GetEnvironmentVariable("EARLYCARE_PARENT_ACCEPTANCE_HTTPS_PORT") ?? "5395");
@@ -140,7 +140,7 @@ if (!File.Exists(manifestPath))
     if (!medicalEntry)
         db.QuestionnaireTasks.Add(new QuestionnaireTask { TaskId = ids.Task, CaseId = ids.Case, QuestionnaireId = ids.Questionnaire,
         QuestionnaireVersionId = ids.Version, RespondentRole = "PARENT", AssignmentRound = 1, TaskStatus = "PENDING", CreatedAtUtc = now, UpdatedAtUtc = now });
-    if (v2)
+    if (v2 || threeParty)
     {
         db.Cases.Add(new CaseRecord { CaseId = ids.ForeignCase, OrganizationId = ids.ForeignOrganization,
             CaseCode = "SYNTHETIC-UNAUTHORIZED", ChildName = "Synthetic negative control", BirthDate = new(2022, 1, 1),
@@ -222,7 +222,7 @@ if (realMail)
 }
 else builder.Services.AddSingleton<IParentOtpDelivery>(delivery);
 AddAcceptanceControllerDependencies(builder.Services);
-builder.Services.Configure<ParentMvpOptions>(o => { o.Enabled = true; o.TeacherTaskIds = threeParty ? [sameCaseTeacherTask] : formTasks.TryGetValue("FJUH_SCHOOL_PARENT",out var teacherTask) ? [teacherTask] : []; o.SyntheticEmail = "parent@example.invalid"; o.DeliveryMode = realMail ? "Smtp" : "Synthetic"; o.ApprovedEmail = realMail ? loginEmail : ""; o.OtpHmacKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)); o.TaskId = formTasks.TryGetValue("SNAP_IV", out var primaryFormTask) ? primaryFormTask : ids.Task; o.AdditionalTaskIds = formTasks.Where(x => x.Key != "FJUH_SCHOOL").Select(x => x.Value).ToArray(); });
+builder.Services.Configure<ParentMvpOptions>(o => { o.Enabled = true; o.UseDynamicQuestionnaireTasks = medicalEntry; o.TeacherTaskIds = formTasks.TryGetValue("FJUH_SCHOOL_PARENT",out var teacherTask) ? [teacherTask] : []; o.SyntheticEmail = "parent@example.invalid"; o.DeliveryMode = realMail ? "Smtp" : "Synthetic"; o.ApprovedEmail = realMail ? loginEmail : ""; o.OtpHmacKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)); o.TaskId = formTasks.TryGetValue("SNAP_IV", out var primaryFormTask) ? primaryFormTask : ids.Task; o.AdditionalTaskIds = formTasks.Where(x => x.Key != "FJUH_SCHOOL").Select(x => x.Value).ToArray(); });
 builder.Services.Configure<ParentModuleOptions>(o => { o.ConsentEnabled = true; o.DocumentVersionId = ids.Document; o.ScopeCode = "CASE"; });
 if (installForms && !v2)
     builder.Services.AddScoped<TeacherWorkspaceService>();
@@ -273,12 +273,14 @@ if (medicalEntry)
 {
     medical = await MedicalEntryChecks.RunAsync(app.GetTestServer(), modelOptions, ids, staffPassword!, loginEmail, Check);
     ids = ids with { Case = medical.CaseId, Guardian = medical.GuardianId };
-    await using var taskFixture = new ApplicationDbContext(modelOptions);
-    taskFixture.QuestionnaireTasks.Add(new QuestionnaireTask { TaskId = ids.Task, CaseId = ids.Case,
-        QuestionnaireId = ids.Questionnaire, QuestionnaireVersionId = ids.Version, RespondentRole = "PARENT",
-        AssignmentRound = 1, TaskStatus = "PENDING", CreatedAtUtc = DateTime.UtcNow, UpdatedAtUtc = DateTime.UtcNow });
-    if (threeParty) await StructuredFormsFixture.AddSameCaseTeacherTasksAsync(taskFixture, ids, sameCaseTeacherTask);
-    await taskFixture.SaveChangesAsync();
+    ids = ids with { Task = await MedicalEntryChecks.AssignAsync(medical, ids.Version, "PARENT", Check) };
+    if (threeParty)
+    {
+        await using var taskFixture = new ApplicationDbContext(modelOptions);
+        var teacherVersion = await StructuredFormsFixture.AddTeacherVersionAsync(taskFixture, ids);
+        await taskFixture.SaveChangesAsync();
+        sameCaseTeacherTask = await MedicalEntryChecks.AssignAsync(medical, teacherVersion, "TEACHER", Check);
+    }
     await File.WriteAllTextAsync(manifestPath, JsonSerializer.Serialize(ids, jsonOptions));
 }
 using var medicalSession = medical?.Session;
@@ -357,7 +359,25 @@ await using (var db = new ApplicationDbContext(modelOptions))
 await Expect(await client.GetAsync(taskRoute + "/draft"), 404, "cross-author masking precedes submitted state");
 await using (var db = new ApplicationDbContext(modelOptions)) await db.QuestionnaireResponses.Where(r => r.TaskId == ids.Task).ExecuteUpdateAsync(s => s.SetProperty(r => r.ParentAuthorUserId, ids.Parent));
 if (medical is not null)
-    await Expect(await medical.Session.GetAsync($"/api/cases/{ids.Case}/tasks/{ids.Task}/parent-result"), 200, "Staff Cookie reads persisted parent answers");
+{
+    var resultRoute = $"/api/cases/{ids.Case}/tasks/{ids.Task}/parent-result";
+    await Expect(await client.GetAsync(resultRoute), 403, "Parent OTP cannot read medical result");
+    await Expect(await medical.Session.GetAsync(resultRoute), 200, "Staff Cookie reads persisted parent answers");
+    await using (var db = new ApplicationDbContext(modelOptions))
+        await db.QuestionnaireVersions.Where(version => version.QuestionnaireVersionId == ids.Version)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(version => version.VersionStatus, "RETIRED"));
+    var definitionResponse = await medical.Session.GetAsync(resultRoute + "/definition");
+    await Expect(definitionResponse, 200, "Staff can read the submitted historical definition");
+    var definition = await Body(definitionResponse);
+    Check(definition.GetProperty("questionnaireVersionId").GetGuid() == ids.Version &&
+        definition.GetProperty("definitionSnapshot").GetProperty("questions")[0].GetProperty("questionId").GetString() == "q1" &&
+        !definition.TryGetProperty("answers", out _), "definition matches the submitted version and omits answers");
+    await Expect(await medical.Session.GetAsync($"/api/cases/{Guid.NewGuid()}/tasks/{ids.Task}/parent-result/definition"),
+        404, "definition requires the actual case and task pair");
+    await using (var db = new ApplicationDbContext(modelOptions))
+        await db.QuestionnaireVersions.Where(version => version.QuestionnaireVersionId == ids.Version)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(version => version.VersionStatus, "PUBLISHED"));
+}
 else
 {
     As(tokens.CreateToken(ids.Medical, "medical", "CASE_MANAGER").AccessToken);
@@ -373,7 +393,7 @@ if (threeParty)
     As(parentToken);
     await ParentTeacherChecks.Run(client, modelOptions, ids,
         new Dictionary<string, Guid> { ["FJUH_SCHOOL_PARENT"] = sameCaseTeacherTask, ["FJUH_INTAKE"] = ids.Task },
-        Check, includeForeignFixture: true, verifyReplacedSession: true);
+        Check, includeForeignFixture: true, verifyReplacedSession: true, dynamicTasks: true);
     await using (var db = new ApplicationDbContext(modelOptions))
     {
         Check(await db.CaseGuardians.AsNoTracking().AnyAsync(link =>
@@ -385,6 +405,9 @@ if (threeParty)
     }
     await V2PersistenceChecks.VerifyCaseResponsesAsync(modelOptions, ids, ids.Task, false, Check);
     await V2PersistenceChecks.VerifyCaseResponsesAsync(modelOptions, ids, sameCaseTeacherTask, true, Check);
+    var completed = await medicalSession!.GetFromJsonAsync<JsonElement>($"/api/cases/{ids.Case}/tasks/completion");
+    Check(completed.GetProperty("requiredSubmittedCount").GetInt32() == 2 &&
+        completed.GetProperty("allRequiredSubmitted").GetBoolean(), "ordinary case completion reflects both formal submissions");
 }
 
 await using (var db = new ApplicationDbContext(modelOptions)) await db.CaseGuardians.Where(l => l.CaseId == ids.Case).ExecuteUpdateAsync(s => s.SetProperty(l => l.RevokedAtUtc, DateTime.UtcNow));
@@ -416,6 +439,8 @@ static void AddAcceptanceControllerDependencies(IServiceCollection services)
     services.AddScoped<CaseGuardianService>();
     services.AddSingleton<QuestionnaireAnswerValidator>();
     services.AddSingleton<EarlyInterventionCare.Api.Services.IAuditLogService, EarlyInterventionCare.Api.Services.InMemoryAuditLogService>();
+    services.AddScoped<IQuestionnaireStore, EfQuestionnaireStore>();
+    services.AddScoped<QuestionnaireService>();
     services.AddScoped<ITeacherQuestionnaireStore, EfTeacherQuestionnaireStore>();
     services.AddScoped<TeacherQuestionnaireWorkflowService>();
 }
@@ -424,7 +449,7 @@ static void VerifyControllerDependencies(IServiceProvider services, bool include
 {
     var controllers = new List<Type>
     {
-        typeof(CasesController), typeof(ParentEmailAuthenticationController),
+        typeof(CasesController), typeof(QuestionnairesController), typeof(ParentEmailAuthenticationController),
         typeof(ParentMvpController), typeof(TeacherWorkspaceController),
         typeof(StaffSessionController), typeof(AuthController)
     };

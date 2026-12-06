@@ -3,6 +3,7 @@ using System.Data.Common;
 using EarlyInterventionCare.Api.Data;
 using EarlyInterventionCare.Api.ParentModule;
 using EarlyInterventionCare.Api.Services.Cases;
+using EarlyInterventionCare.Api.Services.Authentication;
 using EarlyInterventionCare.Api.Services.Email;
 using EarlyInterventionCare.Api.Services.Questionnaires;
 using Microsoft.AspNetCore.Authorization;
@@ -129,7 +130,17 @@ public sealed class ParentMvpController(ApplicationDbContext db, IOptions<Parent
     public async Task<IActionResult> MedicalResult(Guid caseId, Guid taskId, CancellationToken ct)
     {
         RequireEnabled();
+        if (options.Value.UseDynamicQuestionnaireTasks && !StaffAuthenticationSource.IsValidatedStaffCookie(HttpContext))
+            return Forbid();
         return Ok(await tasks.MedicalResultAsync(await medical.MedicalActorAsync(User, ct), caseId, taskId, ct));
+    }
+
+    [HttpGet("api/cases/{caseId:guid}/tasks/{taskId:guid}/parent-result/definition")]
+    public async Task<IActionResult> MedicalResultDefinition(Guid caseId, Guid taskId, CancellationToken ct)
+    {
+        RequireEnabled();
+        if (!StaffAuthenticationSource.IsValidatedStaffCookie(HttpContext)) return Forbid();
+        return Ok(await tasks.MedicalResultDefinitionAsync(await medical.MedicalActorAsync(User, ct), caseId, taskId, ct));
     }
 
     private void RequireEnabled()

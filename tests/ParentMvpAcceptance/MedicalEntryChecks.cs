@@ -8,7 +8,7 @@ using EarlyInterventionCare.Api.Services.Cases;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 
-internal sealed record MedicalEntryResult(Guid CaseId, Guid GuardianId, string InvitationCode, HttpClient Session);
+internal sealed record MedicalEntryResult(Guid CaseId, Guid GuardianId, string InvitationCode, HttpClient Session, string Csrf);
 
 internal static class MedicalEntryChecks
 {
@@ -109,10 +109,46 @@ internal static class MedicalEntryChecks
             }, csrf: foreignCsrf);
             await Expect(manager, $"/api/cases/{result.CaseId:D}/guardians/{result.GuardianId:D}/invitations",
                 HttpStatusCode.Conflict, "duplicate Invitation", new { }, csrf: managerCsrf);
+            await Expect(foreign, $"/api/cases/{result.CaseId:D}/tasks/completion", HttpStatusCode.NotFound, "cross-org completion");
+            await Expect(anonymous, $"/api/cases/{result.CaseId:D}/tasks/completion", HttpStatusCode.Unauthorized, "anonymous completion");
+            await Expect(staffOnly, $"/api/cases/{result.CaseId:D}/tasks/completion", HttpStatusCode.OK, "same-org medical completion");
             Require(await Counts() == saved, "cross-org and duplicate denials preserve all counts");
-            return new(result.CaseId, result.GuardianId, result.InvitationCode, manager);
+            return new(result.CaseId, result.GuardianId, result.InvitationCode, manager, managerCsrf);
         }
         catch { manager.Dispose(); throw; }
+    }
+
+    internal static async Task<Guid> AssignAsync(MedicalEntryResult medical, Guid versionId, string role,
+        Action<bool, string> check)
+    {
+        var root = $"/api/cases/{medical.CaseId:D}";
+        var forms = await medical.Session.GetFromJsonAsync<JsonElement>(root + "/questionnaire-versions");
+        if (!forms.EnumerateArray().SelectMany(form => form.GetProperty("versions").EnumerateArray().ToArray())
+            .Any(version => version.GetProperty("questionnaireVersionId").GetGuid() == versionId))
+            throw new InvalidOperationException("PUBLISHED_VERSION_NOT_IN_ASSIGNMENT_CATALOG");
+
+        var input = new { questionnaireVersionId = versionId, respondentRole = role, assignmentRound = 1, isRequired = true };
+        using var denied = await SendAsync(medical.Session, HttpMethod.Post, root + "/tasks", input, Origin);
+        check(denied.StatusCode == HttpStatusCode.Forbidden, $"{role} assignment requires CSRF");
+        using var created = await SendAsync(medical.Session, HttpMethod.Post, root + "/tasks", input, Origin, medical.Csrf);
+        if (created.StatusCode != HttpStatusCode.Created)
+            throw new InvalidOperationException($"FORMAL_ASSIGNMENT_FAILED: {role} HTTP {(int)created.StatusCode}");
+        var id = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("taskId").GetGuid();
+        if (role == "PARENT")
+        {
+            using var pendingDefinition = await medical.Session.GetAsync(root + $"/tasks/{id:D}/parent-result/definition");
+            check(pendingDefinition.StatusCode == HttpStatusCode.NotFound, "pending task has no submitted definition");
+        }
+        using var duplicate = await SendAsync(medical.Session, HttpMethod.Post, root + "/tasks", input, Origin, medical.Csrf);
+        check(duplicate.StatusCode == HttpStatusCode.Conflict, $"{role} duplicate formal assignment returns 409");
+
+        var tasks = await medical.Session.GetFromJsonAsync<JsonElement>(root + "/tasks");
+        check(tasks.EnumerateArray().Count(task => task.GetProperty("taskId").GetGuid() == id &&
+            task.GetProperty("taskStatus").GetString() == "PENDING") == 1, $"{role} formal assignment is persisted");
+        var completion = await medical.Session.GetFromJsonAsync<JsonElement>(root + "/tasks/completion");
+        check(completion.GetProperty("requiredPendingCount").GetInt32() == tasks.GetArrayLength() &&
+            !completion.GetProperty("allRequiredSubmitted").GetBoolean(), "formal completion counts required pending tasks");
+        return id;
     }
 
     private static HttpClient NewClient(TestServer server) =>

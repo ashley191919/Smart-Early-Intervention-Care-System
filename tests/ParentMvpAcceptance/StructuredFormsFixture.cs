@@ -33,7 +33,7 @@ internal static class StructuredFormsFixture
         }
         await db.SaveChangesAsync();return result;
     }
-    internal static async Task AddSameCaseTeacherTasksAsync(ApplicationDbContext db, FixtureIds ids, Guid teacherTaskId)
+    internal static async Task<Guid> AddTeacherVersionAsync(ApplicationDbContext db, FixtureIds ids)
     {
         var snapshot = await File.ReadAllTextAsync("EarlyInterventionCare.Api/wwwroot/forms/fjuh_school.json");
         using var definition = JsonDocument.Parse(snapshot);
@@ -48,13 +48,12 @@ internal static class StructuredFormsFixture
         db.QuestionnaireVersions.Add(new QuestionnaireVersion { QuestionnaireVersionId = versionId, QuestionnaireId = formId,
             RespondentRole = "TEACHER", VersionNumber = "test-1", VersionStatus = "PUBLISHED", DefinitionSnapshot = snapshot,
             CreatedAtUtc = now, PublishedAtUtc = now });
-        db.QuestionnaireTasks.AddRange(TaskFor(teacherTaskId, ids.Case), TaskFor(ids.ForeignTeacherTask, ids.ForeignCase));
-
-        QuestionnaireTask TaskFor(Guid taskId, Guid caseId) => new()
+        db.QuestionnaireTasks.Add(new QuestionnaireTask
         {
-            TaskId = taskId, CaseId = caseId, QuestionnaireId = formId, QuestionnaireVersionId = versionId,
+            TaskId = ids.ForeignTeacherTask, CaseId = ids.ForeignCase, QuestionnaireId = formId, QuestionnaireVersionId = versionId,
             RespondentRole = "TEACHER", TaskStatus = "PENDING", AssignmentRound = 1, CreatedAtUtc = now, UpdatedAtUtc = now
-        };
+        });
+        return versionId;
     }
 
     public static async Task<object> SchoolInvitation(ApplicationDbContext db, Guid taskId)

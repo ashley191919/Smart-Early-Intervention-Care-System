@@ -23,7 +23,7 @@ public sealed record ParentQuestionnaireReceipt(Guid ResponseId, Guid TaskId, Gu
     DateTime SubmittedAtUtc, string TaskStatus, bool Replayed);
 
 public sealed class ParentTaskWorkflow(ApplicationDbContext db, ParentActorProvider actors, ParentConsentService consent,
-    QuestionnaireAnswerValidator validator, IOptions<ParentMvpOptions> options, TimeProvider clock)
+    QuestionnaireAnswerValidator validator, IOptions<ParentMvpOptions> options, TimeProvider clock, CaseAccessService caseAccess)
 {
     private const string HashVersion = "parent-v1";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -215,19 +215,41 @@ public sealed class ParentTaskWorkflow(ApplicationDbContext db, ParentActorProvi
 
     public async Task<object> MedicalResultAsync(CaseActor actor, Guid caseId, Guid taskId, CancellationToken ct)
     {
-        if (taskId == Guid.Empty || (!options.Value.UseDynamicQuestionnaireTasks && !options.Value.AllowedTaskIds.Contains(taskId))) throw Missing();
-        var dynamicTasks = options.Value.UseDynamicQuestionnaireTasks;
-        var row = await (from t in db.QuestionnaireTasks
-                         join c in db.Cases on t.CaseId equals c.CaseId
-                         join r in db.QuestionnaireResponses on t.TaskId equals r.TaskId
-                         where t.TaskId == taskId && c.CaseId == caseId && c.OrganizationId == actor.OrganizationId &&
-                             (!dynamicTasks || t.CaseId != CoreDevelopmentSeed.CaseId) &&
-                             t.TaskStatus == "SUBMITTED" && t.RespondentRole == "PARENT" &&
-                             r.ParentAuthorUserId != null && r.QuestionnaireVersionId == t.QuestionnaireVersionId
-                         select r).AsNoTracking().SingleOrDefaultAsync(ct);
-        if (row is null) throw Error("RESPONSE_NOT_FOUND", 404);
+        var row = await SubmittedParentResults(actor, caseId, taskId)
+            .Select(result => result.Response).SingleOrDefaultAsync(ct)
+            ?? throw Error("RESPONSE_NOT_FOUND", 404);
         return new { row.ResponseId, caseId, taskId, row.QuestionnaireVersionId,
             SubmittedAtUtc = Utc(row.SubmittedAtUtc), Answers = ReadAnswers(row.AnswersJson) };
+    }
+
+    public async Task<object> MedicalResultDefinitionAsync(CaseActor actor, Guid caseId, Guid taskId, CancellationToken ct)
+    {
+        var row = await SubmittedParentResults(actor, caseId, taskId)
+            .Select(result => new { result.Response.ResponseId, result.Response.QuestionnaireVersionId, result.DefinitionSnapshot })
+            .SingleOrDefaultAsync(ct) ?? throw Error("RESPONSE_NOT_FOUND", 404);
+        using var definition = JsonDocument.Parse(row.DefinitionSnapshot);
+        return new { row.ResponseId, caseId, taskId, row.QuestionnaireVersionId,
+            DefinitionSnapshot = definition.RootElement.Clone() };
+    }
+
+    private sealed record SubmittedParentResult(QuestionnaireResponse Response, string DefinitionSnapshot);
+
+    private IQueryable<SubmittedParentResult> SubmittedParentResults(CaseActor actor, Guid caseId, Guid taskId)
+    {
+        var dynamicTasks = options.Value.UseDynamicQuestionnaireTasks;
+        if (taskId == Guid.Empty || (!dynamicTasks && !options.Value.AllowedTaskIds.Contains(taskId))) throw Missing();
+
+        return from c in caseAccess.ReadableCases(actor)
+               join task in db.QuestionnaireTasks.AsNoTracking() on c.CaseId equals task.CaseId
+               join response in db.QuestionnaireResponses.AsNoTracking() on task.TaskId equals response.TaskId
+               join version in db.QuestionnaireVersions.AsNoTracking() on response.QuestionnaireVersionId equals version.QuestionnaireVersionId
+               where c.CaseId == caseId && task.TaskId == taskId &&
+                   (!dynamicTasks || task.CaseId != CoreDevelopmentSeed.CaseId) &&
+                   task.TaskStatus == "SUBMITTED" && task.RespondentRole == "PARENT" &&
+                   response.ParentAuthorUserId != null && response.SubmittedByGrantId == null &&
+                   version.RespondentRole == "PARENT" && version.QuestionnaireId == task.QuestionnaireId &&
+                   response.QuestionnaireVersionId == task.QuestionnaireVersionId
+               select new SubmittedParentResult(response, version.DefinitionSnapshot);
     }
 
     private async Task RequireOwnResponseIfSubmitted(CaseActor actor, QuestionnaireTask task, CancellationToken ct)
