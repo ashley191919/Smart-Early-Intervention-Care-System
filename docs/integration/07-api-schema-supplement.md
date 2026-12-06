@@ -139,3 +139,85 @@ Dashboard全量統計/提醒feed/六狀態彙整/日期時區/去重契約仍缺
 本輪新增前端單元/Mock HTTP、三項真頁隔離瀏覽器（1440×900與390×844），逐張目視截圖且無水平溢出；下載驗收核對實際bytes。測試結束還原viewport、關閉Host/獨立瀏覽器；另重跑預約/待辦/狀態瀏覽器確認更新事件相容。正式HTTP、共同MySQL、三端權限與真實資料驗收仍未執行。FAQ保留在本分支最終交付範圍。
 
 完整前端回歸651 PASS / 0 FAIL / 0 SKIP（包含原有未提交測試），log TEMP/medical-remaining-final.txt；Dashboard/Tracking/套件針對性回歸47 PASS，分配/舊畫面/套件37 PASS。這些數字不是互斥集合，不能相加。原有26檔案以先前基準SHA256確認未改動；未變更任何正式Controller、權限、Schema/Migration或共同DB，未切換分支或push。
+
+## 8. 2026-12-06 正式整合及交付複核（取代前節的「本輪」時點）
+
+### 共同版本檢查
+
+本次實際執行 `git fetch origin`，`origin/codex/16-three-way-integration-v2` 仍為 `16289747828f1ddf40385aa7c60d527c8dbae0c3`，未更新；遠端07仍為 `dc8e3c6`。本次產品來源 HEAD 為 `4a3f61dde682bd3468751714cd9ddefe3395e26d`。另取得 `origin/codex/medical-ui-sync-1202`=`187ebad`，屬另一UI來源，不作為新共同契約或Preview部署證據。`133126394a7b479170430c15a68474c0bd7ec373` 僅保留為使用者提供的原Preview版本；本輪沒有部署端URL／實際執行SHA的證據，不能宣稱候選的動態指派已部署。
+
+### 正式 API 啟用條件檢查
+
+本輪沒有新增正式依賴，沒有可直接解除Gate的新功能；下表是共同候選原始碼核對，不是共同MySQL／HTTPS驗收。
+
+| 功能 | 已有條件與仍須整合的項目 |
+| --- | --- |
+| 家長邀請／綁定 | 候選有邀請API、EF持久化與可信醫療身分／Case Scope；07 `56ab106` 已串接。仍須確認部署、ParentMvp啟用、HTTPS／Cookie／CSRF及測試Guardian；DTO缺綁定狀態，不能以邀請建立推定已綁定。 |
+| 個案編輯 | 保留 `1c44084`；共同缺核定PUT、nullable nationalId更新及原始個資讀寫授權。 |
+| 聯絡紀錄 | 保留 `8e86097` consumer及既有EF實作；共同缺contact_records、可信Tracking Authorizer／正式註冊。 |
+| 預約 | 保留 `3314f69`；共同缺appointments／appointment_changes、授權及有效預約規則ACK。 |
+| 後續待辦 | 保留 `34d1895`；共同缺follow_up_tasks、來源聯絡複合FK／唯一性及授權。 |
+| 狀態／歷程 | 保留 `5847aa6`；共同已有歷程表，Status及History Authorizer仍DenyAll；自動FORM_COMPLETED仍缺提交Workflow交易Adapter。 |
+| 問卷指派 | 候選有動態版本／指派API及EF Store，07 `dcde5d4` 已串接；仍須確認UseDynamicQuestionnaireTasks、實際部署與同源可信Staff Cookie／Case Scope，不能當作已在Preview啟用。 |
+| 完成度 | 舊completion路由仍限Development固定Case，缺一般案正式Scope與完成度契約。 |
+| 家長／教師結果 | 家長已提交結果API及EF已有，07 `31f88ee` 已串接；仍缺提交版本內容的授權讀取、一般案適用條件確認及教師醫療結果API。家長查教師僅可回完成狀態專用DTO。 |
+| 評估分配 | `84e14af` 前端及既有核心／HTTP完整保留；缺EF Store／Entity／Mapping、資格Directory、可信Authorizer、Permission及共同Migration，NonController保留。 |
+| Excel | `07ab059` 保留；缺正式Source／Authorizer、匯出Permission及姓名揭露規則，NonController保留。 |
+| Dashboard | `279b71d` Adapter保留；第7節全量snapshot／提醒提案尚未核定或提供Producer，不能以分頁Case或Demo代算。 |
+
+### Excel 最終檢查
+
+五份fixture逐位元組比對候選 `wwwroot/forms/catalog.json` 所列定義全部一致，仍只涵蓋第7節的五個角色／版本組合，**不是正式DB全部PUBLISHED版本的清冊**。尤其不能由家長SNAP_IV／CLANCY推論所有教師版及歷史提交版本已驗收；16須提供正式版本清冊、不可變Snapshot與可追溯的已提交Response／Task，逐版本驗證，不支援者維持422整份拒絕。
+
+重跑Catalog 1538 checks：完整／省略選填兩組、逐題原始值與文字／勾選／分區、無公式、OpenXML合法性、既有列印格式與ClosedXML編輯保存重開均通過。核心1413、HTTP285 checks通過，涵蓋Task／Response／Version歸屬、提交狀態、逐份下載及越權拒絕。Mapper讀傳入Version.DefinitionSnapshot；尚無正式Source，不能據此宣稱真實提交答案／歷史版本讀取正確。Microsoft Excel COM原生開啟為前輪證據，本輪未重跑。正式HTTP、撤權競態與共同MySQL須另驗。
+
+### 最終畫面檢查
+
+隔離Edge執行FAQ、可信邀請consumer、個案編輯、聯絡、預約、待辦、狀態、分配、問卷指派、家長結果、Excel下載、Dashboard共12支既有瀏覽器腳本，最終各自exit 0；1440×900／390×844、關鍵操作／對話框邊界依各腳本驗證。分配腳本首次在整批執行時exit 1且無診斷輸出，單獨重跑通過，保留為一次未解釋的程序不穩定，不稱零失敗執行歷史。
+
+另以既有角色隔離Host檢查8頁×個管師／醫師／治療師共24個組合，以及登入／忘記密碼／重設密碼／邀請確認4頁，記錄document與main高度，1440×900均無橫向溢出。醫師／治療師不能直接編輯、分配或開啟管理頁；此Host使用既有候選能力，不能取代正式RBAC。舊角色Host的Dashboard／指派頁仍為拒絕狀態，對應新consumer由前述專用隔離腳本驗證。所有腳本清除臨時viewport並關閉獨立瀏覽器與Host。
+
+FAQ六題及互動、綁定卡片、編輯／Tracking／分配／問卷結果／Excel入口均保留。Dashboard專用驗收確認只有「全部、待聯繫、進行中、已完成」四按鈕；後端六狀態不變，優先程度僅排序／標記。
+
+**尚不通過正式產品畫面交付**：目視發現舊Demo路徑的case-detail／case-detail-empty仍有展示說明、Demo更新日期；其他舊編輯／指派／邀請頁亦保留展示文案及記憶體操作。這些不是新增正式頁面，也不能只刪文案後聲稱登入或保存成功。須16確認正式入口一律使用可信API路徑，排除舊Demo入口；未接正式API的操作維持停用。此輪依「不重複開發、保留既有成果」未重寫舊Demo模組，未把隔離畫面通過算成正式產品呈現通過。
+
+### Commit 與檔案交付檢查
+
+`dc8e3c6..4a3f61d` 共18筆、93個新增／修改路徑；增量是2個Controller、2個DTO檔、3個匯出Service／port檔、31個前端檔、8個文件、46個測試／fixture檔及1個打包allowlist；無新增Entity或Migration。完整清單用 `git diff --name-status dc8e3c6 4a3f61d` 取得，不複製另一份大型清冊。
+
+| 16應納入的07 Commit（依序，整組審查） | 交付內容 |
+| --- | --- |
+| `cefa3d4`、`bf26a5b` | 分配／Excel gated HTTP與隔離測試 |
+| `71b2ba7`、`7490c60`、`fd22467` | FAQ、綁定consumer與卡片 |
+| `1c44084`、`8e86097` | 個案編輯／聯絡consumer |
+| `56ab106`、`31f88ee`、`dcde5d4` | 核定邀請、家長結果、動態問卷指派 |
+| `3314f69`、`34d1895`、`5847aa6` | 預約、待辦、六狀態／歷程consumer |
+| `eca3ddd`、`07ab059`、`84e14af`、`279b71d`、`4a3f61d` | 契約、五類Excel、分配前端、Dashboard及補充契約 |
+
+共同候選沒有07既有Tracking／Assignment／Export後端目錄；不能只取上述18筆而漏掉基準前相依。16另須按檔案核對 `1399ad2`（Excel核心）、`6d2bfd4`（聯絡Entity／Mapping／Store／Controller）、`a53f8c9`（預約與歷程）、`170b08e`（待辦）、`5c9cf7d`（分配核心）。保留共同Program／DbContext／Migration，由16統整必要Mapping及註冊，禁止整份覆蓋共同模型。
+
+從共同祖先 `f642ec8` 比較兩側變動，有87個重疊路徑，其中本18筆增量涉及7個：`case-detail.html`、`case-detail-empty.html`、`form-assign.html`、`js/form-assign.js`、`js/medical-case-detail.js`、`js/medical-task-view.js`、`staff-login.html`（均在wwwroot）。另需審查既有Program／DbContext／Case／Guardian／Auth／權限及前端基礎差異。這是潛在整合衝突清單，未執行merge／rebase／reset／切分支，也未宣稱已解衝突。
+
+### 原有26檔及打包／敏感資料檢查
+
+| 分類 | 檔案與交付影響 |
+| --- | --- |
+| 家長端另案成果，須原負責人確認 | 已修改 `wwwroot/parent-workspace.html`、`css/parent-workspace.css`、`js/parent-workspace.js`；未追蹤 `js/parent-invite-modal.js`、`js/vendor/qrcode-generator/{qrcode-2.0.4.js,LICENSE}`，共6檔。三個已修改檔依賴新modal及QR資產／授權，若納入家長交付須成組提交；不是本醫療靜態包相依。 |
+| 家長端另案驗收文件／工具 | `docs/parent-invite-modal-20261201.md`、`tests/ParentInviteModalBrowserSmoke.cjs`、`tests/ParentInvitePreviewServer.cjs`，共3檔，隨家長功能決定，非本醫療執行相依。 |
+| Demo展示，排除正式交付 | `demo/medical-recording/`七檔、`docs/medical-recording-{demo,export,roles}-20261202.md`三檔、`tests/MedicalRecording{Demo,Export,Roles}.test.cjs`三檔，共13檔。含固定展示帳密與合成個資，不能當正式帳號／可信授權；本輪未在文件複製明碼。 |
+| 既有整合工作文件 | 已修改 `docs/v5.3/integration-manifest.md` 及未追蹤 `docs/v5.3/07-01-medical-minimum-api-contract.md`，共2檔。前者引用後者，若另案交付需成組審閱；不作為本輪最新交付狀態，未代改／提交。 |
+| 個人／本機產物，排除正式交付 | `docs/database/init-0-to-04.generated.sql`、零位元組檔 `git`，共2檔。SQL不納入共同Migration／不執行；均原地保留。 |
+
+原26檔逐檔SHA256於本輪前後一致，未清除、覆蓋、暫存或提交。新增93路徑與未追蹤文字檔掃描未命中私鑰／常見token格式；不代表完整秘密或真實個資鑑識。檢視識別資料為既有合成fixture；沒有可用正式憑證的確認證據，固定Demo帳密與測試資料不得進正式資料庫。publish未發現pfx／pem／key檔。
+
+82項靜態allowlist全部已追蹤且打包完整；由純HEAD `git archive` 解至TEMP後可獨立打包，無原26檔相依。工作樹與archive包16個檔案hash差異皆僅CRLF／LF，正式交付以同一乾淨來源重新產生manifest，不混用hash。
+**直接ASP.NET publish目前工作樹會帶入前述6個未提交家長端檔案**；本輪TEMP publish僅驗證產物，不能交付。正式包須由16整合後的乾淨提交建立，部署設定使用API模式，不能直接使用本機 `medical-config.js` 的demo設定；打包器已將API模式設為預設。
+
+### 實際測試與交付結論
+
+- 目前工作樹 `node --test tests/*.test.cjs`：651 PASS／0 FAIL／0 SKIP；純HEAD archive同指令：624 PASS／0 FAIL／0 SKIP。差27項來自原未追蹤的三份MedicalRecording測試，不能將651視為乾淨提交可重現的測試數。
+- Excel Catalog 1538、核心1413、HTTP285；分配核心34/34情境／167 checks、HTTP267 checks，全通過，各集合不相加。Catalog編譯有既有測試fake欄位CS0649警告。
+- `dotnet publish --no-restore -c Release` exit 0；82項allowlist在publish均存在；API靜態包與乾淨來源包各82項。`git diff --check`通過。
+- 本輪證據、完整93路徑／87個潛在重疊路徑／原26檔hash及測試logs位於 `%TEMP%/medical-delivery-20261206/`；Excel logs位於 `%TEMP%/medical-delivery-excel-{catalog,http,core}.log`，xlsx在 `%TEMP%/medical-excel-catalog/`。TEMP屬本機驗收產物，不加入正式包。
+- 本機審查與交付清單準備完成；**共同整合、正式啟用與最終產品畫面驗收未完成，尚不能宣稱可正式交付**。沒有共用依賴可供新增接線，因此停止新增候選模組。本輪只更新此補充契約，既有功能與所有安全Gate保留。
+- 以2026-12-10 23:59（臺灣時間）完成必要功能為目標，16須先確認：固定整合SHA與Preview URL／部署SHA；上表API／Schema／可信授權缺項及Migration；全部發布／已提交版本清冊與Source／Authorizer；分配Directory／資格／人數／顯示摘要；Dashboard口徑；角色Case Scope；同源HTTPS／隔離MySQL及經確認可操作的合成Case／Guardian。收到後才進行對應正式串接與可追溯驗收，不自行核發共同邀請碼。
