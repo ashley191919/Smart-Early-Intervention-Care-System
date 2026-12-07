@@ -31,7 +31,15 @@
             status: "ACTIVE", code: value.invitationCode, expiresAt: value.expiresAtUtc });
     }
     function createCandidateClient({ cookieFetch, allowCandidateRequests = false, now = Date.now } = {}) {
-        return Object.freeze({ async issue(caseId, guardianId) {
+        return Object.freeze({ async status(caseId) {
+            if (!allowCandidateRequests || typeof cookieFetch !== 'function' || !uuid(caseId)) throw new CandidateError(403);
+            let r;try {r=await cookieFetch(`/api/cases/${caseId}/parent-binding-status`,{method:'GET',headers:{Accept:'application/json'},cache:'no-store',redirect:'error'});}catch{throw new CandidateError(0);}
+            if(r.status!==200)throw new CandidateError(r.status);
+            let v;try{if(!r.headers.get('content-type')?.includes('application/json'))throw Error();v=await r.json();}catch{throw new CandidateError(0);}
+            if(v?.caseId!==caseId||!['BOUND','UNBOUND','NO_PRIMARY_CONTACT'].includes(v.bindingStatus)||
+                (v.bindingStatus==='NO_PRIMARY_CONTACT'?v.primaryGuardianId!==null:!uuid(v.primaryGuardianId)))throw new CandidateError(0);
+            return {caseId,primaryGuardianId:v.primaryGuardianId,bindingStatus:v.bindingStatus};
+        }, async issue(caseId, guardianId) {
             if (!allowCandidateRequests || typeof cookieFetch !== "function") throw new CandidateError(0, "CONTRACT_NOT_CONFIRMED");
             if (!uuid(caseId) || !uuid(guardianId)) throw new CandidateError(400, "INVALID_INPUT");
             let response;

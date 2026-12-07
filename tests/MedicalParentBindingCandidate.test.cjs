@@ -89,3 +89,16 @@ test('unexpected source failure remains uncertain and never retries',async()=>{
  const state=await flow.issue();assert.equal(state.uncertain,true);assert.doesNotMatch(state.message,/SECRET/);
  await flow.issue();assert.equal(calls,1);
 });
+
+test('official primary binding status validates all three states and never issues an invitation',async()=>{
+ const api=require('../EarlyInterventionCare.Api/wwwroot/js/medical-parent-binding-api.js');
+ const caseId='20000000-0000-4000-8000-000000000001',guardianId='30000000-0000-4000-8000-000000000001';
+ for(const bindingStatus of ['BOUND','UNBOUND','NO_PRIMARY_CONTACT']){
+  const client=api.createCandidateClient({allowCandidateRequests:true,cookieFetch:async(p,o)=>{
+   assert.equal(p,`/api/cases/${caseId}/parent-binding-status`);assert.equal(o.method,'GET');
+   return Response.json({caseId,primaryGuardianId:bindingStatus==='NO_PRIMARY_CONTACT'?null:guardianId,bindingStatus});
+  }});assert.equal((await client.status(caseId)).bindingStatus,bindingStatus);
+ }
+ const client=api.createCandidateClient({allowCandidateRequests:true,cookieFetch:async()=>Response.json({caseId,primaryGuardianId:null,bindingStatus:'BOUND'})});
+ await assert.rejects(client.status(caseId));
+});

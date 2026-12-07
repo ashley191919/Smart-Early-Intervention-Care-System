@@ -92,13 +92,13 @@
         basic.append(panel("兒童基本資料", [["姓名", value.name], ["性別", value.sex], ["出生日期", value.birthDate], ["身分證字號", value.nationalId], ["聯絡地址", value.address]]),
             panel("家長／主要聯絡人", [["聯絡人姓名", value.contactName], ["與兒童關係", value.relationship], ["手機號碼", value.phone], ["電子郵件", value.email]]));
         panels[0].append(basic);
-        const bindingCard = window.MedicalParentBinding.mount(panels[0]);
+        const bindingCard = window.MedicalParentBinding?.mount(panels[0]);
         if (window.MedicalParentBindingController && window.MedicalParentBindingCandidate) {
             const invitationTransport = window.MedicalParentBindingCandidate.createCandidateClient({
                 allowCandidateRequests: true, cookieFetch: (...args) => window.StaffAuth.cookieFetch(...args)
             });
             bindingController = window.MedicalParentBindingController.attach(bindingCard, {
-                enabled: true, client: { async issue(...args) {
+                enabled: true, client: { status: id=>invitationTransport.status(id), async issue(...args) {
                     try { return await invitationTransport.issue(...args); }
                     catch (error) {
                         // StaffAuth clears stale identity/Case on failed HTTP; keep a safe action error visible.
@@ -111,7 +111,7 @@
                     }
                 } }, getContext: () => {
                     const user = window.StaffAuth?.getCurrentUser();
-                    if (!user || user.role !== "CASE_MANAGER" || !window.MedicalApi.uuid(value.guardianId)) return null;
+                    if (!user || user.role !== "CASE_MANAGER" || !window.StaffAuth.hasPermission("case.read")) return null;
                     return { caseId: value.id, guardianId: value.guardianId, role: user.role,
                         sessionKey: user.userId + ":" + sessionGeneration };
                 }
