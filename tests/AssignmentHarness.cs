@@ -332,8 +332,8 @@ await Test("Domain types do not alter EF Model, Snapshot, migrations or producti
     var ops = db.GetService<IMigrationsModelDiffer>().GetDifferences(snapshot.GetRelationalModel(), model.GetRelationalModel());
     var runtimeTables = model.GetRelationalModel().Tables.Count();
     var snapshotTables = snapshot.GetRelationalModel().Tables.Count();
-    Check(runtimeTables == 22 && snapshotTables == 22 && assembly.Migrations.Count == 7,
-        $"shared 22-table/7-migration baseline (actual runtime {runtimeTables}, snapshot {snapshotTables}, migrations {assembly.Migrations.Count})");
+    Check(runtimeTables == 26 && snapshotTables == 26 && assembly.Migrations.Count == 8,
+        $"shared 26-table/8-migration baseline (actual runtime {runtimeTables}, snapshot {snapshotTables}, migrations {assembly.Migrations.Count})");
     Check(ops.Count == 0 && model.GetEntityTypes().All(t => t.ClrType != typeof(AssignmentRecord)),
         $"no pending schema changes or Assignment EF entity (operations: {string.Join(", ", ops.Select(op => op.GetType().Name))})");
     var parts = new Microsoft.AspNetCore.Mvc.ApplicationParts.ApplicationPartManager();

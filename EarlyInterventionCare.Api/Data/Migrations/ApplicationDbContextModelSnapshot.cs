@@ -22,6 +22,174 @@ namespace EarlyInterventionCare.Api.Data.Migrations
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
 
+            modelBuilder.Entity("EarlyInterventionCare.Api.Data.Entities.Appointment", b =>
+                {
+                    b.Property<Guid>("AppointmentId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("appointment_id")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid>("AppointmentId"), "ascii");
+
+                    b.Property<DateOnly>("AssessmentDate")
+                        .HasColumnType("date")
+                        .HasColumnName("assessment_date");
+
+                    b.Property<TimeOnly>("AssessmentTime")
+                        .HasColumnType("time(0)")
+                        .HasColumnName("assessment_time");
+
+                    b.Property<string>("AssessmentType")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("varchar(24)")
+                        .HasColumnName("assessment_type")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<string>("AssessmentType"), "ascii");
+
+                    b.Property<Guid>("CaseId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("case_id")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid>("CaseId"), "ascii");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("created_by_user_id")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid>("CreatedByUserId"), "ascii");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("note");
+
+                    b.Property<uint>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int unsigned")
+                        .HasColumnName("revision");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)")
+                        .HasColumnName("status")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<string>("Status"), "ascii");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid>("UpdatedByUserId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("updated_by_user_id")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid>("UpdatedByUserId"), "ascii");
+
+                    b.HasKey("AppointmentId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("UpdatedByUserId");
+
+                    b.HasIndex("CaseId", "AssessmentDate", "AssessmentTime", "AppointmentId")
+                        .HasDatabaseName("ix_appointments_case_time");
+
+                    b.ToTable("appointments", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_appointments_revision", "revision >= 1");
+
+                            t.HasCheckConstraint("ck_appointments_status", "status IN ('SCHEDULED', 'CANCELLED')");
+
+                            t.HasCheckConstraint("ck_appointments_time", "assessment_time >= '00:00:00' AND assessment_time < '24:00:00'");
+
+                            t.HasCheckConstraint("ck_appointments_type", "assessment_type IN ('INITIAL', 'FOLLOW_UP', 'OTHER', 'EARLY_INTERVENTION')");
+                        });
+
+                    MySqlEntityTypeBuilderExtensions.HasCharSet(b, "utf8mb4");
+                    MySqlEntityTypeBuilderExtensions.UseCollation(b, "utf8mb4_unicode_ci");
+                });
+
+            modelBuilder.Entity("EarlyInterventionCare.Api.Data.Entities.AppointmentChange", b =>
+                {
+                    b.Property<Guid>("ChangeId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("change_id")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid>("ChangeId"), "ascii");
+
+                    b.Property<string>("AfterSnapshotJson")
+                        .IsRequired()
+                        .HasColumnType("json")
+                        .HasColumnName("after_snapshot_json");
+
+                    b.Property<Guid>("AppointmentId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("appointment_id")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid>("AppointmentId"), "ascii");
+
+                    b.Property<string>("BeforeSnapshotJson")
+                        .HasColumnType("json")
+                        .HasColumnName("before_snapshot_json");
+
+                    b.Property<string>("ChangeType")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)")
+                        .HasColumnName("change_type")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<string>("ChangeType"), "ascii");
+
+                    b.Property<DateTime>("ChangedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("changed_at_utc");
+
+                    b.Property<Guid>("ChangedByUserId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("changed_by_user_id")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid>("ChangedByUserId"), "ascii");
+
+                    b.Property<uint>("Revision")
+                        .HasColumnType("int unsigned")
+                        .HasColumnName("revision");
+
+                    b.HasKey("ChangeId");
+
+                    b.HasIndex("ChangedByUserId");
+
+                    b.HasIndex("AppointmentId", "Revision")
+                        .IsUnique()
+                        .HasDatabaseName("uq_appointment_changes_revision");
+
+                    b.ToTable("appointment_changes", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_appointment_changes_before", "(change_type = 'CREATED' AND before_snapshot_json IS NULL) OR (change_type <> 'CREATED' AND before_snapshot_json IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_appointment_changes_revision", "revision >= 1");
+
+                            t.HasCheckConstraint("ck_appointment_changes_type", "change_type IN ('CREATED', 'UPDATED', 'CANCELLED')");
+                        });
+
+                    MySqlEntityTypeBuilderExtensions.HasCharSet(b, "utf8mb4");
+                    MySqlEntityTypeBuilderExtensions.UseCollation(b, "utf8mb4_unicode_ci");
+                });
+
             modelBuilder.Entity("EarlyInterventionCare.Api.Data.Entities.AuditRecord", b =>
                 {
                     b.Property<Guid>("EventId")
@@ -297,6 +465,233 @@ namespace EarlyInterventionCare.Api.Data.Migrations
                         .HasDatabaseName("ix_case_status_histories_case_time");
 
                     b.ToTable("case_status_histories", (string)null);
+
+                    MySqlEntityTypeBuilderExtensions.HasCharSet(b, "utf8mb4");
+                    MySqlEntityTypeBuilderExtensions.UseCollation(b, "utf8mb4_unicode_ci");
+                });
+
+            modelBuilder.Entity("EarlyInterventionCare.Api.Data.Entities.ContactRecord", b =>
+                {
+                    b.Property<Guid>("ContactRecordId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("contact_record_id")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid>("ContactRecordId"), "ascii");
+
+                    b.Property<Guid>("CaseId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("case_id")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid>("CaseId"), "ascii");
+
+                    b.Property<DateOnly>("ContactDate")
+                        .HasColumnType("date")
+                        .HasColumnName("contact_date");
+
+                    b.Property<string>("ContactMethod")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)")
+                        .HasColumnName("contact_method")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<string>("ContactMethod"), "ascii");
+
+                    b.Property<string>("ContactResult")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("varchar(24)")
+                        .HasColumnName("contact_result")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<string>("ContactResult"), "ascii");
+
+                    b.Property<string>("ContactTarget")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("varchar(24)")
+                        .HasColumnName("contact_target")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<string>("ContactTarget"), "ascii");
+
+                    b.Property<TimeOnly>("ContactTime")
+                        .HasColumnType("time(0)")
+                        .HasColumnName("contact_time");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("created_by_user_id")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid>("CreatedByUserId"), "ascii");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("note");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid>("UpdatedByUserId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("updated_by_user_id")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid>("UpdatedByUserId"), "ascii");
+
+                    b.HasKey("ContactRecordId");
+
+                    b.HasAlternateKey("ContactRecordId", "CaseId")
+                        .HasName("uq_contact_records_case");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("UpdatedByUserId");
+
+                    b.HasIndex("CaseId", "ContactDate", "ContactTime", "ContactRecordId")
+                        .HasDatabaseName("ix_contact_records_case_time");
+
+                    b.ToTable("contact_records", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_contact_records_method", "contact_method IN ('PHONE', 'SMS', 'OTHER')");
+
+                            t.HasCheckConstraint("ck_contact_records_result", "contact_result IN ('CONTACTED', 'NO_ANSWER', 'NEEDS_FOLLOW_UP')");
+
+                            t.HasCheckConstraint("ck_contact_records_target", "contact_target IN ('PRIMARY_CONTACT', 'OTHER_FAMILY')");
+
+                            t.HasCheckConstraint("ck_contact_records_time", "contact_time >= '00:00:00' AND contact_time < '24:00:00'");
+                        });
+
+                    MySqlEntityTypeBuilderExtensions.HasCharSet(b, "utf8mb4");
+                    MySqlEntityTypeBuilderExtensions.UseCollation(b, "utf8mb4_unicode_ci");
+                });
+
+            modelBuilder.Entity("EarlyInterventionCare.Api.Data.Entities.FollowUpTask", b =>
+                {
+                    b.Property<Guid>("FollowUpTaskId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("follow_up_task_id")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid>("FollowUpTaskId"), "ascii");
+
+                    b.Property<Guid>("CaseId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("case_id")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid>("CaseId"), "ascii");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("created_by_user_id")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid>("CreatedByUserId"), "ascii");
+
+                    b.Property<DateOnly>("DueDate")
+                        .HasColumnType("date")
+                        .HasColumnName("due_date");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("note");
+
+                    b.Property<string>("Priority")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("varchar(8)")
+                        .HasColumnName("priority")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<string>("Priority"), "ascii");
+
+                    b.Property<uint>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int unsigned")
+                        .HasColumnName("revision");
+
+                    b.Property<Guid?>("SourceContactRecordId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("source_contact_record_id")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid?>("SourceContactRecordId"), "ascii");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)")
+                        .HasColumnName("status")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<string>("Status"), "ascii");
+
+                    b.Property<string>("TaskName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("task_name");
+
+                    b.Property<string>("TaskType")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)")
+                        .HasColumnName("task_type")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<string>("TaskType"), "ascii");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid>("UpdatedByUserId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("updated_by_user_id")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid>("UpdatedByUserId"), "ascii");
+
+                    b.HasKey("FollowUpTaskId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("UpdatedByUserId");
+
+                    b.HasIndex("SourceContactRecordId", "CaseId")
+                        .HasDatabaseName("ix_follow_up_tasks_source_case");
+
+                    b.HasIndex("CaseId", "Status", "DueDate", "FollowUpTaskId")
+                        .HasDatabaseName("ix_follow_up_tasks_case_due");
+
+                    b.ToTable("follow_up_tasks", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_follow_up_tasks_priority", "priority IN ('NORMAL', 'HIGH')");
+
+                            t.HasCheckConstraint("ck_follow_up_tasks_revision", "revision >= 1");
+
+                            t.HasCheckConstraint("ck_follow_up_tasks_source_type", "source_contact_record_id IS NULL OR task_type = 'CONTACT'");
+
+                            t.HasCheckConstraint("ck_follow_up_tasks_status", "status IN ('PENDING', 'COMPLETED', 'CANCELLED')");
+
+                            t.HasCheckConstraint("ck_follow_up_tasks_type", "task_type IN ('CONTACT', 'APPOINTMENT', 'FORM')");
+                        });
 
                     MySqlEntityTypeBuilderExtensions.HasCharSet(b, "utf8mb4");
                     MySqlEntityTypeBuilderExtensions.UseCollation(b, "utf8mb4_unicode_ci");
@@ -1518,6 +1913,47 @@ namespace EarlyInterventionCare.Api.Data.Migrations
                     MySqlEntityTypeBuilderExtensions.UseCollation(b, "utf8mb4_unicode_ci");
                 });
 
+            modelBuilder.Entity("EarlyInterventionCare.Api.Data.Entities.Appointment", b =>
+                {
+                    b.HasOne("EarlyInterventionCare.Api.Data.Entities.CaseRecord", null)
+                        .WithMany()
+                        .HasForeignKey("CaseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_appointments_case");
+
+                    b.HasOne("EarlyInterventionCare.Api.Models.Authentication.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_appointments_created_by_user");
+
+                    b.HasOne("EarlyInterventionCare.Api.Models.Authentication.User", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_appointments_updated_by_user");
+                });
+
+            modelBuilder.Entity("EarlyInterventionCare.Api.Data.Entities.AppointmentChange", b =>
+                {
+                    b.HasOne("EarlyInterventionCare.Api.Data.Entities.Appointment", null)
+                        .WithMany()
+                        .HasForeignKey("AppointmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_appointment_changes_appointment");
+
+                    b.HasOne("EarlyInterventionCare.Api.Models.Authentication.User", null)
+                        .WithMany()
+                        .HasForeignKey("ChangedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_appointment_changes_user");
+                });
+
             modelBuilder.Entity("EarlyInterventionCare.Api.Data.Entities.CaseGuardian", b =>
                 {
                     b.HasOne("EarlyInterventionCare.Api.Data.Entities.CaseRecord", null)
@@ -1558,6 +1994,61 @@ namespace EarlyInterventionCare.Api.Data.Migrations
                         .HasConstraintName("fk_case_status_histories_changed_by_user");
 
                     b.Navigation("ChangedByUser");
+                });
+
+            modelBuilder.Entity("EarlyInterventionCare.Api.Data.Entities.ContactRecord", b =>
+                {
+                    b.HasOne("EarlyInterventionCare.Api.Data.Entities.CaseRecord", null)
+                        .WithMany()
+                        .HasForeignKey("CaseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_contact_records_case");
+
+                    b.HasOne("EarlyInterventionCare.Api.Models.Authentication.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_contact_records_created_by_user");
+
+                    b.HasOne("EarlyInterventionCare.Api.Models.Authentication.User", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_contact_records_updated_by_user");
+                });
+
+            modelBuilder.Entity("EarlyInterventionCare.Api.Data.Entities.FollowUpTask", b =>
+                {
+                    b.HasOne("EarlyInterventionCare.Api.Data.Entities.CaseRecord", null)
+                        .WithMany()
+                        .HasForeignKey("CaseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_follow_up_tasks_case");
+
+                    b.HasOne("EarlyInterventionCare.Api.Models.Authentication.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_follow_up_tasks_created_by_user");
+
+                    b.HasOne("EarlyInterventionCare.Api.Models.Authentication.User", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_follow_up_tasks_updated_by_user");
+
+                    b.HasOne("EarlyInterventionCare.Api.Data.Entities.ContactRecord", null)
+                        .WithMany()
+                        .HasForeignKey("SourceContactRecordId", "CaseId")
+                        .HasPrincipalKey("ContactRecordId", "CaseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_follow_up_tasks_source_case");
                 });
 
             modelBuilder.Entity("EarlyInterventionCare.Api.Data.Entities.GuardianContact", b =>
