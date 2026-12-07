@@ -8,10 +8,23 @@
  const back=isTemplate?'/questionnaire-library.html':role==='teacher'?('/teacher-workspace.html'+(params.get('mode')==='parent-authorized'?'?mode=parent-authorized':'')):'/parent-mvp-workspace.html';
  $('back').href=back;$('complete-back').href=back;
  const teacher=role==='teacher';
+ document.body.dataset.workspaceRole=role;
+ document.body.classList.add('parent-workspace', 'parent-shell');
+ for (const sheet of document.querySelectorAll('[data-parent-theme]')) sheet.media = 'all';
+ const sharedClasses = {
+  '.questionnaire-frame':'app', '.questionnaire-sidebar':'sidebar', '.workspace-brand':'brand',
+  '.questionnaire-navigation':'sidebar-menu', '.side-label':'nav-label', '.workspace-nav':'nav',
+  '.shell':'workspace', '.shell > header':'topbar', '.workspace-identity':'parent-identity-menu',
+  '#signout':'workspace-logout'
+ };
+ for (const [selector, name] of Object.entries(sharedClasses)) document.querySelector(selector).classList.add(name);
+ const hospital = document.querySelector('.hospital-brand');
+ hospital.querySelector('strong').classList.add('hospital-name');
+ hospital.querySelector('[lang]').classList.add('hospital-english');
  $('workspace-label').textContent=$('identity-workspace').textContent=teacher?'教師填答工作台':'家長照顧工作台';
  $('identity-role').textContent=teacher?'幼兒園教師':'家長／照顧者';
  $('sidebar-caption').textContent=teacher?'教師填答工作台':'陪伴孩子的每一步';
- const labels=teacher?{home:'任務首頁',tasks:'本次問卷',help:'填寫協助'}:{home:'我的首頁',tasks:'我的問卷',children:'我的孩子',help:'使用協助'};
+ const labels=teacher?{home:'任務首頁',tasks:'本次問卷',help:'使用協助'}:{home:'我的首頁',tasks:'我的問卷',children:'我的孩子',help:'使用協助'};
  document.querySelectorAll('[data-workspace-page]').forEach(link=>{
   const page=link.dataset.workspacePage;
   if(!labels[page]||isTemplate){link.hidden=true;return;}
@@ -49,7 +62,10 @@
   revision=String(d.revision);render(d);
  }
  function showReceipt(r){if(!uuid(r.responseId)||r.taskId!==taskId||r.questionnaireVersionId!==definition.questionnaireVersionId||!Number.isFinite(Date.parse(r.submittedAtUtc)))throw new Error('無法確認提交回執。');
-  submitted=true;pending=null;history.replaceState(null,'','/structured-questionnaire.html?'+new URLSearchParams({role,taskId,submitted:'true'}));form.hidden=true;$('completed').hidden=false;$('status').textContent='伺服器已確認提交成功。';
+  submitted=true;pending=null;
+  const receiptQuery=new URLSearchParams({role,taskId,submitted:'true'});
+  if(teacher&&params.get('mode')==='parent-authorized')receiptQuery.set('mode','parent-authorized');
+  history.replaceState(null,'','/structured-questionnaire.html?'+receiptQuery);form.hidden=true;$('completed').hidden=false;$('status').textContent='伺服器已確認提交成功。';
   $('receipt-details').textContent='回執編號：'+r.responseId+'；提交時間：'+new Date(r.submittedAtUtc).toLocaleString('zh-TW')+'。提交後不能修改原始答案。';}
  try{
   if(isTemplate){const catalog=await(await fetch('/forms/catalog.json',{cache:'no-store'})).json(),item=catalog.find(x=>x.code===template);if(!item)throw new Error('找不到表單。');
@@ -71,6 +87,35 @@
  }catch(e){error(e);$('status').textContent='無法載入表單。';return;}
  form.addEventListener('input',()=>{fields.sync($('fields'),definition.questions);$('error').hidden=true;});
  form.addEventListener('change',()=>fields.sync($('fields'),definition.questions));
+ function remindBeforeLeaving(){
+  if(submitted||form.hidden)return false;
+  const changed=JSON.stringify(input())!==baseline;
+  if(!changed&&!busy&&!pending)return false;
+  const dialog=$('unsaved-questionnaire');
+  const canSave=changed&&!busy&&!pending&&!$('save').disabled;
+  $('unsaved-message').textContent=busy
+   ?'問卷正在處理，請稍候再離開。'
+   :pending?'目前還無法確認送出結果，請先返回問卷確認。'
+   :canSave?'這份問卷有尚未儲存的變更。請完成並送出，或先儲存草稿，下次再繼續。'
+   :'這份問卷有尚未儲存的變更。請返回問卷查看提示並確認草稿狀態。';
+  $('unsaved-save').hidden=!canSave;
+  if(!dialog.open)dialog.showModal();
+  return true;
+ }
+ if(!isTemplate){
+  document.querySelector('.workspace-nav').addEventListener('click',event=>{
+   if(!event.target.closest('[data-workspace-page]')||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+   if(remindBeforeLeaving()){
+    event.preventDefault();
+    event.stopPropagation();
+   }
+  },true);
+  $('unsaved-continue').addEventListener('click',()=>$('unsaved-questionnaire').close());
+  $('unsaved-save').addEventListener('click',()=>{
+   $('unsaved-questionnaire').close();
+   $('save').click();
+  });
+ }
  $('save').addEventListener('click',async()=>{
   if(busy||conflict||pending)return;busy=true;lock();$('error').hidden=true;
   try{const p=input();let saved;
@@ -99,7 +144,7 @@
  });
  $('receipt').addEventListener('click',async()=>{if(busy)return;busy=true;lock();try{showReceipt(role==='parent'?await client.receipt(taskId,definition.questionnaireVersionId):await teacherApi(`${teacherApiBase}/tasks/${taskId}/receipt`));}catch(e){error(e);}finally{busy=false;lock();}});
  window.addEventListener('beforeunload',event=>{if(!submitted&&(pending||JSON.stringify(input())!==baseline)){event.preventDefault();event.returnValue='';}});
- $('signout').addEventListener('click',async()=>{if(busy||pending)return;if(JSON.stringify(input())!==baseline&&!confirm('還有未保存的輸入，確定登出？'))return;
+ $('signout').addEventListener('click',async()=>{if(!isTemplate&&remindBeforeLeaving())return;if(busy||pending)return;
   if(role==='parent'){window.EarlyCareParentSession.signOut();baseline=JSON.stringify(input());location.assign('/?role=parent');}
   else{try{const r=await fetch(teacherApiBase+'/logout',{method:'POST',credentials:'same-origin',cache:'no-store'});if(!r.ok)throw new Error('無法完成登出。');baseline=JSON.stringify(input());location.assign('/?role=teacher');}catch(e){error(e);}}
  });

@@ -4,7 +4,8 @@
  const sidebar=document.querySelector('.sidebar'),brand=sidebar?.querySelector('.brand'),topbar=document.querySelector('.topbar');
  const sourceHospital=topbar?.querySelector('.hospital-brand,.hospital-header');
  if(!sidebar||!brand||!sourceHospital)return;
- const medical=topbar.hasAttribute('data-staff-header'),parent=document.body.classList.contains('parent-shell');
+ const medical=topbar.hasAttribute('data-staff-header');
+ const parent=document.body.dataset.workspaceRole!=='teacher'&&document.body.classList.contains('parent-shell');
  const role=medical?'medical':parent?'parent':'teacher';
  const navigation=sidebar.querySelector('.sidebar-menu')||sidebar.querySelector('.main-nav')||sidebar.querySelector('.nav')?.parentElement;
  if(!navigation)return;

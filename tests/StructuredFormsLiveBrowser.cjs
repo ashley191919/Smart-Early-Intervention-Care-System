@@ -13,7 +13,7 @@ test('questionnaire workspace shell includes versioned assets and matching role 
   for (const match of html.matchAll(/(?:src|href)="\/([^"?#]+\.(?:js|css))(?:\?[^"]+)?"/g)) {
     assert.ok(fs.existsSync(path.join(root, match[1])), match[1]);
   }
-  assert.match(html, /structured-questionnaire\.css\?v=20261202-workspace-shell/);
+  assert.match(html, /structured-questionnaire\.css\?v=20261206-/);
   for (const id of ['workspace-label', 'identity-workspace', 'identity-role', 'sidebar-caption']) {
     assert.ok(html.includes('id="' + id + '"'));
   }
@@ -29,8 +29,8 @@ test('teacher deep links execute only after the scoped Session task loads', () =
   assert.match(load, /teacherApiBase\+'\/task'.*credentials:'same-origin'/);
   assert.ok(verified >= 0 && linked > verified);
   assert.match(load, /requestedPage==='help'\)navigate\('help'\)/);
-  assert.match(load, /requestedPage==='tasks'.*task-heading.*scrollIntoView/);
-  assert.match(read('teacher-workspace.html'), /id="task-heading"/);
+  assert.match(load, /requestedPage==='tasks'\)navigate\('tasks'\)/);
+  assert.match(read('teacher-workspace.html'), /id="teacher-questionnaire-list"/);
 });
 
 test('teacher invitation keeps explicit Task selection and consumes the formal PNG QR response', () => {
@@ -94,4 +94,62 @@ test('teacher invitation snapshots only selected eligible tasks and requires con
   assert.equal(confirmation.hidden, true);
   assert.equal(button.disabled, false);
   assert.equal(error.textContent, 'Synthetic API refusal');
+});
+
+test('structured teacher receipt preserves the formal route after refresh', () => {
+  const js = read('js/structured-questionnaire.js');
+  const start = js.indexOf(' function showReceipt(');
+  const end = js.indexOf('\n try{', start);
+  const taskId = '40000000-0000-4000-8000-000000000001';
+  const versionId = '30000000-0000-4000-8000-000000000001';
+  const receipt = { responseId: '60000000-0000-4000-8000-000000000001', taskId,
+    questionnaireVersionId: versionId, submittedAtUtc: '2026-12-06T09:00:00Z' };
+  for (const [role, mode] of [['teacher', 'parent-authorized'], ['teacher', null], ['parent', null]]) {
+    let href;
+    const params = new URLSearchParams(mode ? { mode } : {});
+    require('node:vm').runInNewContext(js.slice(start, end) + '\nshowReceipt(receipt);', {
+      URLSearchParams, taskId, role, params, teacher: role === 'teacher', uuid: value => typeof value === 'string',
+      definition: { questionnaireVersionId: versionId }, submitted: false, pending: null,
+      history: { replaceState(_a, _b, url) { href = url; } }, form: {}, $: () => ({}), receipt,
+    });
+    const query = new URL(href, 'https://localhost').searchParams;
+    assert.equal(query.get('mode'), mode);
+    assert.equal(query.get('submitted'), 'true');
+    assert.equal(query.get('taskId'), taskId);
+  }
+});
+
+test('dirty structured navigation prompts and uses the existing draft save action', () => {
+  const js = read('js/structured-questionnaire.js');
+  const start = js.indexOf(' function remindBeforeLeaving()');
+  const end = js.indexOf(" $('save').addEventListener", start);
+  const handlers = {};
+  let dirty = false, saves = 0;
+  const dialog = { open: false, showModal() { this.open = true; }, close() { this.open = false; } };
+  const save = { disabled: false, click() { saves++; } };
+  const controls = { 'unsaved-questionnaire': dialog, 'unsaved-message': {}, save };
+  for (const id of ['unsaved-continue', 'unsaved-save']) {
+    controls[id] = { addEventListener(_event, handler) { handlers[id] = handler; } };
+  }
+  require('node:vm').runInNewContext(js.slice(start, end), {
+    $: id => controls[id], input: () => ({ dirty }), baseline: '{"dirty":false}', form: { hidden: false },
+    isTemplate: false, submitted: false, busy: false, pending: null,
+    document: { querySelector: () => ({ addEventListener(_event, handler) { handlers.navigate = handler; } }) },
+  });
+  const navigate = () => {
+    let prevented = false;
+    handlers.navigate({ target: { closest: () => true }, preventDefault() { prevented = true; }, stopPropagation() {} });
+    return prevented;
+  };
+  assert.equal(navigate(), false);
+  dirty = true;
+  assert.equal(navigate(), true);
+  assert.equal(dialog.open, true);
+  assert.equal(saves, 0);
+  handlers['unsaved-continue']();
+  assert.equal(dialog.open, false);
+  assert.equal(navigate(), true);
+  handlers['unsaved-save']();
+  assert.equal(dialog.open, false);
+  assert.equal(saves, 1);
 });
