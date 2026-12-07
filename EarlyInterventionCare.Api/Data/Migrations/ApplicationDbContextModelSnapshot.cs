@@ -783,6 +783,10 @@ namespace EarlyInterventionCare.Api.Data.Migrations
 
                     b.HasIndex("CreatedByUserId");
 
+                    b.HasIndex("SourceContactRecordId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_follow_up_tasks_source");
+
                     b.HasIndex("UpdatedByUserId");
 
                     b.HasIndex("SourceContactRecordId", "CaseId")

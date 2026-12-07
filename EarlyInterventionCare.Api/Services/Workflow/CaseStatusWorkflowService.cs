@@ -5,7 +5,7 @@ namespace EarlyInterventionCare.Api.Services.Workflow;
 
 /// <summary>
 /// Persistence-independent orchestration. Requires a trustworthy caller-transaction Store;
-/// no production adapter or DI registration is provided at this stage.
+/// automatic transitions are gated until a trusted effective-round source is available.
 /// </summary>
 public sealed class CaseStatusWorkflowService : ICaseStatusWorkflowService
 {

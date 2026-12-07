@@ -64,7 +64,7 @@ internal static class TrackingApiChecks
         if (assignmentOnly)
         {
             var baseline = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
-            await db.Database.MigrateAsync();
+            await db.GetService<IMigrator>().MigrateAsync("20261207140705_AddMedicalPersonnelQualifications");
             var applied = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
             check(baseline.Length == 9 && applied.Length == 10 && applied.Take(9).SequenceEqual(baseline) &&
                 applied[^1].EndsWith("_AddMedicalPersonnelQualifications", StringComparison.Ordinal),
