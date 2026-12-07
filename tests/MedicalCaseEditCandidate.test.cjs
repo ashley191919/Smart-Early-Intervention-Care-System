@@ -56,3 +56,11 @@ test('omitted address preserves stored address and read-only masked identifier i
  assert.equal(Object.hasOwn(received(),'address'),false);assert.equal(Object.hasOwn(received(),'nationalId'),false);
  assert.equal(Object.hasOwn(api.validate(body,today()).value,'address'),false);
 }));
+
+test('confirmed PUT followed by failed GET reports saved and blocks blind resubmission',async()=>{
+ let calls=0;const client=api.createClient({allowCandidateRequests:true,cookieFetch:async(p,o)=>{
+  calls++;if(o.method==='PUT')return Response.json({...initial,...input(),nationalId:null,revision:1});return new Response('',{status:503});
+ }});
+ await assert.rejects(client.save(initial.caseId,input()),e=>e.confirmed===true&&e.message.includes('已儲存'));
+ assert.equal(calls,2);
+});

@@ -215,3 +215,9 @@ test('formal assignment uses only the scoped catalog and Task routes and preserv
     [route, 'GET', null], [route, 'POST', input], [route, 'POST', input]
   ]);
 });
+
+for(const status of [400,404,409,422,429])test('domain '+status+' preserves authenticated identity for correction and reload',async()=>{
+ const s=staffFixture([json({...user,permissions:[...user.permissions,'case.update','form.export','questionnaire.result.read']}),json({code:'DOMAIN_CONFLICT'},status)]);await tick();
+ assert.equal(s.auth.hasPermission('case.update'),true);assert.equal(s.auth.hasPermission('form.export'),true);
+ await s.auth.cookieFetch('/api/cases');assert.equal(s.auth.getCurrentUser().userId,user.userId);assert.equal(s.auth.hasPermission('questionnaire.result.read'),true);
+});

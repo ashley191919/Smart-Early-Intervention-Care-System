@@ -4,9 +4,11 @@
     const medicalRoles = new Set(["CASE_MANAGER", "MEDICAL_STAFF"]);
     const protectedAreas = Array.from(document.querySelectorAll("[data-staff-protected]"));
     const errorArea = document.querySelector("[data-staff-auth-error]");
-    // Only the four codes registered by AddFirstBatchPermissionPolicies are presentation contracts.
+    // Recognized presentation codes only; the server supplies grants and enforces Case scope.
     const registeredPermissions = new Set([
-        "case.read", "case.status.update", "case.status_history.read", "questionnaire.task.read"
+        "case.read", "case.update", "case.status.update", "case.status_history.read", "questionnaire.task.read",
+        "case.contact_record.read", "case.contact_record.create", "case.appointment.read", "case.appointment.write",
+        "case.follow_up_task.read", "case.follow_up_task.write", "questionnaire.result.read", "form.export"
     ]);
     let currentUser = null;
     let permissionState = "pending";
@@ -119,7 +121,7 @@
         if (response.status === 401) {
             clearProtectedContent();
             redirectToLogin();
-        } else if (!response.ok) {
+        } else if (!response.ok && ![400,404,409,422,429].includes(response.status)) {
             // Keep the response for its caller, but stop using stale permissions.
             invalidatePermissions(response.status === 403 ? "forbidden" : "error");
         }

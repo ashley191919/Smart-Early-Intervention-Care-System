@@ -7,6 +7,8 @@
     const main = document.querySelector(".case-detail-content");
     if (main) {
         window.MedicalTrackingTemplate = document.getElementById('detail-panel-tracking')?.cloneNode(true);
+        window.MedicalTrackingTemplate?.querySelectorAll('.detail-demo-note').forEach(note=>{if(/Demo/.test(note.textContent))note.remove();});
+        document.querySelectorAll('dialog .detail-demo-note').forEach(note=>{if(/Demo/.test(note.textContent))note.remove();});
         main.replaceChildren();
     }
     if (main) document.querySelectorAll("dialog").forEach(dialog => { if(!['contact-modal','appointment-modal','appointment-cancel-modal','case-todo-modal','case-todo-confirm-modal'].includes(dialog.id))dialog.remove(); });

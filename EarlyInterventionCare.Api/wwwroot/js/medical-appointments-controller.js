@@ -4,7 +4,7 @@
   const $=id=>doc.getElementById(id),panel=$('detail-appointment-panel'),form=$('appointment-form'),modal=$('appointment-modal'),confirm=$('appointment-cancel-modal'),feedback=$('appointment-feedback');let editing=null,disposed=false;
   const controls=doc.createElement('div');controls.className='parent-binding-actions';panel.append(controls);
   function button(text,fn){const b=doc.createElement('button');b.type='button';b.className='contact-secondary-button';b.textContent=text;b.addEventListener('click',fn);controls.append(b);return b;}
-  const previous=button('上一頁',()=>store.load(store.snapshot().page-1)),next=button('下一頁',()=>store.load(store.snapshot().page+1)),reload=button('重新載入預約',()=>store.load(store.snapshot().page));
+  const previous=button('上一頁',()=>store.load(store.snapshot().page-1)),next=button('下一頁',()=>store.load(store.snapshot().page+1)),reload=button('重新載入預約',()=>{modal.close();confirm.close();form.reset();editing=null;return store.load(store.snapshot().page);});
   const count=doc.createElement('p');controls.before(count);$('appointment-history-title').textContent='預約歷程';$('appointment-history-list').setAttribute('aria-label','預約異動歷程');$('appointment-cancel-description').textContent='取消後保留預約及歷程，不會刪除紀錄。';
   const types={INITIAL:'初次評估',FOLLOW_UP:'追蹤評估',OTHER:'其他',EARLY_INTERVENTION:'早療評估'},inputs=['assessmentDate','assessmentTime','assessmentType','appointmentNote'];
   const store=core.createStore({client,getContext,readPermission:api.readPermission,writePermission:api.writePermission,onChange:render,onSaved:detail=>doc.dispatchEvent(new doc.defaultView.CustomEvent('medical-case-data-changed',{detail}))});
@@ -13,6 +13,8 @@
    $('appointment-save').disabled=!write;$('appointment-cancel-confirm').disabled=!write;inputs.forEach(id=>$(id).disabled=busy);
    $('appointment-info').hidden=!current;$('appointment-empty').hidden=!!current;$('appointment-inactive-note').hidden=!current||current.status!=='CANCELLED';
    for(const [id,value]of [['appointment-date',current?.assessmentDate],['appointment-time',current?.assessmentTime],['appointment-type',types[current?.assessmentType]],['appointment-note',current?.note]]){$(id).textContent=value||'未提供';$(id).removeAttribute('datetime');}
+   const badge=$('appointment-info').querySelector('.detail-tracking-badge');
+   if(badge){badge.textContent=current?.status==='SCHEDULED'?'已預約':'已取消';badge.classList.toggle('is-neutral',current?.status==='CANCELLED');}
    $('appointment-note').style.overflowWrap='anywhere';
    const history=$('appointment-history-list');history.replaceChildren();for(const row of state.rows)for(const h of row.history){const li=doc.createElement('li');li.textContent=new Date(h.changedAtUtc).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})+' · '+({CREATED:'新增',UPDATED:'修改',CANCELLED:'取消'}[h.changeType])+' · '+h.after.assessmentDate+' '+h.after.assessmentTime+' · v'+h.revision;history.append(li);}
    $('appointment-history-empty').hidden=!!history.children.length;count.textContent=state.phase==='loading'?'正在載入預約…':state.phase==='error'?state.message:`第 ${state.page} 頁，${state.rows.length} 筆預約`;

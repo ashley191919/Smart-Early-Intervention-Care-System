@@ -126,6 +126,8 @@
         if(template){
             template.querySelector('.detail-tracking-summary')?.remove();
             template.querySelector('#detail-contact-timeline').replaceChildren();
+            template.querySelector('#detail-contact-timeline').hidden=false;
+            template.querySelector('#detail-contact-empty')?.remove();
             template.querySelector('#appointment-info').hidden=true;
             template.querySelector('#appointment-history-list').replaceChildren();
             panels[1].append(...template.childNodes);

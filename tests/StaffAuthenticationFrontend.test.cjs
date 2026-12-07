@@ -91,7 +91,7 @@ async function submitStaffLogin(responses) {
     const redirects = [];
     const context = {
         window: { location: { origin: 'https://localhost:7127', assign: (url) => redirects.push(url) } },
-        document: { querySelector: (selector) => selectors.get(selector) || null },
+        document: { querySelector: (selector) => selectors.get(selector) || null, getElementById:()=>null },
         Headers,
         fetch: async (url, options = {}) => {
             calls.push({ url, options });

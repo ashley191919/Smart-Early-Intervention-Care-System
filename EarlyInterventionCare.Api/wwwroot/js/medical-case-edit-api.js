@@ -8,12 +8,6 @@
     const fields = ["childName", "birthDate", "sex", "address", "revision"];
     const date = x => typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x) && !x.startsWith("0000") &&
         Number.isFinite(Date.parse(x + "T00:00:00Z")) && new Date(x + "T00:00:00Z").toISOString().slice(0, 10) === x;
-    function nationalId(x) {
-        if (typeof x !== "string" || !/^[A-Z][12]\d{8}$/.test(x)) return false;
-        const letter = "ABCDEFGHJKLMNPQRSTUVXYWZIO".indexOf(x[0]) + 10;
-        return [Math.floor(letter / 10), letter % 10, ...x.slice(1)].map(Number)
-            .reduce((sum, v, i) => sum + v * [1,9,8,7,6,5,4,3,2,1,1][i], 0) % 10 === 0;
-    }
     function validate(input, today) {
         const errors = {};
         const value = { childName: typeof input?.childName === "string" ? input.childName.trim() : "",
@@ -55,9 +49,12 @@
                 const dto = Object.fromEntries(["caseId","caseCode","childName","birthDate","sex","address","caseStatus","revision","createdAtUtc","updatedAtUtc"].map(k=>[k,raw[k]]));
                 dto.nationalId = raw.nationalId === null ? null : api.caseDto(raw).nationalId;
                 if (dto.caseId !== id || body && (dto.revision !== body.revision + 1 || fields.slice(0,-1).some(k => Object.hasOwn(body,k) && dto[k] !== body[k]))) throw Error();
-                if (body) return request(id); // Confirm the persisted state with a fresh read.
+                if (body) {
+                    try { return await request(id); }
+                    catch { const error=new EditError(0,true);error.confirmed=true;error.message='已儲存，但重新查詢失敗；請重新載入確認。';throw error; }
+                }
                 return dto;
-            } catch { throw new EditError(0, Boolean(body)); }
+            } catch (error) { if(error?.confirmed)throw error;throw new EditError(0, Boolean(body)); }
         }
         return Object.freeze({ load: id => request(id), save: (id, body) => request(id, Object.fromEntries(fields.filter(k=>Object.hasOwn(body,k)&&body[k]!==undefined).map(k=>[k,body[k]]))) });
     }
