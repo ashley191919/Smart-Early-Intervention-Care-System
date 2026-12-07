@@ -27,16 +27,23 @@
             $("response-back-bottom").href = href;
             if (!window.MedicalParentResult) return showState("尚未提供正式結果");
             const ids = params.getAll("taskId"), user = window.StaffAuth?.getCurrentUser();
-            showState("正在載入家長填答結果…");
-            if (!caseId || ids.length !== 1 || !window.MedicalApi.uuid(ids[0])) return showState("請從個案表單紀錄選擇已提交的家長問卷。");
+            showState("正在載入填答結果…");
+            if (!caseId || ids.length !== 1 || !window.MedicalApi.uuid(ids[0])) return showState("請從個案表單紀錄選擇已提交的問卷。");
             if (!user) return showState("請先完成醫療端登入，再查閱填答結果。");
+            if(!window.StaffAuth.hasPermission('questionnaire.result.read'))return showState('您沒有查閱此填答結果的權限。');
             try {
-                const result = await window.MedicalParentResult.createClient({ cookieFetch: (...args) => window.StaffAuth.cookieFetch(...args) }).read(caseId, ids[0]);
+                const client=window.MedicalApi.createClient();
+                const [tasks,detail]=await Promise.all([client.tasks(caseId),client.caseDetail(caseId)]);
+                if(current!==revision)return;
+                const task=tasks.find(t=>t.taskId===ids[0]);
+                if(!task||task.taskStatus!=='SUBMITTED')return showState('此任務尚未提交或無可查閱的結果。');
+                const result = await window.MedicalParentResult.createClient({ cookieFetch: (...args) => window.StaffAuth.cookieFetch(...args) }).readWithDefinition(caseId, ids[0],task.respondentRole,task.questionnaireVersionId);
+                result.caseCode=detail.caseCode;
                 if (current !== revision || window.StaffAuth?.getCurrentUser()?.userId !== user.userId) return;
                 window.MedicalParentResult.present(document, result);
                 state.hidden = true; record.hidden = false;
             } catch (error) {
-                if (current === revision) showState(({401:"登入已逾時，請重新登入。",403:"您沒有查閱此填答結果的權限。",404:"此任務目前無可查閱的家長結果；請確認已提交且在服務設定範圍內。",503:"結果服務暫時無法使用。"})[error.status] || "無法取得有效的原始填答結果。");
+                if (current === revision) showState(({401:"登入已逾時，請重新登入。",403:"您沒有查閱此填答結果的權限。",404:"此任務目前無可查閱的結果；請確認已提交且具有個案權限。",409:"結果與歷史問卷版本不一致，請重新查詢。",503:"結果服務暫時無法使用。"})[error.status] || "無法取得有效的原始填答結果。");
             }
         } catch { if (current === revision) showState("暫時無法讀取填答紀錄，請返回表單紀錄重新選擇。"); }
     }

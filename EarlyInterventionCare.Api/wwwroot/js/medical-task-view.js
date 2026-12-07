@@ -49,7 +49,7 @@
                     [row.title + "／" + row.version, row.role, row.statusLabel, row.round, row.required, row.submittedAt, row.result]
                         .forEach((text, index) => {
                             const cell = node("td", text);
-                            if (index === 6 && row.status === "SUBMITTED" && row.role === "家長") {
+                            if (index === 6 && row.status === "SUBMITTED" && document.defaultView?.StaffAuth?.hasPermission("questionnaire.result.read")===true) {
                                 const link = node("a", "查看結果", "text-button");
                                 link.href = "response-detail.html?source=api&caseId=" + encodeURIComponent(row.caseId) + "&taskId=" + encodeURIComponent(row.taskId);
                                 cell.replaceChildren(link);
