@@ -24,7 +24,8 @@
         const minimum = date(oldest) ? oldest : oldest.slice(0,8)+"28";
         if (!date(today) || !date(value.birthDate) || value.birthDate > today || value.birthDate < minimum) errors.birthDate = "請輸入有效且非未來的出生日期（120 年內）。";
         if (!["MALE","FEMALE","UNKNOWN"].includes(value.sex)) errors.sex = "請選擇有效性別。";
-        if (value.address !== null && (typeof value.address !== "string" || value.address.length > 300)) errors.address = "地址最多 300 字，無資料時可留空。";
+        if (value.address !== undefined && value.address !== null && (typeof value.address !== "string" || value.address.length > 300)) errors.address = "地址最多 300 字，無資料時可留空。";
+        if (value.address === undefined) delete value.address;
         if (!Number.isInteger(value.revision) || value.revision < 0 || value.revision >= 4294967295) errors.revision = "個案版本無效，請重新載入。";
         return { ok: Object.keys(errors).length === 0, value, errors };
     }
@@ -49,14 +50,16 @@
                 const raw = await response.json();
                 api.caseDto(raw); // Validate common wire shape; its masked display result is not editable data.
                 if (typeof raw.childName !== "string" || !raw.childName.trim() || raw.childName.length > 100 ||
-                    /[○●*]/.test(raw.childName) || raw.nationalId !== null && !nationalId(raw.nationalId) ||
+                    /[○●*]/.test(raw.childName) ||
                     raw.address !== null && (raw.address.length > 300 || /[○●*]/.test(raw.address) || ["未提供","已遮罩"].includes(raw.address))) throw Error();
-                const dto = Object.fromEntries(["caseId","caseCode","childName","birthDate","sex","nationalId","address","caseStatus","revision","createdAtUtc","updatedAtUtc"].map(k=>[k,raw[k]]));
+                const dto = Object.fromEntries(["caseId","caseCode","childName","birthDate","sex","address","caseStatus","revision","createdAtUtc","updatedAtUtc"].map(k=>[k,raw[k]]));
+                dto.nationalId = raw.nationalId === null ? null : api.caseDto(raw).nationalId;
                 if (dto.caseId !== id || body && (dto.revision !== body.revision + 1 || fields.slice(0,-1).some(k => Object.hasOwn(body,k) && dto[k] !== body[k]))) throw Error();
+                if (body) return request(id); // Confirm the persisted state with a fresh read.
                 return dto;
             } catch { throw new EditError(0, Boolean(body)); }
         }
-        return Object.freeze({ load: id => request(id), save: (id, body) => request(id, Object.fromEntries(fields.map(k=>[k,body[k]]))) });
+        return Object.freeze({ load: id => request(id), save: (id, body) => request(id, Object.fromEntries(fields.filter(k=>Object.hasOwn(body,k)&&body[k]!==undefined).map(k=>[k,body[k]]))) });
     }
     function createFlow({ client, getContext, today }) {
         let state = {phase:"idle"}, version = 0, scope = "", writing = false;

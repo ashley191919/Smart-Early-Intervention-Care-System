@@ -4,10 +4,25 @@
     // A real Case route must never load or save a Demo record while PUT is unconfirmed.
     const candidateParams = new URLSearchParams(window.location.search);
     if (window.MedicalApiConfig?.caseSource === "api" || candidateParams.has("source") || candidateParams.has("caseId")) {
-        const notice = document.getElementById("case-edit-load-feedback");
-        if (notice) { notice.hidden = false; notice.textContent = "目前無法使用此個案的編輯功能，請返回個案資料。"; }
-        const back = document.getElementById("edit-back-link");
-        if (back) { back.textContent = "← 返回個案管理"; back.href = "cases.html?source=api"; }
+        const ids = candidateParams.getAll('caseId');
+        let generation = 0, controller;
+        const context = () => {
+            const user = window.StaffAuth?.getCurrentUser();
+            return ids.length === 1 && window.MedicalApi.uuid(ids[0]) && user?.role === 'CASE_MANAGER' &&
+                window.StaffAuth.hasPermission('case.update') ?
+                {caseId:ids[0],role:user.role,sessionKey:user.userId+':'+generation} : null;
+        };
+        const mount = () => {
+            generation++; controller?.dispose();
+            controller = window.MedicalCaseEditController.attach(document, {
+                enabled:true, getContext:context, today:window.MedicalCaseOperationCore.today,
+                client:window.MedicalCaseEditCandidate.createClient({allowCandidateRequests:true,
+                    cookieFetch:(...args)=>window.StaffAuth.cookieFetch(...args)})
+            });
+        };
+        document.addEventListener('staff-authenticated',mount);
+        document.addEventListener('staff-permissions-changed',()=>{generation++;controller?.dispose();controller=null;});
+        if(window.StaffAuth?.getCurrentUser())mount();
         return;
     }
     // Fictional fixtures from the two case-detail Demo pages, never real patient data.

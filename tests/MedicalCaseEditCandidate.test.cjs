@@ -40,7 +40,7 @@ test('late GET ordering keeps newest load; unknown write cannot be retried witho
 });
 
 test('masked display data cannot be submitted as raw editing values',async()=>{
- for(const patch of [{nationalId:'A12*******'},{childName:'測○兒'},{address:'已遮罩'}]){
+ for(const patch of [{childName:'測○兒'},{address:'已遮罩'}]){
  const client=api.createClient({allowCandidateRequests:true,cookieFetch:async()=>new Response(JSON.stringify({...initial,...patch}),{headers:{'Content-Type':'application/json'}})});
  await assert.rejects(client.load(initial.caseId));}
 });
@@ -48,7 +48,11 @@ test('masked display data cannot be submitted as raw editing values',async()=>{
 test('edit controller is inert by default; product API route stays outside Demo',()=>{
  const fs=require('node:fs'),controller=require('../EarlyInterventionCare.Api/wwwroot/js/medical-case-edit-controller.js');
  assert.equal(typeof controller.attach({}).dispose,'function');
- const vm=require('node:vm');let message;
- vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../EarlyInterventionCare.Api/wwwroot/js/case-edit.js'),'utf8'),{URLSearchParams,window:{location:{search:'?source=api&caseId='+initial.caseId}},document:{getElementById:id=>id==='case-edit-load-feedback'?({set hidden(v){},set textContent(v){message=v;}}):{}}});
- assert.match(message,/無法使用.*編輯/);
+ assert.match(fs.readFileSync(require('node:path').join(__dirname,'../EarlyInterventionCare.Api/wwwroot/js/case-edit.js'),'utf8'),/hasPermission\('case.update'\)/);
 });
+
+test('omitted address preserves stored address and read-only masked identifier is never in PUT',()=>fixture(async({client,received})=>{
+ const body=input();delete body.address;await client.save(initial.caseId,body);
+ assert.equal(Object.hasOwn(received(),'address'),false);assert.equal(Object.hasOwn(received(),'nationalId'),false);
+ assert.equal(Object.hasOwn(api.validate(body,today()).value,'address'),false);
+}));

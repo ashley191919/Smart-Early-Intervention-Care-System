@@ -17,6 +17,7 @@
    reload.disabled=['saving','loading'].includes(state.phase);
    if(fill&&state.dto){const v=state.dto;doc.getElementById('caseId').value=v.caseCode;
     for(const id of ['childName','birthDate','address'])doc.getElementById(id).value=v[id]??'';
+    doc.getElementById('nationalId').value=v.nationalId??'未提供';
     doc.getElementById('gender').value={MALE:'male',FEMALE:'female',UNKNOWN:'unspecified'}[v.sex];
     for(const id of ['contactName','phone','email'])doc.getElementById(id).value='未提供';doc.getElementById('relationship').value='';
     const status=doc.getElementById('status');if(![...status.options].some(o=>o.value===v.caseStatus)){const option=doc.createElement('option');option.value=v.caseStatus;option.textContent={NEW:'新建',TO_CONTACT:'待聯繫',APPOINTED:'已預約',WAITING_FORM:'待填表',FORM_COMPLETED:'表單已完成',COMPLETED:'已結案'}[v.caseStatus];status.append(option);}status.value=v.caseStatus;
@@ -32,7 +33,7 @@
   async function load(){const pending=flow.load();render();await pending;render(true);}
   async function save(event){event.preventDefault();if(submit.disabled)return;
    const input=Object.fromEntries(child.map(id=>[id,doc.getElementById(id).value]));input.sex={male:'MALE',female:'FEMALE',unspecified:'UNKNOWN'}[input.gender];
-   const pending=flow.save(input);render();await pending;render();}
+   const pending=flow.save(input);render();await pending;render(flow.snapshot().phase==='saved');}
   function clear(){flow.clear();form.reset();render();}
   const onInput=e=>{flow.clearError(e.target.id==='gender'?'sex':e.target.id);render();};
   form.addEventListener('input',onInput);form.addEventListener('submit',save);reload.addEventListener('click',load);
