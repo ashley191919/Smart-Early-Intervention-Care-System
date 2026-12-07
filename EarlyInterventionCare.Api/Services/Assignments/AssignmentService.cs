@@ -67,7 +67,7 @@ public sealed class AssignmentService : IAssignmentService
         if (context.CaseOrganizationId != actor.OrganizationId) throw Error("CASE_NOT_FOUND", 404);
         return new(caseId, actor.OrganizationId, actor.UserId);
     }
-    private static bool Eligible(AssignmentPersonnel person, Guid org) => person is not null && person.UserId != Guid.Empty &&
+    internal static bool Eligible(AssignmentPersonnel person, Guid org) => person is not null && person.UserId != Guid.Empty &&
         person.OrganizationId == org && person.Role == "MEDICAL_STAFF" && person.UserActive && person.OrganizationActive &&
         person.QualifiedEvaluator && !string.IsNullOrWhiteSpace(person.DisplayName) &&
         !string.IsNullOrWhiteSpace(person.ProfessionalType) && !string.IsNullOrWhiteSpace(person.Specialty);

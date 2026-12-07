@@ -1,4 +1,7 @@
-﻿using System.Security.Claims;
+using EarlyInterventionCare.Api.Services.Assignments;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
+using System.Security.Claims;
 using EarlyInterventionCare.Api.Data;
 using EarlyInterventionCare.Api.Data.Entities;
 using EarlyInterventionCare.Api.Models.Authentication;
@@ -20,7 +23,7 @@ internal static class CaseOperationAuthorizationChecks
         await using var db = new ApplicationDbContext(options);
         if ((await db.Database.GetAppliedMigrationsAsync()).Any())
             throw new InvalidOperationException("Authorization checks require a fresh isolated schema.");
-        await db.Database.MigrateAsync();
+        await db.GetService<IMigrator>().MigrateAsync("20261207071626_AddSharedCaseTracking");
 
         var now = DateTime.UtcNow;
         var org = new Organization { Id = Guid.NewGuid(), Code = "AUTH_SYNTH", Name = "Synthetic", Status = "ACTIVE" };
@@ -45,17 +48,32 @@ internal static class CaseOperationAuthorizationChecks
         var unrelated = Case("CASE-AUTH-2", org.Id);
         var outside = Case("CASE-AUTH-3", foreign.Id);
         db.Organizations.AddRange(org, foreign);
-        db.Users.Add(staff);
+        var medicalRole = await db.Roles.SingleAsync(r => r.Name == "MEDICAL_STAFF");
+        User Evaluator(string username, Guid tenant) => new() { Id = Guid.NewGuid(), OrganizationId = tenant,
+            RoleId = medicalRole.Id, Username = username, PasswordHash = "fixture-only", Status = "ACTIVE",
+            CreatedAtUtc = now, UpdatedAtUtc = now };
+        var evaluator = Evaluator("assessment-evaluator", org.Id);
+        var outsider = Evaluator("assessment-outsider", foreign.Id);
+        db.Users.AddRange(staff, evaluator, outsider);
+        if (!await db.RolePermissions.AnyAsync(p => p.RoleId == medicalRole.Id && p.PermissionId == permission.Id))
+            db.RolePermissions.Add(new RolePermission { RoleId = medicalRole.Id, PermissionId = permission.Id });
         db.Cases.AddRange(managed, unrelated, outside);
         await db.SaveChangesAsync();
 
+        var baseline = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
+        await db.Database.MigrateAsync();
+        var applied = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
+        check(baseline.Length == 8 && applied.Length == 9 && applied.Take(8).SequenceEqual(baseline) &&
+            applied[^1].EndsWith("_AddAssessmentAssignments", StringComparison.Ordinal), "isolated eighth-to-ninth migration");
         var authentication = new FixtureAuthentication();
         using var services = new ServiceCollection().AddSingleton<IAuthenticationService>(authentication).BuildServiceProvider();
         var context = new DefaultHttpContext { RequestServices = services };
-        var scope = new FixtureRelationships(staff.Id, managed.CaseId, outside.CaseId);
+        var directory = new FixturePersonnel(new(evaluator.Id, org.Id, "MEDICAL_STAFF", true, true, true,
+            "Synthetic evaluator", "Synthetic profession", "Synthetic specialty"));
+        var scope = new EfAssessmentCaseRelationshipSource(db, directory);
         var authorizer = new CaseOperationAuthorizer(new HttpContextAccessor { HttpContext = context },
             new CaseAccessService(db), new PermissionService(db), scope);
-        ClaimsIdentity Identity() => new(new[] { new Claim("userId", staff.Id.ToString()),
+        ClaimsIdentity Identity(Guid? id = null) => new(new[] { new Claim("userId", (id ?? staff.Id).ToString()),
             new Claim("orgId", foreign.Id.ToString()), new Claim("permission", "case.update") }, "fixture");
         context.User = new ClaimsPrincipal(Identity());
 
@@ -65,7 +83,7 @@ internal static class CaseOperationAuthorizationChecks
             try
             {
                 var actor = await authorizer.AuthorizeAsync(caseId, code, relationship);
-                return actor.UserId == staff.Id && actor.OrganizationId == org.Id ? 200 : -1;
+                return actor.OrganizationId == org.Id ? 200 : -1;
             }
             catch (CaseAccessException error) { return error.Status; }
         }
@@ -76,12 +94,75 @@ internal static class CaseOperationAuthorizationChecks
         authentication.Principal = new ClaimsPrincipal(Identity());
         check(await Status(managed.CaseId) == 200, "persisted permission and management scope allow access");
         check(await Status(managed.CaseId, "case.update") == 403, "claimed permission does not grant operation");
-        var before = scope.Lookups;
-        check(await Status(outside.CaseId) == 404 && scope.Lookups == before, "cross-organization denied before relationship lookup");
-        check(await Status(unrelated.CaseId) == 404 && await Status(Guid.NewGuid()) == 404,
-            "same-organization unrelated and absent cases are concealed");
-        check(await Status(managed.CaseId, relationship: CaseRelationship.ActiveAssessmentAssignment) == 404,
-            "assessment scope is independent of management scope");
+        check(await Status(outside.CaseId) == 404, "cross-organization case denied");
+        check(await Status(unrelated.CaseId) == 200 && await Status(Guid.NewGuid()) == 404,
+            "case manager can access all existing same-organization cases");
+
+        var store = new EfAssignmentStore(db);
+        var writeScope = new AssignmentScope(managed.CaseId, org.Id, staff.Id);
+        check((await store.ReadAsync(writeScope, default)) is { Revision: 0, History.Count: 0 }, "empty set has revision zero");
+        check(await store.OpenAsync(new(outside.CaseId, org.Id, staff.Id), default) is null, "foreign case write denied");
+        var assignment = new AssignmentRecord(Guid.NewGuid(), managed.CaseId, org.Id, evaluator.Id, staff.Id,
+            now.AddTicks(-(now.Ticks % 10)), 1);
+        var assigned = new AssignmentSnapshot(managed.CaseId, org.Id, 1, [assignment]);
+
+        await using (var writer = (await store.OpenAsync(writeScope, default))!)
+        {
+            try
+            {
+                await writer.StageAsync(assigned with { History = [assignment with { EvaluatorUserId = outsider.Id }] }, default);
+                check(false, "foreign evaluator denied");
+            }
+            catch (AssignmentOperationException error) { check(error.Status == 403, "foreign evaluator denied"); }
+        }
+        await using (var writer = (await store.OpenAsync(writeScope, default))!)
+        {
+            try
+            {
+                await writer.StageAsync(assigned with { History = [assignment, assignment with { AssignmentId = Guid.NewGuid() }] }, default);
+                check(false, "duplicate active evaluator denied");
+            }
+            catch (InvalidOperationException) { check(true, "duplicate active evaluator denied"); }
+            await writer.StageAsync(assigned, default);
+        }
+        check((await store.ReadAsync(writeScope, default))?.Revision == 0, "disposal discards staged data");
+
+        await using var otherDb = new ApplicationDbContext(options);
+        var concurrent = new EfAssignmentStore(otherDb);
+        await using (var writer = (await store.OpenAsync(writeScope, default))!)
+        {
+            await writer.StageAsync(assigned, default);
+            var pending = concurrent.OpenAsync(writeScope, default);
+            await writer.CommitAsync(default);
+            await using var next = (await pending)!;
+            check((await next.ReadAsync(default)).Revision == 1, "concurrent first write sees latest revision");
+            try
+            {
+                await next.StageAsync(assigned, default);
+                check(false, "stale revision denied");
+            }
+            catch (InvalidOperationException) { check(true, "stale revision denied"); }
+        }
+        check((await concurrent.ReadAsync(writeScope, default))?.History.Single() == assignment, "assignment persisted");
+        authentication.Principal = new ClaimsPrincipal(Identity(evaluator.Id));
+        Task<int> Assessment(Guid id) => Status(id, relationship: CaseRelationship.ActiveAssessmentAssignment);
+        check(await Status(managed.CaseId) == 404, "evaluator cannot use management scope");
+        check(await Assessment(managed.CaseId) == 200 && await Assessment(unrelated.CaseId) == 404,
+            "qualified evaluator scoped to assigned case");
+        directory.Qualified = false;
+        check(await Assessment(managed.CaseId) == 404, "missing qualification denies active assignment");
+        directory.Qualified = true;
+        var revoked = assignment with { RevokedByUserId = staff.Id, RevokedAtUtc = assignment.AssignedAtUtc.AddSeconds(1), RevokedRevision = 2 };
+        await using (var writer = (await store.OpenAsync(writeScope, default))!)
+        {
+            await writer.StageAsync(assigned with { Revision = 2, History = [revoked] }, default);
+            await writer.CommitAsync(default);
+        }
+        check((await concurrent.ReadAsync(writeScope, default)) is { Revision: 2 } actual &&
+            actual.History.Single() == revoked, "revocation and original assignment persisted");
+        check(await Assessment(managed.CaseId) == 404, "revocation removes evaluator scope");
+        authentication.Principal = new ClaimsPrincipal(Identity());
+
         staff.Status = "DISABLED";
         await db.SaveChangesAsync();
         check(await Status(managed.CaseId) == 401, "disabled staff denied with current authenticated identity");
@@ -91,17 +172,16 @@ internal static class CaseOperationAuthorizationChecks
         check(await Status(managed.CaseId) == 401, "disabled organization denied");
     }
 
-    // Fixture-only relationships, including a foreign positive to check tenant isolation.
-    private sealed class FixtureRelationships(Guid userId, Guid managed, Guid outside) : ICaseRelationshipSource
+    private sealed class FixturePersonnel(AssignmentPersonnel row) : IAssignmentPersonnelDirectory
     {
-        public int Lookups { get; private set; }
+        public bool Qualified { get; set; } = true;
 
-        public Task<bool> HasRelationshipAsync(CaseActor actor, Guid caseId, CaseRelationship relationship, CancellationToken ct)
-        {
-            Lookups++;
-            return Task.FromResult(actor.UserId == userId && (caseId == managed || caseId == outside)
-                && relationship == CaseRelationship.CaseManagement);
-        }
+        public Task<IReadOnlyList<AssignmentPersonnel>> ListAsync(Guid organizationId, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<AssignmentPersonnel>>([]);
+
+        public Task<IReadOnlyList<AssignmentPersonnel>> FindAsync(IReadOnlyList<Guid> userIds, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<AssignmentPersonnel>>(userIds.Contains(row.UserId)
+                ? [row with { QualifiedEvaluator = Qualified }] : []);
     }
 
     private sealed class FixtureAuthentication : IAuthenticationService

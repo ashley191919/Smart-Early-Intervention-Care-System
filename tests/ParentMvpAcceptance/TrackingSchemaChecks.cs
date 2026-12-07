@@ -37,14 +37,14 @@ internal static class TrackingSchemaChecks
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
 
-        await db.Database.MigrateAsync();
+        await db.GetService<IMigrator>().MigrateAsync("20261207071626_AddSharedCaseTracking");
         var applied = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
         check(applied.Length == 8 && applied.Take(7).SequenceEqual(baseline) &&
             applied[^1].EndsWith("_AddSharedCaseTracking", StringComparison.Ordinal),
             "upgrade adds only the eighth tracking migration");
         check(await db.Cases.AsNoTracking().AnyAsync(c => c.CaseId == caseId && c.CaseCode == "TRACK-1"),
             "pre-upgrade case survives");
-        check(db.Model.GetRelationalModel().Tables.Count() == 26, "existing 22 tables plus four tracking tables");
+        check((await db.Database.SqlQueryRaw<long>("SELECT COUNT(*) AS Value FROM information_schema.tables WHERE table_schema = DATABASE()").ToListAsync()).Single() == 27, "existing 22 tables plus four tracking tables");
 
         CaseTrackingAccess Access(CaseTrackingOperation operation) => new(caseId, actor, org, operation);
         var date = DateOnly.FromDateTime(now.AddDays(2)).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);

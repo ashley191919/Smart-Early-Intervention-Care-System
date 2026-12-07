@@ -190,6 +190,117 @@ namespace EarlyInterventionCare.Api.Data.Migrations
                     MySqlEntityTypeBuilderExtensions.UseCollation(b, "utf8mb4_unicode_ci");
                 });
 
+            modelBuilder.Entity("EarlyInterventionCare.Api.Data.Entities.AssessmentAssignmentInterval", b =>
+                {
+                    b.Property<Guid>("AssignmentId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("assignment_id")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid>("AssignmentId"), "ascii");
+
+                    b.Property<int?>("ActiveSlot")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("int")
+                        .HasColumnName("active_slot")
+                        .HasComputedColumnSql("CASE WHEN revoked_revision IS NULL THEN 1 ELSE NULL END", true);
+
+                    b.Property<DateTime>("AssignedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("assigned_at_utc");
+
+                    b.Property<Guid>("AssignedByUserId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("assigned_by_user_id")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid>("AssignedByUserId"), "ascii");
+
+                    b.Property<uint>("AssignedRevision")
+                        .HasColumnType("int unsigned")
+                        .HasColumnName("assigned_revision");
+
+                    b.Property<Guid>("CaseId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("case_id")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid>("CaseId"), "ascii");
+
+                    b.Property<Guid>("EvaluatorUserId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("evaluator_user_id")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid>("EvaluatorUserId"), "ascii");
+
+                    b.Property<DateTime?>("RevokedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("revoked_at_utc");
+
+                    b.Property<Guid?>("RevokedByUserId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("revoked_by_user_id")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid?>("RevokedByUserId"), "ascii");
+
+                    b.Property<uint?>("RevokedRevision")
+                        .HasColumnType("int unsigned")
+                        .HasColumnName("revoked_revision");
+
+                    b.HasKey("AssignmentId");
+
+                    b.HasIndex("AssignedByUserId");
+
+                    b.HasIndex("RevokedByUserId");
+
+                    b.HasIndex("CaseId", "EvaluatorUserId", "ActiveSlot")
+                        .IsUnique()
+                        .HasDatabaseName("uq_assessment_active_evaluator");
+
+                    b.HasIndex("EvaluatorUserId", "RevokedRevision", "CaseId")
+                        .HasDatabaseName("ix_assessment_evaluator_scope");
+
+                    b.ToTable("assessment_assignment_intervals", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_assessment_assigned_revision", "assigned_revision > 0");
+
+                            t.HasCheckConstraint("ck_assessment_revoke", "(revoked_revision IS NULL AND revoked_at_utc IS NULL AND revoked_by_user_id IS NULL) OR (revoked_revision IS NOT NULL AND revoked_at_utc IS NOT NULL AND revoked_by_user_id IS NOT NULL AND revoked_revision > assigned_revision AND revoked_at_utc >= assigned_at_utc)");
+                        });
+                });
+
+            modelBuilder.Entity("EarlyInterventionCare.Api.Data.Entities.AssessmentAssignmentSet", b =>
+                {
+                    b.Property<Guid>("CaseId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("case_id")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid>("CaseId"), "ascii");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("organization_id")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid>("OrganizationId"), "ascii");
+
+                    b.Property<uint>("Revision")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int unsigned")
+                        .HasColumnName("revision");
+
+                    b.HasKey("CaseId");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.ToTable("assessment_assignment_sets", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_assessment_set_revision", "revision > 0");
+                        });
+                });
+
             modelBuilder.Entity("EarlyInterventionCare.Api.Data.Entities.AuditRecord", b =>
                 {
                     b.Property<Guid>("EventId")
@@ -1954,6 +2065,47 @@ namespace EarlyInterventionCare.Api.Data.Migrations
                         .HasConstraintName("fk_appointment_changes_user");
                 });
 
+            modelBuilder.Entity("EarlyInterventionCare.Api.Data.Entities.AssessmentAssignmentInterval", b =>
+                {
+                    b.HasOne("EarlyInterventionCare.Api.Models.Authentication.User", null)
+                        .WithMany()
+                        .HasForeignKey("AssignedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EarlyInterventionCare.Api.Data.Entities.AssessmentAssignmentSet", null)
+                        .WithMany("History")
+                        .HasForeignKey("CaseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EarlyInterventionCare.Api.Models.Authentication.User", null)
+                        .WithMany()
+                        .HasForeignKey("EvaluatorUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EarlyInterventionCare.Api.Models.Authentication.User", null)
+                        .WithMany()
+                        .HasForeignKey("RevokedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("EarlyInterventionCare.Api.Data.Entities.AssessmentAssignmentSet", b =>
+                {
+                    b.HasOne("EarlyInterventionCare.Api.Data.Entities.CaseRecord", null)
+                        .WithMany()
+                        .HasForeignKey("CaseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EarlyInterventionCare.Api.Models.Authentication.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("EarlyInterventionCare.Api.Data.Entities.CaseGuardian", b =>
                 {
                     b.HasOne("EarlyInterventionCare.Api.Data.Entities.CaseRecord", null)
@@ -2272,6 +2424,11 @@ namespace EarlyInterventionCare.Api.Data.Migrations
                         .HasForeignKey("OrganizationId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("EarlyInterventionCare.Api.Data.Entities.AssessmentAssignmentSet", b =>
+                {
+                    b.Navigation("History");
                 });
 
             modelBuilder.Entity("EarlyInterventionCare.Api.Models.Authentication.Organization", b =>

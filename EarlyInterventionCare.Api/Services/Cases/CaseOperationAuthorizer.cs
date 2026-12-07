@@ -1,4 +1,5 @@
-﻿using EarlyInterventionCare.Api.Services.Authorization;
+using EarlyInterventionCare.Api.Services.Authentication;
+using EarlyInterventionCare.Api.Services.Authorization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -15,15 +16,6 @@ public enum CaseRelationship
 public interface ICaseRelationshipSource
 {
     Task<bool> HasRelationshipAsync(CaseActor actor, Guid caseId, CaseRelationship relationship, CancellationToken ct);
-}
-
-internal sealed class DenyAllCaseRelationshipSource : ICaseRelationshipSource
-{
-    public Task<bool> HasRelationshipAsync(CaseActor actor, Guid caseId, CaseRelationship relationship, CancellationToken ct)
-    {
-        ct.ThrowIfCancellationRequested();
-        return Task.FromResult(false);
-    }
 }
 
 /// <summary>
@@ -58,7 +50,9 @@ public sealed class CaseOperationAuthorizer(
 
         if (!Enum.IsDefined(relationship) ||
             !await cases.ReadableCases(actor).AnyAsync(c => c.CaseId == caseId, ct) ||
-            !await relationships.HasRelationshipAsync(actor, caseId, relationship, ct))
+            !(relationship == CaseRelationship.CaseManagement
+                ? actor.Role == StaffSessionAuthorization.CaseManagerRole
+                : await relationships.HasRelationshipAsync(actor, caseId, relationship, ct)))
             throw new CaseAccessException("CASE_NOT_FOUND", 404, "找不到個案。");
 
         return actor;

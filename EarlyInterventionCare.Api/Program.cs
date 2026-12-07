@@ -1,3 +1,4 @@
+using EarlyInterventionCare.Api.Services.Assignments;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using EarlyInterventionCare.Api.ParentModule;
 using EarlyInterventionCare.Api.Services.Email;
@@ -213,7 +214,9 @@ builder.Services.TryAddScoped<EarlyInterventionCare.Api.Services.Questionnaires.
 builder.Services.AddScoped<AuthenticationService>();
 builder.Services.AddScoped<CaseAccessService>();
 builder.Services.AddScoped<CaseOperationAuthorizer>();
-builder.Services.AddSingleton<ICaseRelationshipSource, DenyAllCaseRelationshipSource>();
+builder.Services.AddScoped<IAssignmentStore, EfAssignmentStore>();
+builder.Services.AddScoped<ICaseRelationshipSource, EfAssessmentCaseRelationshipSource>();
+builder.Services.AddScoped<IAssignmentPersonnelDirectory, UnconfiguredAssignmentPersonnelDirectory>();
 builder.Services.AddScoped<CaseGuardianService>();
 builder.Services.AddScoped<IAuthenticationService>(serviceProvider =>
     serviceProvider.GetRequiredService<AuthenticationService>());
