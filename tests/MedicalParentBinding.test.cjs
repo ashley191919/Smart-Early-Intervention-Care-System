@@ -61,7 +61,7 @@ test('real page wiring preserves two cards; module has no transport or storage',
   assert.ok(html.indexOf('id="parent-binding-slot"') > html.indexOf('id="detail-contact-title"'));
   assert.match(read('js/case-detail.js'), /MedicalParentBinding.mount\(bindingSlot\)/);
   assert.match(read('js/medical-case-detail.js'), /MedicalParentBinding\?\.mount\(panels\[0\]\)/);
-  assert.doesNotMatch(read('js/medical-case-detail.js'), /loadTasks|MedicalTaskView\.mount|completion/i);
+  assert.match(read('js/medical-case-detail.js'), /status: id=>invitationTransport.status/);
   assert.match(read('case-detail-empty.html'), /id="parent-binding-slot"/);
   assert.doesNotMatch(read('js/medical-parent-binding.js'), /fetch\(|XMLHttpRequest|localStorage|sessionStorage|\/api\//);
 });

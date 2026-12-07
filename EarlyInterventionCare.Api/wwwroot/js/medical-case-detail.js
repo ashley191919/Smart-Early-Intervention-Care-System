@@ -4,7 +4,7 @@
     const main = document.querySelector(".case-detail-content");
     if (!main) return;
     const model = window.MedicalCases, route = window.MedicalCaseMode;
-    let taskView = null, bindingController = null;
+    let taskView = null, bindingController = null, trackingControllers = [], selectedTab = 0;
     let sessionGeneration = 0;
     let clearingPermissions = false;
     const client = window.MedicalApi.createClient();
@@ -36,6 +36,7 @@
     }
     function render(data) {
         bindingController?.dispose(); bindingController = null;
+        trackingControllers.forEach(c=>c.dispose());trackingControllers=[];
         taskView = null;
         if (clearingPermissions) taskStore.clearData();
         else taskStore.invalidate();
@@ -71,6 +72,7 @@
         const tabs = node("div", undefined, "detail-tabs"); tabs.setAttribute("role", "tablist"); tabs.setAttribute("aria-label", "個案詳細資料頁籤");
         const panels = [], buttons = [];
         function activate(index, focus = false) {
+            selectedTab=index;
             panels.forEach((p, i) => { p.hidden = i !== index; });
             buttons.forEach((b, i) => { b.setAttribute("aria-selected", String(i === index)); b.tabIndex = i === index ? 0 : -1; b.classList.toggle("is-active", i === index); });
             if (focus) buttons[index].focus();
@@ -92,6 +94,9 @@
         basic.append(panel("兒童基本資料", [["姓名", value.name], ["性別", value.sex], ["出生日期", value.birthDate], ["身分證字號", value.nationalId], ["聯絡地址", value.address]]),
             panel("家長／主要聯絡人", [["聯絡人姓名", value.contactName], ["與兒童關係", value.relationship], ["手機號碼", value.phone], ["電子郵件", value.email]]));
         panels[0].append(basic);
+        if(window.StaffAuth?.getCurrentUser()?.role==='CASE_MANAGER'&&window.StaffAuth.hasPermission('case.update')){
+            const edit=node('a','編輯個案','primary-button');edit.href='case-edit.html?source=api&caseId='+encodeURIComponent(value.id);panels[0].prepend(edit);
+        }
         const bindingCard = window.MedicalParentBinding?.mount(panels[0]);
         if (window.MedicalParentBindingController && window.MedicalParentBindingCandidate) {
             const invitationTransport = window.MedicalParentBindingCandidate.createCandidateClient({
@@ -117,9 +122,36 @@
                 }
             });
         }
-        panels[1].append(panel("追蹤摘要", [["聯絡紀錄", model.missing], ["預約資訊", model.missing], ["後續待辦", model.missing]]));
+        const template=window.MedicalTrackingTemplate?.cloneNode(true);
+        if(template){
+            template.querySelector('.detail-tracking-summary')?.remove();
+            template.querySelector('#detail-contact-timeline').replaceChildren();
+            template.querySelector('#appointment-info').hidden=true;
+            template.querySelector('#appointment-history-list').replaceChildren();
+            panels[1].append(...template.childNodes);
+        }
         panels[3].append(panel("評估人員分配", [["狀態", "目前無法使用此功能。"]]));
-        main.append(tabs, ...panels); activate(0);
+        main.append(tabs, ...panels); activate(selectedTab);
+        const getContext=()=>{
+            const user=window.StaffAuth?.getCurrentUser();if(!user)return null;
+            return {caseId:value.id,role:user.role,sessionKey:user.userId+':'+sessionGeneration,
+                permissions:user.permissions.filter(p=>user.role==='CASE_MANAGER'||!['case.appointment.write','case.follow_up_task.write','case.contact_record.create','case.status.update'].includes(p))};
+        };
+        const options={enabled:true,cookieFetch:(...args)=>window.StaffAuth.cookieFetch(...args)};
+        if(template){
+            const definitions=[
+                ['case.contact_record.read','#detail-contact-records-title','MedicalContactRecordsController','MedicalContactRecordsCandidate'],
+                ['case.appointment.read','#detail-appointment-panel','MedicalAppointmentsController','MedicalAppointments'],
+                ['case.follow_up_task.read','#case-todo-panel','MedicalFollowUpTasksController','MedicalFollowUpTasks']
+            ];
+            for(const [permission,selector,controller,adapter] of definitions){
+                if(window.StaffAuth.hasPermission(permission))trackingControllers.push(window[controller].attach(document,{enabled:true,getContext,
+                    client:window[adapter].createClient({...options,allowCandidateRequests:true})}));
+                else {const section=panels[1].querySelector(selector)?.closest('section');if(section)section.replaceChildren(node('p','您沒有查閱此資料的權限。'));}
+            }
+        }
+        if(window.StaffAuth.hasPermission('case.status_history.read'))trackingControllers.push(window.MedicalCaseStatusController.attach(panels[1],{
+            enabled:true,getContext,client:window.MedicalCaseStatus.createClient(options)}));
         const records = node("div");
         if (window.StaffAuth?.getCurrentUser()?.role === "CASE_MANAGER" && window.MedicalApi.uuid(value.id)) {
             const assign = node("a", "指派表單", "primary-button");
@@ -140,8 +172,20 @@
     render(store.snapshot());
     if (window.StaffAuth?.getCurrentUser()) load();
     document.addEventListener("staff-authenticated", load);
+    document.addEventListener('medical-case-data-changed',()=>{
+        // Refresh the server-owned status badge without discarding an open editor.
+        const expected=sessionGeneration;
+        void client.caseDetail(route.caseId).then(dto=>{
+            if(expected!==sessionGeneration||!window.StaffAuth?.getCurrentUser())return;
+            const label=window.MedicalCaseStatus.labels[dto.caseStatus];
+            main.querySelector('.detail-identity .status-badge').textContent=label;
+            main.querySelector('.detail-summary-card strong').textContent=label;
+        }).catch(()=>{});
+        loadTasks();
+    });
     document.addEventListener("staff-permissions-changed", () => {
         sessionGeneration++;
+        trackingControllers.forEach(c=>c.dispose());trackingControllers=[];
         bindingController?.refresh();
         if (!window.StaffAuth?.getCurrentUser()) {
             clearingPermissions = true;

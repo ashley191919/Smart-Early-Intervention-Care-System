@@ -31,7 +31,7 @@
  }
  function createFlow({client,getContext,pageSize=20}){
   let state={phase:'idle',rows:[],page:1,writePhase:'idle'},version=0,scope='',writing=false,readVersion=0;
-  const key=()=>{const c=getContext();return c&&api.uuid(c.caseId)&&['CASE_MANAGER','MEDICAL_STAFF'].includes(c.role)&&typeof c.sessionKey==='string'&&c.sessionKey?JSON.stringify([c.caseId,c.sessionKey,c.role]):'';};
+  const key=()=>{const c=getContext();return c&&(!Array.isArray(c.permissions)||c.permissions.includes('case.contact_record.read'))&&api.uuid(c.caseId)&&['CASE_MANAGER','MEDICAL_STAFF'].includes(c.role)&&typeof c.sessionKey==='string'&&c.sessionKey?JSON.stringify([c.caseId,c.sessionKey,c.role]):'';};
   function clear(){version++;readVersion++;scope='';state={phase:'idle',rows:[],page:1,writePhase:'idle'};}
   function snapshot(){if(scope&&key()!==scope)clear();return {...state,rows:state.rows.map(x=>({...x}))};}
   async function load(page=1){
@@ -42,7 +42,7 @@
    return snapshot();
   }
   async function create(input){
-   snapshot();if(writing||!key()||state.writePhase==='uncertain'||state.writePhase==='saved'||!['ready','empty'].includes(state.phase))return snapshot();
+   snapshot();if(Array.isArray(getContext()?.permissions)&&!getContext().permissions.includes('case.contact_record.create'))return snapshot();if(writing||!key()||state.writePhase==='uncertain'||state.writePhase==='saved'||!['ready','empty'].includes(state.phase))return snapshot();
    const check=validate(input);if(!check.ok){state={...state,errors:check.errors};return snapshot();}
    const k=key(),v=version,id=getContext().caseId;scope=k;writing=true;readVersion++;state={...state,writePhase:'saving',writeMessage:null,errors:null};
    let saved=false;

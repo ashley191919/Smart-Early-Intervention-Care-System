@@ -17,10 +17,13 @@
    for(const r of state.rows){const item=doc.createElement('li');item.className='detail-contact-item';
     const h=doc.createElement('h3');h.textContent=r.contactDate+' '+r.contactTime;
     const meta=doc.createElement('p');meta.textContent=[methods[r.contactMethod],targets[r.contactTarget],results[r.contactResult]].join(' · ');
-    const note=doc.createElement('p');note.className='detail-contact-note';note.textContent=r.note;item.append(h,meta,note);list.append(item);}
+    const note=doc.createElement('p');note.className='detail-contact-note';note.textContent=r.note;item.append(h,meta,note);if(['NO_ANSWER','NEEDS_FOLLOW_UP'].includes(r.contactResult)&&getContext()?.permissions?.includes('case.follow_up_task.write')){
+     const b=doc.createElement('button');b.type='button';b.className='contact-secondary-button';b.textContent='建立聯絡待辦';
+     b.addEventListener('click',()=>doc.dispatchEvent(new doc.defaultView.CustomEvent('medical-follow-up-source',{detail:{contactRecordId:r.contactRecordId}})));item.append(b);
+    }list.append(item);}
    count.textContent=state.phase==='loading'?'正在載入聯絡紀錄…':state.phase==='empty'?'目前沒有聯絡紀錄。':state.phase==='error'?state.message:`第 ${state.page} 頁，${state.rows.length} 筆紀錄`;
    previous.disabled=busy||state.phase==='loading'||state.page<=1;next.disabled=busy||state.phase!=='ready'||state.rows.length<pageSize;reload.disabled=busy||state.phase==='loading';
-   open.disabled=!['CASE_MANAGER','MEDICAL_STAFF'].includes(getContext()?.role)||busy||state.writePhase==='uncertain'||['idle','loading','error'].includes(state.phase);
+   open.disabled=(Array.isArray(getContext()?.permissions)&&!getContext().permissions.includes('case.contact_record.create'))||!['CASE_MANAGER','MEDICAL_STAFF'].includes(getContext()?.role)||busy||state.writePhase==='uncertain'||['idle','loading','error'].includes(state.phase);
    submit.disabled=busy||['saved','uncertain'].includes(state.writePhase)||open.disabled;
    ids.forEach(id=>{const e=doc.getElementById(id);e.disabled=busy;const error=doc.getElementById(id+'-error'),message=state.errors?.[id];if(error){error.hidden=!message;error.textContent=message||'';}e.setAttribute('aria-invalid',String(!!message));});
    doc.getElementById('contactNote-count').textContent=doc.getElementById('contactNote').value.length+' / 500';
