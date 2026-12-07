@@ -84,11 +84,11 @@ if (args.Contains("--follow-up-workflow-only"))
     return;
 }
 
-if (args.Contains("--tracking-api-only") || args.Contains("--case-edit-api-only") || args.Contains("--results-api-only") || args.Contains("--assignment-api-only") || args.Contains("--case-read-scope-only"))
+if (args.Contains("--tracking-api-only") || args.Contains("--case-edit-api-only") || args.Contains("--results-api-only") || args.Contains("--assignment-api-only") || args.Contains("--case-read-scope-only") || args.Contains("--dashboard-only"))
 {
     if (v2 || File.Exists(manifestPath))
         throw new InvalidOperationException("Tracking API checks require an unused isolated test target.");
-    await TrackingApiChecks.RunAsync(modelOptions, Check, caseEditOnly: args.Contains("--case-edit-api-only"), resultsOnly: args.Contains("--results-api-only"), assignmentOnly: args.Contains("--assignment-api-only"), scopeOnly: args.Contains("--case-read-scope-only"));
+    await TrackingApiChecks.RunAsync(modelOptions, Check, caseEditOnly: args.Contains("--case-edit-api-only"), resultsOnly: args.Contains("--results-api-only"), assignmentOnly: args.Contains("--assignment-api-only"), scopeOnly: args.Contains("--case-read-scope-only"), dashboardOnly: args.Contains("--dashboard-only"));
     Finish();
     return;
 }

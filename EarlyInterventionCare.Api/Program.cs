@@ -1,3 +1,4 @@
+using EarlyInterventionCare.Api.Services.Dashboard;
 using EarlyInterventionCare.Api.Services.Questionnaires;
 using EarlyInterventionCare.Api.Services.Assignments;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -215,6 +216,7 @@ builder.Services.TryAddScoped<EarlyInterventionCare.Api.Services.Questionnaires.
 builder.Services.AddScoped<AuthenticationService>();
 builder.Services.AddScoped<CaseAccessService>();
 builder.Services.AddStaffCaseOperations();
+builder.Services.AddScoped<MedicalDashboardService>();
 builder.Services.AddStaffQuestionnaireResults();
 builder.Services.AddStaffAssignments();
 builder.Services.AddScoped<CaseGuardianService>();

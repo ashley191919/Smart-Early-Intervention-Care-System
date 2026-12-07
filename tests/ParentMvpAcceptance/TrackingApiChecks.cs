@@ -1,3 +1,4 @@
+using EarlyInterventionCare.Api.Services.Dashboard;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
 using EarlyInterventionCare.Api.Services.Questionnaires;
@@ -30,7 +31,7 @@ using Microsoft.IdentityModel.Tokens;
 
 internal static class TrackingApiChecks
 {
-    internal static async Task RunAsync(DbContextOptions<ApplicationDbContext> options, Action<bool, string> check, bool caseEditOnly = false, bool resultsOnly = false, bool assignmentOnly = false, bool scopeOnly = false)
+    internal static async Task RunAsync(DbContextOptions<ApplicationDbContext> options, Action<bool, string> check, bool caseEditOnly = false, bool resultsOnly = false, bool assignmentOnly = false, bool scopeOnly = false, bool dashboardOnly = false)
     {
         await using var db = new ApplicationDbContext(options);
         if ((await db.Database.GetAppliedMigrationsAsync()).Any())
@@ -79,13 +80,14 @@ internal static class TrackingApiChecks
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<CaseAccessService>();
         builder.Services.AddScoped<CaseGuardianService>();
-        if (assignmentOnly || scopeOnly) builder.Services.AddStaffAssignments();
+        if (assignmentOnly || scopeOnly || dashboardOnly) builder.Services.AddStaffAssignments();
         else
         {
             builder.Services.AddScoped<ICaseRelationshipSource, EfAssessmentCaseRelationshipSource>();
             builder.Services.AddSingleton<IAssignmentPersonnelDirectory, EmptyFixtureDirectory>();
         }
         builder.Services.AddStaffCaseOperations();
+        if (dashboardOnly) builder.Services.AddScoped<MedicalDashboardService>();
         if (resultsOnly)
         {
             builder.Services.AddStaffQuestionnaireResults();
@@ -144,6 +146,13 @@ internal static class TrackingApiChecks
         }
 
         var root = $"/api/cases/{caseId}";
+        if (dashboardOnly)
+        {
+            await MedicalDashboardApiChecks.RunAsync(db, current, other, anonymous, caseId, foreignId,
+                manager, staff, managerRole, medicalRole, check);
+            return;
+        }
+
         if (scopeOnly)
         {
             await MedicalCaseReadScopeChecks.RunAsync(db, current, other, caseId, foreignId, manager, staff,
