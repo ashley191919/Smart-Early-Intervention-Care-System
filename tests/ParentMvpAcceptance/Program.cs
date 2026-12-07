@@ -75,11 +75,11 @@ var manifestPath = v2 ? v2Target.Manifest! : Environment.GetEnvironmentVariable(
     ?? throw new InvalidOperationException("A test-only manifest path is required.");
 var evidence = new List<object>(); var passed = 0; var failed = 0;
 void Check(bool ok, string label) { evidence.Add(new { label, result = ok ? "PASS" : "FAIL" }); if (ok) passed++; else { failed++; Console.WriteLine("FAIL: " + label); } }
-if (args.Contains("--tracking-api-only") || args.Contains("--case-edit-api-only") || args.Contains("--results-api-only"))
+if (args.Contains("--tracking-api-only") || args.Contains("--case-edit-api-only") || args.Contains("--results-api-only") || args.Contains("--assignment-api-only"))
 {
     if (v2 || File.Exists(manifestPath))
         throw new InvalidOperationException("Tracking API checks require an unused isolated test target.");
-    await TrackingApiChecks.RunAsync(modelOptions, Check, caseEditOnly: args.Contains("--case-edit-api-only"), resultsOnly: args.Contains("--results-api-only"));
+    await TrackingApiChecks.RunAsync(modelOptions, Check, caseEditOnly: args.Contains("--case-edit-api-only"), resultsOnly: args.Contains("--results-api-only"), assignmentOnly: args.Contains("--assignment-api-only"));
     Finish();
     return;
 }
@@ -110,13 +110,13 @@ if (v2 && (args.Contains("--verify-persistence") || args.Contains("--verify-form
 
 await using (var db = new ApplicationDbContext(modelOptions))
 {
-    if (schemaOnly && db.Database.GetMigrations().Count() != 9)
-        throw new InvalidOperationException("V2_SCHEMA_ONLY_EXPECTED_NINE_MIGRATIONS");
+    if (schemaOnly && db.Database.GetMigrations().Count() != 10)
+        throw new InvalidOperationException("V2_SCHEMA_ONLY_EXPECTED_TEN_MIGRATIONS");
     await db.Database.MigrateAsync();
     var applied = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
-    if (v2 && (applied.Length != 9 || !applied.SequenceEqual(db.Database.GetMigrations())))
+    if (v2 && (applied.Length != 10 || !applied.SequenceEqual(db.Database.GetMigrations())))
         throw new InvalidOperationException("V2_MIGRATION_HISTORY_MISMATCH");
-    Check(applied.Length == 9, "nine supplied migrations apply to a new dedicated MySQL database");
+    Check(applied.Length == 10, "ten supplied migrations apply to a new dedicated MySQL database");
     if (schemaOnly)
         await V2SchemaChecks.VerifyAsync(db);
 }

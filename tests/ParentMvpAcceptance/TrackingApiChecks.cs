@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using EarlyInterventionCare.Api.Services.Questionnaires;
 using EarlyInterventionCare.Api.Services.Email;
 using System.Security.Claims;
@@ -28,12 +30,13 @@ using Microsoft.IdentityModel.Tokens;
 
 internal static class TrackingApiChecks
 {
-    internal static async Task RunAsync(DbContextOptions<ApplicationDbContext> options, Action<bool, string> check, bool caseEditOnly = false, bool resultsOnly = false)
+    internal static async Task RunAsync(DbContextOptions<ApplicationDbContext> options, Action<bool, string> check, bool caseEditOnly = false, bool resultsOnly = false, bool assignmentOnly = false)
     {
         await using var db = new ApplicationDbContext(options);
         if ((await db.Database.GetAppliedMigrationsAsync()).Any())
             throw new InvalidOperationException("Tracking API checks require a fresh isolated schema.");
-        await db.Database.MigrateAsync();
+        if (assignmentOnly) await db.GetService<IMigrator>().MigrateAsync("20261207081054_AddAssessmentAssignments");
+        else await db.Database.MigrateAsync();
 
         const string origin = StaffAcceptanceChecks.Origin;
         var now = DateTime.UtcNow;
@@ -58,6 +61,16 @@ internal static class TrackingApiChecks
         db.Cases.AddRange(Case(caseId, "TRACK-API", organization), Case(foreignId, "TRACK-OTHER", foreign));
         await db.SaveChangesAsync();
 
+        if (assignmentOnly)
+        {
+            var baseline = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
+            await db.Database.MigrateAsync();
+            var applied = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
+            check(baseline.Length == 9 && applied.Length == 10 && applied.Take(9).SequenceEqual(baseline) &&
+                applied[^1].EndsWith("_AddMedicalPersonnelQualifications", StringComparison.Ordinal),
+                "ninth-to-tenth migration");
+            check(!await db.Set<MedicalPersonnelQualification>().AnyAsync(), "migration does not qualify existing staff");
+        }
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
         builder.Logging.ClearProviders();
         builder.WebHost.UseTestServer();
@@ -66,8 +79,12 @@ internal static class TrackingApiChecks
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<CaseAccessService>();
         builder.Services.AddScoped<CaseGuardianService>();
-        builder.Services.AddScoped<ICaseRelationshipSource, EfAssessmentCaseRelationshipSource>();
-        builder.Services.AddSingleton<IAssignmentPersonnelDirectory, EmptyFixtureDirectory>();
+        if (assignmentOnly) builder.Services.AddStaffAssignments();
+        else
+        {
+            builder.Services.AddScoped<ICaseRelationshipSource, EfAssessmentCaseRelationshipSource>();
+            builder.Services.AddSingleton<IAssignmentPersonnelDirectory, EmptyFixtureDirectory>();
+        }
         builder.Services.AddStaffCaseOperations();
         if (resultsOnly)
         {
@@ -120,6 +137,13 @@ internal static class TrackingApiChecks
         }
 
         var root = $"/api/cases/{caseId}";
+        if (assignmentOnly)
+        {
+            await AssignmentQualificationApiChecks.RunAsync(db, current, other, anonymous, caseId, foreignId,
+                manager, staff, managerRole, medicalRole, token, staffToken, app.Services, check);
+            return;
+        }
+
         if (resultsOnly)
         {
             using var noCookies = app.GetTestClient();

@@ -49,7 +49,7 @@ internal static class V2SchemaChecks
                     rows.Any(row => row[3] != (index.Unique ? "0" : "1")))
                     throw new InvalidOperationException($"V2_SCHEMA_INDEX_MISMATCH: {index.Table}.{index.Name}");
             }
-            Console.WriteLine($"SCHEMA ONLY PASS: 9 migrations; {tables.Length} tables, {columns.Length} columns, {indexes.Length} indexes checked.");
+            Console.WriteLine($"SCHEMA ONLY PASS: 10 migrations; {tables.Length} tables, {columns.Length} columns, {indexes.Length} indexes checked.");
         }
         finally { await db.Database.CloseConnectionAsync(); }
     }

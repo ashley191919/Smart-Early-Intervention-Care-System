@@ -1,4 +1,4 @@
-﻿using EarlyInterventionCare.Api.Data;
+using EarlyInterventionCare.Api.Data;
 using EarlyInterventionCare.Api.Data.Entities;
 using EarlyInterventionCare.Api.Services.Authentication;
 using EarlyInterventionCare.Api.Services.Cases;
@@ -29,22 +29,5 @@ public sealed class EfAssessmentCaseRelationshipSource(ApplicationDbContext db, 
         var matches = await personnel.FindAsync([actor.UserId], ct);
         return matches.Count == 1 && matches[0].UserId == actor.UserId &&
             AssignmentService.Eligible(matches[0], actor.OrganizationId);
-    }
-}
-
-// The shared identity tables have no trusted professional qualification fields.
-// Keep clinical eligibility closed until a verified personnel source is configured.
-internal sealed class UnconfiguredAssignmentPersonnelDirectory : IAssignmentPersonnelDirectory
-{
-    public Task<IReadOnlyList<AssignmentPersonnel>> ListAsync(Guid organizationId, CancellationToken ct)
-    {
-        ct.ThrowIfCancellationRequested();
-        return Task.FromResult<IReadOnlyList<AssignmentPersonnel>>([]);
-    }
-
-    public Task<IReadOnlyList<AssignmentPersonnel>> FindAsync(IReadOnlyList<Guid> userIds, CancellationToken ct)
-    {
-        ct.ThrowIfCancellationRequested();
-        return Task.FromResult<IReadOnlyList<AssignmentPersonnel>>([]);
     }
 }

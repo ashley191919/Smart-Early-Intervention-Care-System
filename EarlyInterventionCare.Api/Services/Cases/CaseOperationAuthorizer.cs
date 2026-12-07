@@ -33,6 +33,20 @@ public sealed class CaseOperationAuthorizer(
     public async Task<CaseActor> AuthorizeAsync(Guid caseId, string permission,
         CaseRelationship relationship, CancellationToken ct = default)
     {
+        var actor = await ResolveActorAsync(ct);
+        if (!await permissions.HasPermissionAsync(actor.UserId, permission, ct))
+            throw new CaseAccessException("FORBIDDEN", 403, "沒有此操作權限。");
+
+        if (!Enum.IsDefined(relationship) ||
+            !await cases.ReadableCases(actor).AnyAsync(c => c.CaseId == caseId, ct) ||
+            !await HasRelationshipAsync(actor, caseId, relationship, ct))
+            throw new CaseAccessException("CASE_NOT_FOUND", 404, "找不到個案。");
+
+        return actor;
+    }
+
+    internal async Task<CaseActor> ResolveActorAsync(CancellationToken ct)
+    {
         ct.ThrowIfCancellationRequested();
         var context = http.HttpContext;
         var authentication = context is null ? null :
@@ -45,16 +59,7 @@ public sealed class CaseOperationAuthorizer(
         if (ids.Length != 1 || !Guid.TryParse(ids[0].Value, out var userId) || userId == Guid.Empty)
             throw new CaseAccessException("UNAUTHENTICATED", 401, "請先登入。");
 
-        var actor = await cases.ResolveMedicalActorAsync(userId, ct);
-        if (!await permissions.HasPermissionAsync(actor.UserId, permission, ct))
-            throw new CaseAccessException("FORBIDDEN", 403, "沒有此操作權限。");
-
-        if (!Enum.IsDefined(relationship) ||
-            !await cases.ReadableCases(actor).AnyAsync(c => c.CaseId == caseId, ct) ||
-            !await HasRelationshipAsync(actor, caseId, relationship, ct))
-            throw new CaseAccessException("CASE_NOT_FOUND", 404, "找不到個案。");
-
-        return actor;
+        return await cases.ResolveMedicalActorAsync(userId, ct);
     }
 
     private Task<bool> HasRelationshipAsync(CaseActor actor, Guid caseId, CaseRelationship relationship, CancellationToken ct)

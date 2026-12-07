@@ -5,7 +5,7 @@ using EarlyInterventionCare.Api.Services.Cases;
 
 namespace EarlyInterventionCare.Api.Services.Assignments;
 
-/// <summary>Offline core only. No EF, Host registration, authentication scheme or production Case Scope change.</summary>
+/// <summary>Coordinates assignment operations through trusted authorization, directory and storage ports.</summary>
 public sealed class AssignmentService : IAssignmentService
 {
     private readonly IAssignmentStore store;

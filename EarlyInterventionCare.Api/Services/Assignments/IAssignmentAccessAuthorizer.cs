@@ -3,8 +3,8 @@ using System.Security.Claims;
 namespace EarlyInterventionCare.Api.Services.Assignments;
 
 /// <summary>
-/// Trusted server adapter boundary; no production implementation or registration in this phase.
-/// Future adapter should reuse CaseAccessService's current DB identity/organization checks.
+/// Trusted server adapter boundary for current Staff identity and Case ownership.
+/// Operation permission is checked independently by AssignmentService.
 /// Read fresh account/Case ownership and qualifications, including inside the active write transaction.
 /// Null means no current actor. CaseOrganizationId=null conceals absent/unowned Cases.
 /// Never construct this context from JSON, role/organization claims, or Case existence alone.
