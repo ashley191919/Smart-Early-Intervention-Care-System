@@ -9,16 +9,16 @@ async function fixture(run){let saved={...initial},status=200,puts=0,received;
  if(req.method==='PUT'){puts++;received=JSON.parse(body);if(status===200)saved={...saved,...received,revision:received.revision+1};}
  res.writeHead(req.method==='PUT'?status:200,{'Content-Type':'application/json'});res.end(JSON.stringify(req.method==='PUT'&&status!==200?{message:'SECRET'}:saved));});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));try{const client=api.createClient({allowCandidateRequests:true,cookieFetch:(p,o)=>fetch('http://127.0.0.1:'+server.address().port+p,o)});await run({client,puts:()=>puts,received:()=>received,status:s=>status=s});}finally{server.closeAllConnections();await new Promise(r=>server.close(r));}}
-test('nullable GET retained; PUT uses exact six fields and revision zero; successful reload',()=>fixture(async({client,puts,received})=>{
+test('nullable GET retained; PUT uses exact five editable fields and revision zero; successful reload',()=>fixture(async({client,puts,received})=>{
  const flow=api.createFlow({client,getContext:context,today});const loaded=await flow.load();assert.equal(loaded.dto.nationalId,null);assert.equal(loaded.dto.address,null);
  assert.equal((await flow.save({...input(),caseStatus:'COMPLETED',phone:'BAD'})).phase,'saved');assert.equal(puts(),1);
- assert.deepEqual(Object.keys(received()).sort(),['childName','birthDate','sex','nationalId','address','revision'].sort());assert.equal(received().revision,0);
+ assert.deepEqual(Object.keys(received()).sort(),['childName','birthDate','sex','address','revision'].sort());assert.equal(received().revision,0);
  await flow.save(input());assert.equal(puts(),1);assert.equal((await flow.load()).dto.revision,1);
 }));
-test('null nationalId cannot be sent; blank address is null; validation covers real dates/checksum/limits',()=>{
- assert.equal(api.validate({...input(),nationalId:null},today()).ok,false);
+test('nationalId is omitted; blank address is null; validation covers real dates and limits',()=>{
+ assert.equal(Object.hasOwn(api.validate({...input(),nationalId:null},today()).value,"nationalId"),false);
  assert.equal(api.validate({...input(),address:'  '},today()).value.address,null);
- for(const patch of [{childName:''},{childName:'字'.repeat(101)},{birthDate:'2026-02-30'},{birthDate:'2027-01-01'},{birthDate:'1900-01-01'},{sex:'female'},{nationalId:'A123456780'},{address:'x'.repeat(301)},{revision:4294967295}])assert.equal(api.validate({...input(),...patch},today()).ok,false);
+ for(const patch of [{childName:''},{childName:'字'.repeat(101)},{birthDate:'2026-02-30'},{birthDate:'2027-01-01'},{birthDate:'1900-01-01'},{sex:'female'},{address:'x'.repeat(301)},{revision:4294967295}])assert.equal(api.validate({...input(),...patch},today()).ok,false);
 });
 for(const status of [400,401,403,404,409,503])test('PUT '+status+' is safe; conflict needs explicit reload',()=>fixture(async({client,status:set,puts})=>{
  const flow=api.createFlow({client,getContext:context,today});await flow.load();set(status);const result=await flow.save(input());assert.doesNotMatch(result.message,/SECRET/);

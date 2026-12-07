@@ -75,11 +75,11 @@ var manifestPath = v2 ? v2Target.Manifest! : Environment.GetEnvironmentVariable(
     ?? throw new InvalidOperationException("A test-only manifest path is required.");
 var evidence = new List<object>(); var passed = 0; var failed = 0;
 void Check(bool ok, string label) { evidence.Add(new { label, result = ok ? "PASS" : "FAIL" }); if (ok) passed++; else { failed++; Console.WriteLine("FAIL: " + label); } }
-if (args.Contains("--tracking-api-only"))
+if (args.Contains("--tracking-api-only") || args.Contains("--case-edit-api-only"))
 {
     if (v2 || File.Exists(manifestPath))
         throw new InvalidOperationException("Tracking API checks require an unused isolated test target.");
-    await TrackingApiChecks.RunAsync(modelOptions, Check);
+    await TrackingApiChecks.RunAsync(modelOptions, Check, caseEditOnly: args.Contains("--case-edit-api-only"));
     Finish();
     return;
 }

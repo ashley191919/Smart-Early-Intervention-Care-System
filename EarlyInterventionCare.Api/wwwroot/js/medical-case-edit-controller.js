@@ -5,7 +5,7 @@
   const targets=[...new Set([events,doc.defaultView])];
   const form=doc.querySelector('#case-edit-form'),feedback=doc.querySelector('#case-edit-feedback'),loadFeedback=doc.querySelector('#case-edit-load-feedback'),submit=doc.querySelector('#edit-case-submit');
   const flow=candidate.createFlow({client,getContext,today});let disposed=false;
-  const child=['childName','gender','birthDate','nationalId','address'];
+  const child=['childName','gender','birthDate','address'];
   const reload=doc.createElement('button');reload.type='button';reload.className='create-secondary-button';reload.textContent='重新載入個案';feedback.after(reload);
   const text=(message)=>{feedback.hidden=false;feedback.textContent=message;};
   function render(fill=false){if(disposed)return;const state=flow.snapshot();
@@ -16,7 +16,7 @@
    form.querySelectorAll('input,select,button').forEach(e=>{e.disabled=!(editable&&child.includes(e.id));});submit.disabled=!editable;
    reload.disabled=['saving','loading'].includes(state.phase);
    if(fill&&state.dto){const v=state.dto;doc.getElementById('caseId').value=v.caseCode;
-    for(const id of ['childName','birthDate','nationalId','address'])doc.getElementById(id).value=v[id]??'';
+    for(const id of ['childName','birthDate','address'])doc.getElementById(id).value=v[id]??'';
     doc.getElementById('gender').value={MALE:'male',FEMALE:'female',UNKNOWN:'unspecified'}[v.sex];
     for(const id of ['contactName','phone','email'])doc.getElementById(id).value='未提供';doc.getElementById('relationship').value='';
     const status=doc.getElementById('status');if(![...status.options].some(o=>o.value===v.caseStatus)){const option=doc.createElement('option');option.value=v.caseStatus;option.textContent={NEW:'新建',TO_CONTACT:'待聯繫',APPOINTED:'已預約',WAITING_FORM:'待填表',FORM_COMPLETED:'表單已完成',COMPLETED:'已結案'}[v.caseStatus];status.append(option);}status.value=v.caseStatus;

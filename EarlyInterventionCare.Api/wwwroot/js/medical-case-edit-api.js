@@ -4,8 +4,8 @@
     if (common) module.exports = value; else root.MedicalCaseEditCandidate = value;
 })(typeof window === "object" ? window : globalThis, function (api) {
     "use strict";
-    // Candidate 4246ed1: GET nullable, PUT requires a valid nationalId; address may be null.
-    const fields = ["childName", "birthDate", "sex", "nationalId", "address", "revision"];
+    // PUT sends editable case fields only. Address may be null.
+    const fields = ["childName", "birthDate", "sex", "address", "revision"];
     const date = x => typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x) && !x.startsWith("0000") &&
         Number.isFinite(Date.parse(x + "T00:00:00Z")) && new Date(x + "T00:00:00Z").toISOString().slice(0, 10) === x;
     function nationalId(x) {
@@ -17,14 +17,13 @@
     function validate(input, today) {
         const errors = {};
         const value = { childName: typeof input?.childName === "string" ? input.childName.trim() : "",
-            birthDate: input?.birthDate, sex: input?.sex, nationalId: typeof input?.nationalId === "string" ? input.nationalId.trim().toUpperCase() : input?.nationalId,
+            birthDate: input?.birthDate, sex: input?.sex,
             address: typeof input?.address === "string" ? input.address.trim() || null : input?.address, revision: input?.revision };
         if (!value.childName || value.childName.length > 100) errors.childName = "姓名為必填，最多 100 字。";
         const oldest = date(today) ? String(Number(today.slice(0,4))-120).padStart(4,"0")+today.slice(4) : "";
         const minimum = date(oldest) ? oldest : oldest.slice(0,8)+"28";
         if (!date(today) || !date(value.birthDate) || value.birthDate > today || value.birthDate < minimum) errors.birthDate = "請輸入有效且非未來的出生日期（120 年內）。";
         if (!["MALE","FEMALE","UNKNOWN"].includes(value.sex)) errors.sex = "請選擇有效性別。";
-        if (!nationalId(value.nationalId)) errors.nationalId = "此更新契約要求有效身分證字號，空值不能直接儲存。";
         if (value.address !== null && (typeof value.address !== "string" || value.address.length > 300)) errors.address = "地址最多 300 字，無資料時可留空。";
         if (!Number.isInteger(value.revision) || value.revision < 0 || value.revision >= 4294967295) errors.revision = "個案版本無效，請重新載入。";
         return { ok: Object.keys(errors).length === 0, value, errors };
@@ -53,7 +52,7 @@
                     /[○●*]/.test(raw.childName) || raw.nationalId !== null && !nationalId(raw.nationalId) ||
                     raw.address !== null && (raw.address.length > 300 || /[○●*]/.test(raw.address) || ["未提供","已遮罩"].includes(raw.address))) throw Error();
                 const dto = Object.fromEntries(["caseId","caseCode","childName","birthDate","sex","nationalId","address","caseStatus","revision","createdAtUtc","updatedAtUtc"].map(k=>[k,raw[k]]));
-                if (dto.caseId !== id || body && (dto.revision !== body.revision + 1 || fields.slice(0,5).some(k => dto[k] !== body[k]))) throw Error();
+                if (dto.caseId !== id || body && (dto.revision !== body.revision + 1 || fields.slice(0,-1).some(k => Object.hasOwn(body,k) && dto[k] !== body[k]))) throw Error();
                 return dto;
             } catch { throw new EditError(0, Boolean(body)); }
         }

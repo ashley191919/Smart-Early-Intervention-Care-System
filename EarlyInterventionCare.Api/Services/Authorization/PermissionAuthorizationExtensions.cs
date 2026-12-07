@@ -10,6 +10,7 @@ public static class PermissionAuthorizationExtensions
         .AddPermissionPolicy("Permission:case.status.update", "case.status.update")
         .AddPermissionPolicy("Permission:case.status_history.read", "case.status_history.read")
         .AddPermissionPolicy("Permission:case.read", "case.read")
+        .AddPermissionPolicy("Permission:case.update", "case.update")
         .AddPermissionPolicy("Permission:questionnaire.task.read", "questionnaire.task.read");
 
     public static IServiceCollection AddPermissionAuthorization(this IServiceCollection services)

@@ -1,4 +1,9 @@
-﻿using System.Net.Http.Json;
+using EarlyInterventionCare.Api.Services.Email;
+using System.Security.Claims;
+using System.Text;
+using EarlyInterventionCare.Api.ParentModule;
+using Microsoft.Extensions.Options;
+using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
 using EarlyInterventionCare.Api.Controllers;
@@ -22,7 +27,7 @@ using Microsoft.IdentityModel.Tokens;
 
 internal static class TrackingApiChecks
 {
-    internal static async Task RunAsync(DbContextOptions<ApplicationDbContext> options, Action<bool, string> check)
+    internal static async Task RunAsync(DbContextOptions<ApplicationDbContext> options, Action<bool, string> check, bool caseEditOnly = false)
     {
         await using var db = new ApplicationDbContext(options);
         if ((await db.Database.GetAppliedMigrationsAsync()).Any())
@@ -59,6 +64,7 @@ internal static class TrackingApiChecks
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<CaseAccessService>();
+        builder.Services.AddScoped<CaseGuardianService>();
         builder.Services.AddScoped<ICaseRelationshipSource, EfAssessmentCaseRelationshipSource>();
         builder.Services.AddSingleton<IAssignmentPersonnelDirectory, EmptyFixtureDirectory>();
         builder.Services.AddStaffCaseOperations();
@@ -89,7 +95,7 @@ internal static class TrackingApiChecks
             return csrf.GetProperty("requestToken").GetString()!;
         }
         var token = await Login(current, manager);
-        await Login(other, staff);
+        var staffToken = await Login(other, staff);
         async Task<JsonElement> Expect(HttpClient client, HttpMethod method, string path, int status,
             string label, object? body = null, string? csrf = null, string? code = null)
         {
@@ -102,6 +108,115 @@ internal static class TrackingApiChecks
         }
 
         var root = $"/api/cases/{caseId}";
+        if (caseEditOnly)
+        {
+            var bindingPath = root + "/parent-binding-status";
+            var input = new Dictionary<string, object?> { ["childName"] = "Synthetic edited child",
+                ["birthDate"] = "2022-04-01", ["sex"] = "FEMALE", ["revision"] = 0 };
+            await Expect(anonymous, HttpMethod.Put, root, 401, "anonymous case update", input);
+            await Expect(current, HttpMethod.Put, root, 403, "case.update required", input, token);
+            await Expect(current, HttpMethod.Get, bindingPath, 403, "case.read required");
+
+            foreach (var code in new[] { "case.update", "case.read" })
+            {
+                var permission = await db.Permissions.SingleOrDefaultAsync(p => p.Name == code);
+                if (permission is null)
+                {
+                    permission = new Permission { Id = Guid.NewGuid(), Name = code };
+                    db.Permissions.Add(permission);
+                }
+                db.RolePermissions.Add(new RolePermission { RoleId = managerRole.Id, PermissionId = permission.Id });
+                db.RolePermissions.Add(new RolePermission { RoleId = medicalRole.Id, PermissionId = permission.Id });
+            }
+            var record = await db.Cases.SingleAsync(c => c.CaseId == caseId);
+            record.Address = "Synthetic existing address";
+            record.NationalId = "A123456789";
+            await db.SaveChangesAsync();
+
+            await Expect(other, HttpMethod.Put, root, 404, "medical staff cannot edit even with Permission",
+                input, staffToken, "CASE_NOT_FOUND");
+            await Expect(current, HttpMethod.Put, $"/api/cases/{foreignId}", 404, "cross-organization PUT", input, token);
+            await Expect(current, HttpMethod.Get, $"/api/cases/{foreignId}/parent-binding-status", 404, "cross-organization binding status");
+            await Expect(current, HttpMethod.Put, root, 403, "case PUT requires CSRF", input);
+            foreach (var field in new[] { "nationalId", "organizationId", "caseStatus", "primaryContact", "role", "evaluatorUserIds" })
+            {
+                input[field] = null;
+                await Expect(current, HttpMethod.Put, root, 400, $"reject extraneous {field}", input, token);
+                input.Remove(field);
+            }
+
+            var updated = await Expect(current, HttpMethod.Put, root, 200, "revision zero update", input, token);
+            check(updated.GetProperty("revision").GetUInt32() == 1 &&
+                updated.GetProperty("address").GetString() == "Synthetic existing address" &&
+                updated.GetProperty("nationalId").ValueKind == JsonValueKind.Null, "omit address retains value and response omits identifier value");
+            await Expect(current, HttpMethod.Put, root, 409, "stale case revision", input, token, "REVISION_CONFLICT");
+            input["revision"] = 1;
+            input["address"] = null;
+            await Expect(current, HttpMethod.Put, root, 200, "explicit null clears address", input, token);
+            await db.Entry(record).ReloadAsync();
+            check(record is { Address: null, Revision: 2, NationalId: "A123456789", CaseStatus: "NEW", Sex: "FEMALE" } &&
+                record.OrganizationId == organization.Id && record.ChildName == "Synthetic edited child",
+                "allowed fields persisted and protected fields unchanged");
+
+            async Task BindingState(Guid? guardianId, string state)
+            {
+                var body = await Expect(current, HttpMethod.Get, bindingPath, 200, "binding status query");
+                check(body.EnumerateObject().Count() == 3 && body.GetProperty("caseId").GetGuid() == caseId &&
+                    (guardianId.HasValue ? body.GetProperty("primaryGuardianId").GetGuid() == guardianId
+                        : body.GetProperty("primaryGuardianId").ValueKind == JsonValueKind.Null) &&
+                    body.GetProperty("bindingStatus").GetString() == state, $"primary contact status {state} and minimal response");
+            }
+
+            await BindingState(null, "NO_PRIMARY_CONTACT");
+            const string email = "tracking-binding-parent@example.invalid";
+            var parentRole = await db.Roles.SingleAsync(r => r.Name == "PARENT");
+            var parent = Staff("tracking-binding-parent", organization, parentRole);
+            parent.Email = email;
+            parent.NormalizedEmail = email;
+            parent.EmailVerifiedAtUtc = now;
+            db.Users.Add(parent);
+            var codes = new Dictionary<Guid, string>();
+            async Task<Guid> Invite(bool primary)
+            {
+                var guardian = new GuardianContact { GuardianId = Guid.NewGuid(), OrganizationId = organization.Id,
+                    DisplayName = "Synthetic guardian", Email = email, Phone = primary ? "0900000001" : "0900000002",
+                    CreatedAtUtc = now, UpdatedAtUtc = now };
+                var code = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
+                codes.Add(guardian.GuardianId, code);
+                db.Guardians.Add(guardian);
+                db.CaseGuardians.Add(new CaseGuardian { CaseId = caseId, GuardianId = guardian.GuardianId,
+                    IsPrimaryContact = primary, Relationship = "GUARDIAN", CreatedAtUtc = now });
+                db.ParentBindingInvitations.Add(new ParentBindingInvitation { InvitationId = Guid.NewGuid(),
+                    CaseId = caseId, GuardianId = guardian.GuardianId, TargetPhone = guardian.Phone,
+                    TargetEmailNormalized = email, CodeHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(code))),
+                    IssuedByUserId = manager.Id, CreatedAtUtc = now, ExpiresAtUtc = now.AddHours(1) });
+                await db.SaveChangesAsync();
+                return guardian.GuardianId;
+            }
+            var primaryId = await Invite(true);
+            var secondaryId = await Invite(false);
+            await BindingState(primaryId, "UNBOUND");
+
+            var principal = new ClaimsPrincipal(new ClaimsIdentity(
+                [new Claim("userId", parent.Id.ToString()), new Claim(ClaimTypes.Role, "PARENT"),
+                    new Claim("parent_auth", "email_otp")], "synthetic"));
+            await using (var bindDb = new ApplicationDbContext(options))
+            {
+                var binder = new ParentBindingService(bindDb, new ParentActorProvider(bindDb),
+                    Options.Create(new ParentMvpOptions()), TimeProvider.System);
+                await binder.BindAsync(principal, codes[secondaryId], default);
+                await BindingState(primaryId, "UNBOUND");
+                await binder.BindAsync(principal, codes[primaryId], default);
+            }
+            await BindingState(primaryId, "BOUND");
+            input["revision"] = 2;
+            await Expect(current, HttpMethod.Put, root, 200, "Case PUT after binding", input, token);
+            var guardians = await db.Guardians.AsNoTracking().Where(g => codes.Keys.Contains(g.GuardianId)).ToArrayAsync();
+            check(guardians.Length == 2 && guardians.All(g => g.Revision == 1 && g.ParentUserId == parent.Id),
+                "Case PUT preserves Guardian revisions and binding");
+            return;
+        }
+
         var contactPath = root + "/contact-records";
         var appointments = root + "/appointments";
         var tasks = root + "/follow-up-tasks";

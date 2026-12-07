@@ -145,6 +145,53 @@ public sealed class CaseGuardianService(ApplicationDbContext db, CaseAccessServi
             .SingleOrDefaultAsync(ct);
         return Dto(c) with { PrimaryContact = primary };
     }
+    public async Task<CaseDto> UpdateAsync(CaseActor actor, Guid caseId, CaseUpdateInput input, CancellationToken ct)
+    {
+        var name = Name(input.ChildName);
+        var today = DateOnly.FromDateTime(Now.AddHours(8));
+        if (input.BirthDate is not { } birthDate || birthDate > today || birthDate < today.AddYears(-120) ||
+            input.Sex is not ("MALE" or "FEMALE" or "UNKNOWN") || input.Address?.Length > 300 || input.Revision is null)
+            throw new CaseAccessException("INVALID_INPUT", 400, "請確認個案基本資料。");
+
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        var locked = await db.Cases.FromSqlInterpolated(
+            $"SELECT * FROM cases WHERE case_id = {caseId.ToString()} AND organization_id = {actor.OrganizationId.ToString()} FOR UPDATE")
+            .ToListAsync(ct);
+        var record = locked.SingleOrDefault() ?? throw Missing();
+        if (record.Revision != input.Revision || record.Revision == uint.MaxValue)
+            throw new CaseAccessException("REVISION_CONFLICT", 409, "資料版本已變更，請重新讀取。");
+
+        record.ChildName = name;
+        record.BirthDate = birthDate;
+        record.Sex = input.Sex;
+        if (input.HasAddress) record.Address = OptionalText(input.Address);
+        record.Revision++;
+        record.UpdatedAtUtc = Now;
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return Dto(record) with { NationalId = null };
+    }
+
+    public async Task<PrimaryParentBindingStatusDto> PrimaryBindingStatusAsync(CaseActor actor, Guid caseId, CancellationToken ct)
+    {
+        var primaryLinks =
+            from link in db.CaseGuardians.AsNoTracking()
+            join guardian in db.Guardians.AsNoTracking() on link.GuardianId equals guardian.GuardianId
+            where link.CaseId == caseId && link.IsPrimaryContact && link.LinkStatus == "ACTIVE" &&
+                link.RevokedAtUtc == null && guardian.OrganizationId == actor.OrganizationId
+            select new { link.CaseId, PrimaryGuardianId = (Guid?)link.GuardianId,
+                Bound = link.BoundAtUtc != null && guardian.ParentUserId != null };
+        var status = await (
+            from record in access.ReadableCases(actor)
+            where record.CaseId == caseId
+            join link in primaryLinks on record.CaseId equals link.CaseId into links
+            from primary in links.DefaultIfEmpty()
+            select new PrimaryParentBindingStatusDto(record.CaseId, primary.PrimaryGuardianId,
+                primary.PrimaryGuardianId == null ? "NO_PRIMARY_CONTACT" : primary.Bound ? "BOUND" : "UNBOUND"))
+            .SingleOrDefaultAsync(ct);
+        return status ?? throw Missing();
+    }
+
     static string? OptionalText(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     static string? OptionalEmail(string? value)
     {

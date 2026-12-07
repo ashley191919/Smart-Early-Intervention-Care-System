@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 namespace EarlyInterventionCare.Api.DTOs.Cases;
 public class CaseInput
 {
@@ -33,3 +34,29 @@ public sealed record CaseDto(Guid CaseId, string CaseCode, string ChildName, Dat
 public sealed record GuardianDto(Guid GuardianId, string DisplayName, string Phone, string? Email, string Relationship, bool IsPrimaryContact, string LinkStatus, uint Revision);
 
 public sealed record GuardianDirectoryDto(Guid GuardianId, string DisplayName, string Phone, string? Email, uint Revision);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed class CaseUpdateInput
+{
+    private string? address;
+
+    [Required, StringLength(100)] public string? ChildName { get; init; }
+    [Required] public DateOnly? BirthDate { get; init; }
+    [Required, RegularExpression("^(MALE|FEMALE|UNKNOWN)$")] public string? Sex { get; init; }
+    [Required] public uint? Revision { get; init; }
+
+    [StringLength(300)]
+    public string? Address
+    {
+        get => address;
+        init
+        {
+            address = value;
+            HasAddress = true;
+        }
+    }
+
+    [JsonIgnore] public bool HasAddress { get; private init; }
+}
+
+public sealed record PrimaryParentBindingStatusDto(Guid CaseId, Guid? PrimaryGuardianId, string BindingStatus);

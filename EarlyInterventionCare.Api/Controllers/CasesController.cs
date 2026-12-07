@@ -30,6 +30,22 @@ public sealed class CasesController(CaseAccessService access, CaseGuardianServic
     [HttpPost("api/cases")]
     public async Task<IActionResult> Create(CaseCreateInput input, CancellationToken ct) { var c = await service.CreateAsync(await access.MedicalActorAsync(User, ct), input, ct); return CreatedAtAction(nameof(Detail), new { caseId = c.CaseId }, c); }
 
+    [HttpPut("api/cases/{caseId:guid}"), Authorize(Policy = "Permission:case.update")]
+    public async Task<IActionResult> Update(Guid caseId, CaseUpdateInput input,
+        [FromServices] CaseOperationAuthorizer authorizer, CancellationToken ct)
+    {
+        var actor = await authorizer.AuthorizeAsync(caseId, "case.update", CaseRelationship.CaseManagement, ct);
+        return Ok(await service.UpdateAsync(actor, caseId, input, ct));
+    }
+
+    [HttpGet("api/cases/{caseId:guid}/parent-binding-status"), Authorize(Policy = "Permission:case.read")]
+    public async Task<IActionResult> PrimaryBindingStatus(Guid caseId,
+        [FromServices] CaseOperationAuthorizer authorizer, CancellationToken ct)
+    {
+        var actor = await authorizer.AuthorizeAsync(caseId, "case.read", CaseRelationship.CaseManagement, ct);
+        return Ok(await service.PrimaryBindingStatusAsync(actor, caseId, ct));
+    }
+
     [HttpGet("api/guardians")]
     public async Task<IActionResult> Contacts(int page = 1, int pageSize = 20, CancellationToken ct = default)
     {
