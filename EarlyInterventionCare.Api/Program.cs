@@ -212,6 +212,8 @@ builder.Services.TryAddScoped<EarlyInterventionCare.Api.Services.Questionnaires.
 builder.Services.TryAddScoped<EarlyInterventionCare.Api.Services.Questionnaires.TeacherQuestionnaireWorkflowService>();
 builder.Services.AddScoped<AuthenticationService>();
 builder.Services.AddScoped<CaseAccessService>();
+builder.Services.AddScoped<CaseOperationAuthorizer>();
+builder.Services.AddSingleton<ICaseRelationshipSource, DenyAllCaseRelationshipSource>();
 builder.Services.AddScoped<CaseGuardianService>();
 builder.Services.AddScoped<IAuthenticationService>(serviceProvider =>
     serviceProvider.GetRequiredService<AuthenticationService>());

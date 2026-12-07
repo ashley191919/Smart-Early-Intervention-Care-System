@@ -14,8 +14,13 @@ public sealed class CaseAccessService(ApplicationDbContext db)
     {
         var ids = principal.FindAll("userId").ToArray();
         if (ids.Length != 1 || !Guid.TryParse(ids[0].Value, out var id) || id == Guid.Empty) throw new CaseAccessException("UNAUTHENTICATED", 401, "請重新登入。");
-        var row = await (from u in db.Users.AsNoTracking() join r in db.Roles on u.RoleId equals r.Id join o in db.Organizations on u.OrganizationId equals o.Id where u.Id == id && u.Status == "ACTIVE" && o.Status == "ACTIVE" select new { u.OrganizationId, r.Name }).SingleOrDefaultAsync(ct);
-        if (row == null) throw new CaseAccessException("UNAUTHENTICATED", 401, "請重新登入。");
+        return await ResolveMedicalActorAsync(id, ct);
+    }
+
+    internal async Task<CaseActor> ResolveMedicalActorAsync(Guid id, CancellationToken ct)
+    {
+        var row = await (from u in db.Users.AsNoTracking() join r in db.Roles on u.RoleId equals r.Id join o in db.Organizations on u.OrganizationId equals o.Id where u.Id == id && u.Status == "ACTIVE" && o.Status == "ACTIVE" select new { u.OrganizationId, r.Name, UserStatus = u.Status, OrganizationStatus = o.Status }).SingleOrDefaultAsync(ct);
+        if (row == null || row.UserStatus != "ACTIVE" || row.OrganizationStatus != "ACTIVE") throw new CaseAccessException("UNAUTHENTICATED", 401, "請重新登入。");
         if (!StaffSessionAuthorization.CanCreateStaffSession(row.Name))
             throw new CaseAccessException("FORBIDDEN", 403, "無法執行此操作。");
 
