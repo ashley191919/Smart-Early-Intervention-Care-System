@@ -13,7 +13,6 @@ using Microsoft.Extensions.Options;
 namespace EarlyInterventionCare.Api.ParentModule;
 
 public sealed record TeacherParticipationInput(Guid ConsentId, string ExpectedParticipation, string TeacherParticipation);
-public sealed record ParentTeacherInvitationInput(Guid[] TaskIds);
 
 // All mutations serialize on the Case, followed by grants and tasks. No raw codes are persisted.
 public sealed class ParentTeacherService(ApplicationDbContext db, ParentActorProvider actors,
@@ -43,20 +42,29 @@ public sealed class ParentTeacherService(ApplicationDbContext db, ParentActorPro
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         await LockCase(caseId, ct);
         var record = await ParentAccess(principal, caseId, ct);
-        var allowed = options.Value.TeacherTaskIds;
-        var dynamicTasks = options.Value.UseDynamicQuestionnaireTasks;
-        var tasks = await (from task in db.QuestionnaireTasks.AsNoTracking()
-                           join version in db.QuestionnaireVersions on task.QuestionnaireVersionId equals version.QuestionnaireVersionId
+        var tasks = await (from task in TeacherTasksForCase(caseId)
                            join form in db.Questionnaires on task.QuestionnaireId equals form.QuestionnaireId
-                           where task.CaseId == caseId && task.RespondentRole == "TEACHER" && (dynamicTasks ? task.CaseId != CoreDevelopmentSeed.CaseId : allowed.Contains(task.TaskId))
-                               && version.RespondentRole == "TEACHER" && version.VersionStatus == "PUBLISHED"
-                               && version.QuestionnaireId == task.QuestionnaireId && task.TaskStatus != "CANCELLED"
+                           where task.TaskStatus == "PENDING" || task.TaskStatus == "IN_PROGRESS" || task.TaskStatus == "SUBMITTED"
                            orderby task.TaskId
-                           select new { task.TaskId, task.QuestionnaireVersionId, form.Title, Completed = task.TaskStatus == "SUBMITTED" }).ToListAsync(ct);
+                           select new { task.TaskId, task.QuestionnaireVersionId, form.Title, Completed = task.TaskStatus == "SUBMITTED" })
+            .ToListAsync(ct);
         await tx.CommitAsync(ct);
         // Completion only. No teacher answers, scores, drafts or observations.
         return new { record.ConsentId, record.TeacherParticipation, Tasks = tasks };
     }
+    private IQueryable<QuestionnaireTask> TeacherTasksForCase(Guid caseId)
+    {
+        var allowed = options.Value.TeacherTaskIds;
+        var dynamicTasks = options.Value.UseDynamicQuestionnaireTasks;
+        return from task in db.QuestionnaireTasks.AsNoTracking()
+               join version in db.QuestionnaireVersions on task.QuestionnaireVersionId equals version.QuestionnaireVersionId
+               where task.CaseId == caseId && task.RespondentRole == "TEACHER" &&
+                   (dynamicTasks ? task.CaseId != CoreDevelopmentSeed.CaseId : allowed.Contains(task.TaskId)) &&
+                   version.RespondentRole == "TEACHER" && version.VersionStatus == "PUBLISHED" &&
+                   version.QuestionnaireId == task.QuestionnaireId
+               select task;
+    }
+
     public async Task<object> ParticipationAsync(ClaimsPrincipal principal, Guid caseId, TeacherParticipationInput input, CancellationToken ct)
     {
         Enabled();
@@ -93,33 +101,26 @@ public sealed class ParentTeacherService(ApplicationDbContext db, ParentActorPro
             foreach (var session in sessions) { session.SessionStatus = "REVOKED"; session.RevokedAtUtc = Now; session.ReceiptExpiresAtUtc = null; }
         }
     }
-    public async Task<object> IssueAsync(ClaimsPrincipal principal, Guid caseId, ParentTeacherInvitationInput input, string origin, CancellationToken ct)
+    public async Task<object> IssueAsync(ClaimsPrincipal principal, Guid caseId, string origin, CancellationToken ct)
     {
         Enabled();
-        if (input.TaskIds is not { Length: > 0 and <= 20 } || input.TaskIds.Distinct().Count() != input.TaskIds.Length ||
-            (options.Value.UseDynamicQuestionnaireTasks ? caseId == CoreDevelopmentSeed.CaseId :
-                input.TaskIds.Any(id => !options.Value.TeacherTaskIds.Contains(id))))
-            throw Error("INVALID_INPUT", 400, "請選擇已指派的教師問卷。");
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         await LockCase(caseId, ct);
         var record = await ParentAccess(principal, caseId, ct);
         if (record.TeacherParticipation != "AGREED") throw Error("TEACHER_CONSENT_REQUIRED", 403, "請先同意教師協助填寫。");
-        var tasks = await (from task in db.QuestionnaireTasks
-                           join version in db.QuestionnaireVersions on task.QuestionnaireVersionId equals version.QuestionnaireVersionId
-                           where input.TaskIds.Contains(task.TaskId) && task.CaseId == caseId && task.RespondentRole == "TEACHER"
-                               && (task.TaskStatus == "PENDING" || task.TaskStatus == "IN_PROGRESS")
-                               && version.RespondentRole == "TEACHER" && version.VersionStatus == "PUBLISHED" && version.QuestionnaireId == task.QuestionnaireId
-                           select task).ToListAsync(ct);
-        if (tasks.Count != input.TaskIds.Length) throw Error("TASK_NOT_FOUND", 404, "找不到可邀請的教師問卷。");
+        var taskIds = await TeacherTasksForCase(caseId)
+            .Where(task => task.TaskStatus == "PENDING" || task.TaskStatus == "IN_PROGRESS")
+            .OrderBy(task => task.TaskId).Select(task => task.TaskId).ToArrayAsync(ct);
+        if (taskIds.Length == 0) throw Error("TASK_NOT_FOUND", 404, "目前沒有可邀請的教師問卷。");
         await RevokeAsync(null, caseId, ct); // A single responsible teacher for the Case.
         var code = "T-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
         var grant = new TeacherGrant { GrantId = Guid.NewGuid(), CaseId = caseId, RespondentRole = "TEACHER", CodeHash = Hash(code),
             GrantStatus = "ACTIVE", IssuedByUserId = record.ActorUserId, ConsentReferenceId = record.ConsentId, CreatedAtUtc = Now };
         db.Add(grant);
-        foreach (var task in tasks) db.TeacherGrantTasks.Add(new() { GrantId = grant.GrantId, TaskId = task.TaskId, CaseId = caseId, RespondentRole = "TEACHER" });
+        foreach (var taskId in taskIds) db.TeacherGrantTasks.Add(new() { GrantId = grant.GrantId, TaskId = taskId, CaseId = caseId, RespondentRole = "TEACHER" });
         await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
         var invitation = TeacherInvitation.Generate(origin, code);
-        return new { grant.GrantId, AuthorizationCode = code, TaskIds = input.TaskIds, InvitationUrl = invitation.Url, QrCodeDataUrl = invitation.QrImage };
+        return new { grant.GrantId, AuthorizationCode = code, TaskIds = taskIds, InvitationUrl = invitation.Url, QrCodeDataUrl = invitation.QrImage };
     }
     // Called inside the same Case/grant/task transaction on every teacher operation.
     public async Task RequireGrantAsync(TeacherGrant grant, CancellationToken ct)

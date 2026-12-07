@@ -7,7 +7,7 @@ internal static class ParentTeacherChecks
 {
     public static async Task Run(HttpClient client, DbContextOptions<ApplicationDbContext> options, FixtureIds ids,
         Dictionary<string, Guid> tasks, Action<bool,string> check, bool includeForeignFixture = false,
-        bool verifyReplacedSession = false, bool dynamicTasks = false)
+        bool verifyReplacedSession = false)
     {
         async Task<JsonElement> Read(HttpResponseMessage response, string label)
         {
@@ -29,11 +29,9 @@ internal static class ParentTeacherChecks
         var context=await Read(await client.GetAsync(path+"/teacher-invitation"),"parent teacher context");
         check(!context.GetRawText().Contains("answers")&&!context.GetRawText().Contains("observation"),"parent sees completion only");
         var consentId=context.GetProperty("consentId").GetGuid();
-        var input=new {taskIds=new[]{taskId}};
+        var input=new { };
         check((int)(await client.PostAsJsonAsync(path+"/teacher-invitation",input)).StatusCode==403,"teacher invitation requires teacher consent");
         await Read(await client.PostAsJsonAsync(path+"/teacher-participation",new {consentId,expectedParticipation="DECLINED",teacherParticipation="AGREED"}),"persist teacher participation change");
-        using var wrongRole = await client.PostAsJsonAsync(path + "/teacher-invitation", new { taskIds = new[] { tasks["FJUH_INTAKE"] } });
-        check((int)wrongRole.StatusCode == (dynamicTasks ? 404 : 400), "parent form cannot be teacher grant");
         check((int)(await client.GetAsync($"/api/parent/cases/{(includeForeignFixture ? ids.ForeignCase : Guid.NewGuid())}/teacher-invitation")).StatusCode==404,"foreign Case teacher context rejected");
         var invitation=await Read(await client.PostAsJsonAsync(path+"/teacher-invitation",input),"parent issues persistent teacher invitation");
         var code=invitation.GetProperty("authorizationCode").GetString();

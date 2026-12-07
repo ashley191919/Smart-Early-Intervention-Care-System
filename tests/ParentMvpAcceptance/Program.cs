@@ -49,6 +49,7 @@ var jsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
 var v2 = V2DatabaseGuard.Requested(args);
 var v2Target = v2 ? await V2DatabaseGuard.ConfirmAsync(args) : default;
 var schemaOnly = args.Contains("--schema-only");
+var teacherInvitationOnly = args.Contains("--teacher-invitation-only");
 var threeParty = args.Contains("--three-party-flow") || args.Contains("--dynamic-three-party-flow");
 var medicalEntry = threeParty || args.Contains("--medical-entry");
 var sameCaseTeacherTask = Guid.Empty;
@@ -140,7 +141,7 @@ if (!File.Exists(manifestPath))
     if (!medicalEntry)
         db.QuestionnaireTasks.Add(new QuestionnaireTask { TaskId = ids.Task, CaseId = ids.Case, QuestionnaireId = ids.Questionnaire,
         QuestionnaireVersionId = ids.Version, RespondentRole = "PARENT", AssignmentRound = 1, TaskStatus = "PENDING", CreatedAtUtc = now, UpdatedAtUtc = now });
-    if (v2 || threeParty)
+    if (v2 || threeParty || teacherInvitationOnly)
     {
         db.Cases.Add(new CaseRecord { CaseId = ids.ForeignCase, OrganizationId = ids.ForeignOrganization,
             CaseCode = "SYNTHETIC-UNAUTHORIZED", ChildName = "Synthetic negative control", BirthDate = new(2022, 1, 1),
@@ -234,7 +235,7 @@ if (realMail)
 }
 else builder.Services.AddSingleton<IParentOtpDelivery>(delivery);
 AddAcceptanceControllerDependencies(builder.Services);
-builder.Services.Configure<ParentMvpOptions>(o => { o.Enabled = true; o.UseDynamicQuestionnaireTasks = medicalEntry; o.TeacherTaskIds = formTasks.TryGetValue("FJUH_SCHOOL_PARENT",out var teacherTask) ? [teacherTask] : []; o.SyntheticEmail = "parent@example.invalid"; o.DeliveryMode = realMail ? "Smtp" : "Synthetic"; o.ApprovedEmail = realMail ? loginEmail : ""; o.OtpHmacKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)); o.TaskId = formTasks.TryGetValue("SNAP_IV", out var primaryFormTask) ? primaryFormTask : ids.Task; o.AdditionalTaskIds = formTasks.Where(x => x.Key != "FJUH_SCHOOL").Select(x => x.Value).ToArray(); });
+builder.Services.Configure<ParentMvpOptions>(o => { o.Enabled = true; o.UseDynamicQuestionnaireTasks = medicalEntry || teacherInvitationOnly; o.TeacherTaskIds = formTasks.TryGetValue("FJUH_SCHOOL_PARENT",out var teacherTask) ? [teacherTask] : []; o.SyntheticEmail = "parent@example.invalid"; o.DeliveryMode = realMail ? "Smtp" : "Synthetic"; o.ApprovedEmail = realMail ? loginEmail : ""; o.OtpHmacKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)); o.TaskId = formTasks.TryGetValue("SNAP_IV", out var primaryFormTask) ? primaryFormTask : ids.Task; o.AdditionalTaskIds = formTasks.Where(x => x.Key != "FJUH_SCHOOL").Select(x => x.Value).ToArray(); });
 builder.Services.Configure<ParentModuleOptions>(o => { o.ConsentEnabled = true; o.DocumentVersionId = ids.Document; o.ScopeCode = "CASE"; });
 if (installForms && !v2)
     builder.Services.AddScoped<TeacherWorkspaceService>();
@@ -327,6 +328,12 @@ var ctxResponse = await client.GetAsync("/api/parent/consent/context");await Exp
 Check(!ctx.GetRawText().Contains("合成測試孩子"), "consent bootstrap reveals no child name");
 await Expect(await client.PostAsJsonAsync("/api/parent/consent", new { documentVersionId = ids.Document, contentHash = ctx.GetProperty("document").GetProperty("contentHash").GetString(), caseId = ids.Case,
     dataUseDecision = "AGREED", teacherParticipation = "DECLINED", requestId = Guid.NewGuid() }), 200, "consent with teacher refusal persists");
+if (teacherInvitationOnly)
+{
+    await TeacherInvitationScopeChecks.RunAsync(client, modelOptions, ids, Check);
+    Finish();
+    return;
+}
 await Expect(await client.GetAsync("/api/parent/cases"), 200, "consented child list");await Expect(await client.GetAsync($"/api/parent/cases/{ids.Case}/tasks"), 200, "assigned task list");
 await Expect(await client.GetAsync(taskRoute + "/questionnaire"), 200, "fixed version definition");
 if (v2)
@@ -405,7 +412,7 @@ if (threeParty)
     As(parentToken);
     await ParentTeacherChecks.Run(client, modelOptions, ids,
         new Dictionary<string, Guid> { ["FJUH_SCHOOL_PARENT"] = sameCaseTeacherTask, ["FJUH_INTAKE"] = ids.Task },
-        Check, includeForeignFixture: true, verifyReplacedSession: true, dynamicTasks: true);
+        Check, includeForeignFixture: true, verifyReplacedSession: true);
     await using (var db = new ApplicationDbContext(modelOptions))
     {
         Check(await db.CaseGuardians.AsNoTracking().AnyAsync(link =>

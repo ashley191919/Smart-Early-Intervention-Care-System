@@ -78,8 +78,8 @@ public sealed class ParentMvpController(ApplicationDbContext db, IOptions<Parent
     { RequireEnabled(); return Ok(await teacher.ParticipationAsync(User, caseId, input, ct)); }
 
     [HttpPost("api/parent/cases/{caseId:guid}/teacher-invitation"), EnableRateLimiting("parent-binding")]
-    public async Task<IActionResult> TeacherInvitation(Guid caseId, ParentTeacherInvitationInput input, CancellationToken ct)
-    { RequireEnabled(); return Ok(await teacher.IssueAsync(User, caseId, input, $"{Request.Scheme}://{Request.Host}", ct)); }
+    public async Task<IActionResult> TeacherInvitation(Guid caseId, CancellationToken ct)
+    { RequireEnabled(); return Ok(await teacher.IssueAsync(User, caseId, $"{Request.Scheme}://{Request.Host}", ct)); }
 
     [HttpGet("api/parent/cases")]
     public async Task<IActionResult> Cases(int page = 1, int pageSize = 20, CancellationToken ct = default)
