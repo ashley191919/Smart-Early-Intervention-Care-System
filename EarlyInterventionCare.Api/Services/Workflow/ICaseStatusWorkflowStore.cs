@@ -13,8 +13,8 @@ public sealed record CaseStatusWorkflowSnapshot(Guid CaseId, uint AssignmentRoun
     bool? CurrentEffectiveRoundConfirmed, bool? AssignmentRoundSealed);
 
 /// <summary>
-/// Future persistence adapter for the Submit coordinator's existing scoped DbContext/transaction.
-/// There is deliberately no EF implementation, BeginTransaction, SaveChanges, or Commit method here.
+/// Persistence adapter for the Submit coordinator's existing scoped DbContext/transaction.
+/// Transaction ownership, saving and committing stay with the submission coordinator.
 /// </summary>
 public interface ICaseStatusWorkflowStore
 {

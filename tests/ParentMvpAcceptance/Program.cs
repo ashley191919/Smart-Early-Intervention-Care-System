@@ -75,11 +75,20 @@ var manifestPath = v2 ? v2Target.Manifest! : Environment.GetEnvironmentVariable(
     ?? throw new InvalidOperationException("A test-only manifest path is required.");
 var evidence = new List<object>(); var passed = 0; var failed = 0;
 void Check(bool ok, string label) { evidence.Add(new { label, result = ok ? "PASS" : "FAIL" }); if (ok) passed++; else { failed++; Console.WriteLine("FAIL: " + label); } }
-if (args.Contains("--tracking-api-only") || args.Contains("--case-edit-api-only") || args.Contains("--results-api-only"))
+if (args.Contains("--follow-up-workflow-only"))
+{
+    if (v2 || File.Exists(manifestPath))
+        throw new InvalidOperationException("Follow-up and workflow checks require an unused isolated test target.");
+    await FollowUpWorkflowChecks.RunAsync(modelOptions, Check);
+    Finish();
+    return;
+}
+
+if (args.Contains("--tracking-api-only") || args.Contains("--case-edit-api-only") || args.Contains("--results-api-only") || args.Contains("--assignment-api-only") || args.Contains("--case-read-scope-only") || args.Contains("--dashboard-only"))
 {
     if (v2 || File.Exists(manifestPath))
         throw new InvalidOperationException("Tracking API checks require an unused isolated test target.");
-    await TrackingApiChecks.RunAsync(modelOptions, Check, caseEditOnly: args.Contains("--case-edit-api-only"), resultsOnly: args.Contains("--results-api-only"));
+    await TrackingApiChecks.RunAsync(modelOptions, Check, caseEditOnly: args.Contains("--case-edit-api-only"), resultsOnly: args.Contains("--results-api-only"), assignmentOnly: args.Contains("--assignment-api-only"), scopeOnly: args.Contains("--case-read-scope-only"), dashboardOnly: args.Contains("--dashboard-only"));
     Finish();
     return;
 }
@@ -110,13 +119,13 @@ if (v2 && (args.Contains("--verify-persistence") || args.Contains("--verify-form
 
 await using (var db = new ApplicationDbContext(modelOptions))
 {
-    if (schemaOnly && db.Database.GetMigrations().Count() != 9)
-        throw new InvalidOperationException("V2_SCHEMA_ONLY_EXPECTED_NINE_MIGRATIONS");
+    if (schemaOnly && db.Database.GetMigrations().Count() != 11)
+        throw new InvalidOperationException("V2_SCHEMA_ONLY_EXPECTED_ELEVEN_MIGRATIONS");
     await db.Database.MigrateAsync();
     var applied = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
-    if (v2 && (applied.Length != 9 || !applied.SequenceEqual(db.Database.GetMigrations())))
+    if (v2 && (applied.Length != 11 || !applied.SequenceEqual(db.Database.GetMigrations())))
         throw new InvalidOperationException("V2_MIGRATION_HISTORY_MISMATCH");
-    Check(applied.Length == 9, "nine supplied migrations apply to a new dedicated MySQL database");
+    Check(applied.Length == 11, "eleven supplied migrations apply to a new dedicated MySQL database");
     if (schemaOnly)
         await V2SchemaChecks.VerifyAsync(db);
 }
@@ -135,6 +144,12 @@ if (!File.Exists(manifestPath))
         { Id = Guid.NewGuid(), Name = "questionnaire.result.read" };
     db.Permissions.Add(resultPermission);
     db.RolePermissions.Add(new() { RoleId = cmRole, PermissionId = resultPermission.Id });
+    foreach (var permissionName in new[] { "case.read", "questionnaire.task.read" })
+    {
+        var permission = new EarlyInterventionCare.Api.Models.Authorization.Permission { Id = Guid.NewGuid(), Name = permissionName };
+        db.Permissions.Add(permission);
+        db.RolePermissions.Add(new() { RoleId = cmRole, PermissionId = permission.Id });
+    }
     var now = DateTime.UtcNow;
     db.Organizations.AddRange(new Organization { Id = ids.Organization, Code = "PARENT_ACCEPTANCE", Name = "合成驗收院所", Status = "ACTIVE" },
         new Organization { Id = ids.ForeignOrganization, Code = "PARENT_FOREIGN", Name = "外院合成院所", Status = "ACTIVE" });

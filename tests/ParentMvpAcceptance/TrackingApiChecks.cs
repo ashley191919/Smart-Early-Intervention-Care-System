@@ -1,3 +1,6 @@
+using EarlyInterventionCare.Api.Services.Dashboard;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using EarlyInterventionCare.Api.Services.Questionnaires;
 using EarlyInterventionCare.Api.Services.Email;
 using System.Security.Claims;
@@ -28,12 +31,13 @@ using Microsoft.IdentityModel.Tokens;
 
 internal static class TrackingApiChecks
 {
-    internal static async Task RunAsync(DbContextOptions<ApplicationDbContext> options, Action<bool, string> check, bool caseEditOnly = false, bool resultsOnly = false)
+    internal static async Task RunAsync(DbContextOptions<ApplicationDbContext> options, Action<bool, string> check, bool caseEditOnly = false, bool resultsOnly = false, bool assignmentOnly = false, bool scopeOnly = false, bool dashboardOnly = false)
     {
         await using var db = new ApplicationDbContext(options);
         if ((await db.Database.GetAppliedMigrationsAsync()).Any())
             throw new InvalidOperationException("Tracking API checks require a fresh isolated schema.");
-        await db.Database.MigrateAsync();
+        if (assignmentOnly) await db.GetService<IMigrator>().MigrateAsync("20261207081054_AddAssessmentAssignments");
+        else await db.Database.MigrateAsync();
 
         const string origin = StaffAcceptanceChecks.Origin;
         var now = DateTime.UtcNow;
@@ -58,6 +62,16 @@ internal static class TrackingApiChecks
         db.Cases.AddRange(Case(caseId, "TRACK-API", organization), Case(foreignId, "TRACK-OTHER", foreign));
         await db.SaveChangesAsync();
 
+        if (assignmentOnly)
+        {
+            var baseline = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
+            await db.GetService<IMigrator>().MigrateAsync("20261207140705_AddMedicalPersonnelQualifications");
+            var applied = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
+            check(baseline.Length == 9 && applied.Length == 10 && applied.Take(9).SequenceEqual(baseline) &&
+                applied[^1].EndsWith("_AddMedicalPersonnelQualifications", StringComparison.Ordinal),
+                "ninth-to-tenth migration");
+            check(!await db.Set<MedicalPersonnelQualification>().AnyAsync(), "migration does not qualify existing staff");
+        }
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
         builder.Logging.ClearProviders();
         builder.WebHost.UseTestServer();
@@ -66,9 +80,14 @@ internal static class TrackingApiChecks
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<CaseAccessService>();
         builder.Services.AddScoped<CaseGuardianService>();
-        builder.Services.AddScoped<ICaseRelationshipSource, EfAssessmentCaseRelationshipSource>();
-        builder.Services.AddSingleton<IAssignmentPersonnelDirectory, EmptyFixtureDirectory>();
+        if (assignmentOnly || scopeOnly || dashboardOnly) builder.Services.AddStaffAssignments();
+        else
+        {
+            builder.Services.AddScoped<ICaseRelationshipSource, EfAssessmentCaseRelationshipSource>();
+            builder.Services.AddSingleton<IAssignmentPersonnelDirectory, EmptyFixtureDirectory>();
+        }
         builder.Services.AddStaffCaseOperations();
+        if (dashboardOnly) builder.Services.AddScoped<MedicalDashboardService>();
         if (resultsOnly)
         {
             builder.Services.AddStaffQuestionnaireResults();
@@ -81,6 +100,13 @@ internal static class TrackingApiChecks
             builder.Services.Configure<ParentMvpOptions>(o => { o.Enabled = true; o.UseDynamicQuestionnaireTasks = true; });
         }
         builder.Services.AddControllers().AddApplicationPart(typeof(CaseContactRecordsController).Assembly);
+        if (scopeOnly)
+        {
+            builder.Services.AddScoped<IQuestionnaireStore, EfQuestionnaireStore>();
+            builder.Services.AddScoped<QuestionnaireService>();
+            builder.Services.Configure<ParentMvpOptions>(o => { o.Enabled = true; o.UseDynamicQuestionnaireTasks = true; });
+        }
+
         var jwt = new JwtOptions { Issuer = "tracking-api", Audience = "tracking-api", ExpirationMinutes = 5 };
         var key = new SymmetricSecurityKey(RandomNumberGenerator.GetBytes(32));
         builder.Services.AddSingleton(new JwtTokenService(jwt, key));
@@ -120,6 +146,27 @@ internal static class TrackingApiChecks
         }
 
         var root = $"/api/cases/{caseId}";
+        if (dashboardOnly)
+        {
+            await MedicalDashboardApiChecks.RunAsync(db, current, other, anonymous, caseId, foreignId,
+                manager, staff, managerRole, medicalRole, check);
+            return;
+        }
+
+        if (scopeOnly)
+        {
+            await MedicalCaseReadScopeChecks.RunAsync(db, current, other, caseId, foreignId, manager, staff,
+                managerRole, medicalRole, check);
+            return;
+        }
+
+        if (assignmentOnly)
+        {
+            await AssignmentQualificationApiChecks.RunAsync(db, current, other, anonymous, caseId, foreignId,
+                manager, staff, managerRole, medicalRole, token, staffToken, app.Services, check);
+            return;
+        }
+
         if (resultsOnly)
         {
             using var noCookies = app.GetTestClient();

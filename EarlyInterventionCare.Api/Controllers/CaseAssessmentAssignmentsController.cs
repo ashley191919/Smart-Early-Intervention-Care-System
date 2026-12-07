@@ -6,9 +6,6 @@ using Microsoft.AspNetCore.Mvc.Filters;
 
 namespace EarlyInterventionCare.Api.Controllers;
 
-// Integration gate: not discovered by the shared Host. Only the isolated HTTP harness explicitly
-// adds this controller. Remove NonController only after trusted adapters/policies are integrated.
-[NonController]
 [ApiController, Authorize]
 [Route("api/cases/{caseId:guid}/assessment-assignments")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None), AssignmentHttpErrors]

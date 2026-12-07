@@ -783,6 +783,10 @@ namespace EarlyInterventionCare.Api.Data.Migrations
 
                     b.HasIndex("CreatedByUserId");
 
+                    b.HasIndex("SourceContactRecordId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_follow_up_tasks_source");
+
                     b.HasIndex("UpdatedByUserId");
 
                     b.HasIndex("SourceContactRecordId", "CaseId")
@@ -872,6 +876,62 @@ namespace EarlyInterventionCare.Api.Data.Migrations
                         .HasDatabaseName("uq_guardians_organization_phone");
 
                     b.ToTable("guardians", (string)null);
+
+                    MySqlEntityTypeBuilderExtensions.HasCharSet(b, "utf8mb4");
+                    MySqlEntityTypeBuilderExtensions.UseCollation(b, "utf8mb4_unicode_ci");
+                });
+
+            modelBuilder.Entity("EarlyInterventionCare.Api.Data.Entities.MedicalPersonnelQualification", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("user_id")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid>("UserId"), "ascii");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("display_name");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("organization_id")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid>("OrganizationId"), "ascii");
+
+                    b.Property<string>("ProfessionalType")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)")
+                        .HasColumnName("professional_type")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<string>("ProfessionalType"), "ascii");
+
+                    b.Property<bool>("QualifiedEvaluator")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint(1)")
+                        .HasDefaultValue(false)
+                        .HasColumnName("qualified_evaluator");
+
+                    b.Property<string>("Specialty")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("specialty");
+
+                    b.HasKey("UserId");
+
+                    b.HasIndex("OrganizationId");
+
+                    b.ToTable("medical_personnel_qualifications", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_medical_personnel_professional_type", "professional_type IN ('DOCTOR', 'THERAPIST')");
+                        });
 
                     MySqlEntityTypeBuilderExtensions.HasCharSet(b, "utf8mb4");
                     MySqlEntityTypeBuilderExtensions.UseCollation(b, "utf8mb4_unicode_ci");
@@ -2215,6 +2275,21 @@ namespace EarlyInterventionCare.Api.Data.Migrations
                         .WithMany()
                         .HasForeignKey("ParentUserId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("EarlyInterventionCare.Api.Data.Entities.MedicalPersonnelQualification", b =>
+                {
+                    b.HasOne("EarlyInterventionCare.Api.Models.Authentication.Organization", null)
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EarlyInterventionCare.Api.Models.Authentication.User", null)
+                        .WithOne()
+                        .HasForeignKey("EarlyInterventionCare.Api.Data.Entities.MedicalPersonnelQualification", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("EarlyInterventionCare.Api.Data.Entities.ParentBindingInvitation", b =>

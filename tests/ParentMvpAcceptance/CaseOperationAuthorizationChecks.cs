@@ -61,7 +61,7 @@ internal static class CaseOperationAuthorizationChecks
         await db.SaveChangesAsync();
 
         var baseline = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
-        await db.Database.MigrateAsync();
+        await db.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrator>().MigrateAsync("20261207081054_AddAssessmentAssignments");
         var applied = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
         check(baseline.Length == 8 && applied.Length == 9 && applied.Take(8).SequenceEqual(baseline) &&
             applied[^1].EndsWith("_AddAssessmentAssignments", StringComparison.Ordinal), "isolated eighth-to-ninth migration");

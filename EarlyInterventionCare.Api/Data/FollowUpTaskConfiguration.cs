@@ -36,6 +36,7 @@ internal sealed class FollowUpTaskConfiguration : IEntityTypeConfiguration<Follo
         e.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc").HasColumnType("datetime(6)");
         e.HasIndex(x => new { x.CaseId, x.Status, x.DueDate, x.FollowUpTaskId }).HasDatabaseName("ix_follow_up_tasks_case_due");
         e.HasIndex(x => new { x.SourceContactRecordId, x.CaseId }).HasDatabaseName("ix_follow_up_tasks_source_case");
+        e.HasIndex(x => x.SourceContactRecordId).IsUnique().HasDatabaseName("uq_follow_up_tasks_source");
         e.HasOne<CaseRecord>().WithMany().HasForeignKey(x => x.CaseId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_follow_up_tasks_case");
         e.HasOne<User>().WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_follow_up_tasks_created_by_user");
         e.HasOne<User>().WithMany().HasForeignKey(x => x.UpdatedByUserId).OnDelete(DeleteBehavior.Restrict).HasConstraintName("fk_follow_up_tasks_updated_by_user");

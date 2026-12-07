@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace EarlyInterventionCare.Api.DTOs.Assignments;
 
-// Offline candidate contracts, not an enabled HTTP API. Audit/actor/organization are server-owned.
+// Assignment HTTP contracts. Audit, actor and organization are server-owned.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ReplaceAssignmentsRequest(IReadOnlyList<Guid>? EvaluatorUserIds, uint? ExpectedRevision);
 
