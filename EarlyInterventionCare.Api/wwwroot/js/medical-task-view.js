@@ -18,7 +18,10 @@
                 button.addEventListener("click", retry); parent.append(button);
             }
         }
-        return state => {
+        let downloads=[];
+        const dispose=()=>{downloads.forEach(c=>c.dispose());downloads=[];};
+        const render=state=>{
+            dispose();
             container.replaceChildren(); container.setAttribute("aria-busy", String(state.phase === "loading" || state.completionPhase === "loading"));
             summary.textContent = state.completionPhase === "ready" ?
                 `必要已提交 ${state.completion.requiredSubmittedCount} / ${state.completion.requiredTaskCount}` :
@@ -40,7 +43,7 @@
                 const wrap = node("div", undefined, "table-wrap detail-table-wrap"); wrap.tabIndex = 0;
                 wrap.setAttribute("role", "region"); wrap.setAttribute("aria-label", "已指派表單紀錄，可橫向捲動");
                 const table = node("table", undefined, "detail-forms-table medical-api-task-table"), head = node("thead"), tr = node("tr"), body = node("tbody");
-                ["問卷／版本", "填答角色", "狀態", "輪次", "必要性", "提交時間", "填答結果"].forEach(label => {
+                ["問卷／版本", "填答角色", "狀態", "輪次", "必要性", "提交時間", "填答結果", "下載"].forEach(label => {
                     const th = node("th", label); th.setAttribute("scope", "col"); tr.append(th);
                 });
                 head.append(tr);
@@ -56,12 +59,22 @@
                             }
                             item.append(cell);
                         });
-                    body.append(item);
+                    const cell=node('td');
+                    if(row.status==='SUBMITTED'&&document.defaultView?.StaffAuth?.hasPermission('form.export')===true){
+                        const button=node('button','下載 Excel','text-button'),note=node('p');button.type='button';note.setAttribute('role','status');cell.append(button,note);
+                        const win=document.defaultView,user=win.StaffAuth.getCurrentUser();
+                        downloads.push(win.MedicalExcelDownload.attach(document,{enabled:true,button,note,
+                            client:win.MedicalExcelDownload.createClient({enabled:true,cookieFetch:(...args)=>win.StaffAuth.cookieFetch(...args)}),
+                            getContext:()=>({caseId:row.caseId,taskId:row.taskId,taskStatus:row.status,
+                                exportAllowed:win.StaffAuth.getCurrentUser()===user&&win.StaffAuth.hasPermission('form.export'),sessionKey:user.userId})}));
+                    }else cell.textContent=row.status==='SUBMITTED'?'無下載權限':'尚未提交';
+                    item.append(cell);body.append(item);
                 });
                 table.append(head, body); wrap.append(table); records.append(wrap);
             }
             container.append(progress, records);
         };
+        render.dispose=dispose;return render;
     }
     return { mount };
 });

@@ -4,7 +4,9 @@
     const $ = id => document.getElementById(id);
     const state = $("response-state"), record = $("response-record");
     if (!state || !record) return;
+    let download=null;
     function showState(message) {
+        download?.dispose();download=null;
         record.hidden = true; state.hidden = false; state.textContent = message;
         $("response-demo-label").hidden = true;
         $("response-respondent-row").hidden = true;
@@ -41,6 +43,10 @@
                 result.caseCode=detail.caseCode;
                 if (current !== revision || window.StaffAuth?.getCurrentUser()?.userId !== user.userId) return;
                 window.MedicalParentResult.present(document, result);
+                download=window.MedicalExcelDownload.attach(document,{enabled:true,
+                    client:window.MedicalExcelDownload.createClient({enabled:true,cookieFetch:(...args)=>window.StaffAuth.cookieFetch(...args)}),
+                    getContext:()=>({caseId,taskId:task.taskId,taskStatus:task.taskStatus,sessionKey:user.userId+':'+current,
+                        exportAllowed:current===revision&&window.StaffAuth.getCurrentUser()===user&&window.StaffAuth.hasPermission('form.export')})});
                 state.hidden = true; record.hidden = false;
             } catch (error) {
                 if (current === revision) showState(({401:"登入已逾時，請重新登入。",403:"您沒有查閱此填答結果的權限。",404:"此任務目前無可查閱的結果；請確認已提交且具有個案權限。",409:"結果與歷史問卷版本不一致，請重新查詢。",503:"結果服務暫時無法使用。"})[error.status] || "無法取得有效的原始填答結果。");

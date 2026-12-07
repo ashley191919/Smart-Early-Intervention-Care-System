@@ -11,9 +11,9 @@
   if(r.headers.get('content-type')?.split(';')[0].trim().toLowerCase()!==contentType||!/^attachment\s*;/i.test(disposition)||!match||match[1].includes('..'))throw new DownloadError(0);
   try{const bytes=new Uint8Array(await r.arrayBuffer());if(bytes.length<4||bytes.length>50*1024*1024||bytes[0]!==80||bytes[1]!==75||bytes[2]!==3||bytes[3]!==4)throw Error();return {fileName:match[1],bytes};}catch{throw new DownloadError(0);}
  }};}
- function attach(doc,{client,getContext,enabled=false,save}={}){
+ function attach(doc,{client,getContext,enabled=false,save,button=doc.querySelector('.response-export button'),note=doc.getElementById('response-export-note')}={}){
   if(!enabled)return {dispose(){}};
-  const button=doc.querySelector('.response-export button'),note=doc.getElementById('response-export-note');let busy=false,epoch=0,disposed=false;
+  let busy=false,epoch=0,disposed=false;
   const context=()=>{const c=getContext();return c&&core.uuid(c.caseId)&&core.uuid(c.taskId)&&c.taskStatus==='SUBMITTED'&&c.exportAllowed===true&&typeof c.sessionKey==='string'&&c.sessionKey?JSON.stringify([c.caseId,c.taskId,c.sessionKey]):'';};
   function refresh(){button.disabled=busy||!context();}
   async function click(){if(disposed||busy||!context())return;const k=context(),e=epoch,c=getContext();busy=true;refresh();note.textContent='正在下載…';let url;

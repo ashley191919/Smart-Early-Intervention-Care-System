@@ -37,7 +37,7 @@
     function render(data) {
         bindingController?.dispose(); bindingController = null;
         trackingControllers.forEach(c=>c.dispose());trackingControllers=[];
-        taskView = null;
+        taskView?.dispose();taskView = null;
         if (clearingPermissions) taskStore.clearData();
         else taskStore.invalidate();
         main.replaceChildren(); main.setAttribute("aria-busy", String(data.phase === "loading"));
