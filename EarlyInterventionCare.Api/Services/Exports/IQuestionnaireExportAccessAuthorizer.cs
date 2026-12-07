@@ -7,14 +7,14 @@ namespace EarlyInterventionCare.Api.Services.Exports;
 public sealed record QuestionnaireExportScope(Guid ActorUserId, Guid OrganizationId, Guid CaseId,
     Guid TaskId, bool IncludeChildName = false);
 
-/// <summary>Integration port only: no production implementation or registration.</summary>
+/// <summary>Authorizes a staff request for a specific case/task download.</summary>
 public interface IQuestionnaireExportAccessAuthorizer
 {
     // Must check the current active medical account/organization, approved export Permission,
     // case-specific ownership/assignment scope and task membership (including respondent role).
     // Deny parents/teachers, including a parent's request for teacher answers. Conceal inaccessible
     // cases/tasks with 404. Outages must throw, never return an authorized scope or empty success.
-    // Future adapters must coordinate a consistent read/revalidation with the data source.
+    // The controller revalidates before returning the file.
     Task<QuestionnaireExportScope> AuthorizeAsync(ClaimsPrincipal principal, Guid caseId, Guid taskId,
         CancellationToken ct);
 }

@@ -1,3 +1,4 @@
+using EarlyInterventionCare.Api.Services.Questionnaires;
 using EarlyInterventionCare.Api.Services.Assignments;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using EarlyInterventionCare.Api.ParentModule;
@@ -214,6 +215,7 @@ builder.Services.TryAddScoped<EarlyInterventionCare.Api.Services.Questionnaires.
 builder.Services.AddScoped<AuthenticationService>();
 builder.Services.AddScoped<CaseAccessService>();
 builder.Services.AddStaffCaseOperations();
+builder.Services.AddStaffQuestionnaireResults();
 builder.Services.AddScoped<IAssignmentStore, EfAssignmentStore>();
 builder.Services.AddScoped<ICaseRelationshipSource, EfAssessmentCaseRelationshipSource>();
 builder.Services.AddScoped<IAssignmentPersonnelDirectory, UnconfiguredAssignmentPersonnelDirectory>();

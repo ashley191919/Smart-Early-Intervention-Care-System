@@ -127,20 +127,24 @@ public sealed class ParentMvpController(ApplicationDbContext db, IOptions<Parent
     }
 
     [HttpGet("api/cases/{caseId:guid}/tasks/{taskId:guid}/parent-result")]
-    public async Task<IActionResult> MedicalResult(Guid caseId, Guid taskId, CancellationToken ct)
+    public async Task<IActionResult> MedicalResult(Guid caseId, Guid taskId,
+        [FromServices] CaseOperationAuthorizer authorizer, CancellationToken ct)
     {
         RequireEnabled();
         if (options.Value.UseDynamicQuestionnaireTasks && !StaffAuthenticationSource.IsValidatedStaffCookie(HttpContext))
             return Forbid();
-        return Ok(await tasks.MedicalResultAsync(await medical.MedicalActorAsync(User, ct), caseId, taskId, ct));
+        var actor = await authorizer.AuthorizeAsync(caseId, QuestionnaireResultPermissions.Read, CaseRelationship.CaseRead, ct);
+        return Ok(await tasks.MedicalResultAsync(actor, caseId, taskId, ct));
     }
 
     [HttpGet("api/cases/{caseId:guid}/tasks/{taskId:guid}/parent-result/definition")]
-    public async Task<IActionResult> MedicalResultDefinition(Guid caseId, Guid taskId, CancellationToken ct)
+    public async Task<IActionResult> MedicalResultDefinition(Guid caseId, Guid taskId,
+        [FromServices] CaseOperationAuthorizer authorizer, CancellationToken ct)
     {
         RequireEnabled();
         if (!StaffAuthenticationSource.IsValidatedStaffCookie(HttpContext)) return Forbid();
-        return Ok(await tasks.MedicalResultDefinitionAsync(await medical.MedicalActorAsync(User, ct), caseId, taskId, ct));
+        var actor = await authorizer.AuthorizeAsync(caseId, QuestionnaireResultPermissions.Read, CaseRelationship.CaseRead, ct);
+        return Ok(await tasks.MedicalResultDefinitionAsync(actor, caseId, taskId, ct));
     }
 
     private void RequireEnabled()

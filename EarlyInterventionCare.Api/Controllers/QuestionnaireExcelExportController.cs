@@ -7,9 +7,6 @@ using Microsoft.AspNetCore.Mvc.Filters;
 
 namespace EarlyInterventionCare.Api.Controllers;
 
-// Integration gate. Only the isolated harness explicitly discovers this controller.
-// Do not remove until trusted authorization/source adapters and permission rules are integrated.
-[NonController]
 [ApiController, Authorize, QuestionnaireExcelErrors]
 [Route("api/cases/{caseId:guid}/tasks/{taskId:guid}/export.xlsx")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]

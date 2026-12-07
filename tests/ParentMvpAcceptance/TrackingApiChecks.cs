@@ -1,3 +1,4 @@
+using EarlyInterventionCare.Api.Services.Questionnaires;
 using EarlyInterventionCare.Api.Services.Email;
 using System.Security.Claims;
 using System.Text;
@@ -27,7 +28,7 @@ using Microsoft.IdentityModel.Tokens;
 
 internal static class TrackingApiChecks
 {
-    internal static async Task RunAsync(DbContextOptions<ApplicationDbContext> options, Action<bool, string> check, bool caseEditOnly = false)
+    internal static async Task RunAsync(DbContextOptions<ApplicationDbContext> options, Action<bool, string> check, bool caseEditOnly = false, bool resultsOnly = false)
     {
         await using var db = new ApplicationDbContext(options);
         if ((await db.Database.GetAppliedMigrationsAsync()).Any())
@@ -68,6 +69,17 @@ internal static class TrackingApiChecks
         builder.Services.AddScoped<ICaseRelationshipSource, EfAssessmentCaseRelationshipSource>();
         builder.Services.AddSingleton<IAssignmentPersonnelDirectory, EmptyFixtureDirectory>();
         builder.Services.AddStaffCaseOperations();
+        if (resultsOnly)
+        {
+            builder.Services.AddStaffQuestionnaireResults();
+            builder.Services.AddScoped<ParentActorProvider>();
+            builder.Services.AddScoped<ParentConsentService>();
+            builder.Services.AddScoped<ParentTaskWorkflow>();
+            builder.Services.AddScoped<ParentTeacherService>();
+            builder.Services.AddScoped<ParentBindingService>();
+            builder.Services.AddSingleton<QuestionnaireAnswerValidator>();
+            builder.Services.Configure<ParentMvpOptions>(o => { o.Enabled = true; o.UseDynamicQuestionnaireTasks = true; });
+        }
         builder.Services.AddControllers().AddApplicationPart(typeof(CaseContactRecordsController).Assembly);
         var jwt = new JwtOptions { Issuer = "tracking-api", Audience = "tracking-api", ExpirationMinutes = 5 };
         var key = new SymmetricSecurityKey(RandomNumberGenerator.GetBytes(32));
@@ -108,6 +120,14 @@ internal static class TrackingApiChecks
         }
 
         var root = $"/api/cases/{caseId}";
+        if (resultsOnly)
+        {
+            using var noCookies = app.GetTestClient();
+            noCookies.BaseAddress = new Uri(origin);
+            await QuestionnaireResultApiChecks.RunAsync(db, current, other, noCookies, caseId, foreignId,
+                manager, managerRole, medicalRole, new JwtTokenService(jwt, key), check);
+            return;
+        }
         if (caseEditOnly)
         {
             var bindingPath = root + "/parent-binding-status";
@@ -293,7 +313,7 @@ internal static class TrackingApiChecks
             "case status persisted");
     }
 
-    private sealed class EmptyFixtureDirectory : IAssignmentPersonnelDirectory
+    internal sealed class EmptyFixtureDirectory : IAssignmentPersonnelDirectory
     {
         public Task<IReadOnlyList<AssignmentPersonnel>> ListAsync(Guid organizationId, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<AssignmentPersonnel>>([]);

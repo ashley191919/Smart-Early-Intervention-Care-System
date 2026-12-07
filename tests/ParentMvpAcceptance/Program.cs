@@ -75,11 +75,11 @@ var manifestPath = v2 ? v2Target.Manifest! : Environment.GetEnvironmentVariable(
     ?? throw new InvalidOperationException("A test-only manifest path is required.");
 var evidence = new List<object>(); var passed = 0; var failed = 0;
 void Check(bool ok, string label) { evidence.Add(new { label, result = ok ? "PASS" : "FAIL" }); if (ok) passed++; else { failed++; Console.WriteLine("FAIL: " + label); } }
-if (args.Contains("--tracking-api-only") || args.Contains("--case-edit-api-only"))
+if (args.Contains("--tracking-api-only") || args.Contains("--case-edit-api-only") || args.Contains("--results-api-only"))
 {
     if (v2 || File.Exists(manifestPath))
         throw new InvalidOperationException("Tracking API checks require an unused isolated test target.");
-    await TrackingApiChecks.RunAsync(modelOptions, Check, caseEditOnly: args.Contains("--case-edit-api-only"));
+    await TrackingApiChecks.RunAsync(modelOptions, Check, caseEditOnly: args.Contains("--case-edit-api-only"), resultsOnly: args.Contains("--results-api-only"));
     Finish();
     return;
 }
@@ -131,6 +131,10 @@ if (!File.Exists(manifestPath))
     await using var db = new ApplicationDbContext(modelOptions);
     var parentRole = await db.Roles.Where(r => r.Name == "PARENT").Select(r => r.Id).SingleAsync();
     var cmRole = await db.Roles.Where(r => r.Name == "CASE_MANAGER").Select(r => r.Id).SingleAsync();
+    var resultPermission = new EarlyInterventionCare.Api.Models.Authorization.Permission
+        { Id = Guid.NewGuid(), Name = "questionnaire.result.read" };
+    db.Permissions.Add(resultPermission);
+    db.RolePermissions.Add(new() { RoleId = cmRole, PermissionId = resultPermission.Id });
     var now = DateTime.UtcNow;
     db.Organizations.AddRange(new Organization { Id = ids.Organization, Code = "PARENT_ACCEPTANCE", Name = "合成驗收院所", Status = "ACTIVE" },
         new Organization { Id = ids.ForeignOrganization, Code = "PARENT_FOREIGN", Name = "外院合成院所", Status = "ACTIVE" });
@@ -481,6 +485,13 @@ static void AddAcceptanceControllerDependencies(IServiceCollection services)
     services.AddScoped<ParentTaskWorkflow>();
     services.AddScoped<ParentTeacherService>();
     services.AddScoped<CaseAccessService>();
+    services.AddHttpContextAccessor();
+    services.AddStaffCaseOperations();
+    services.AddStaffQuestionnaireResults();
+    services.AddScoped<EarlyInterventionCare.Api.Services.Cases.ICaseRelationshipSource,
+        EarlyInterventionCare.Api.Services.Assignments.EfAssessmentCaseRelationshipSource>();
+    services.AddSingleton<EarlyInterventionCare.Api.Services.Assignments.IAssignmentPersonnelDirectory,
+        TrackingApiChecks.EmptyFixtureDirectory>();
     services.AddScoped<CaseGuardianService>();
     services.AddSingleton<QuestionnaireAnswerValidator>();
     services.AddSingleton<EarlyInterventionCare.Api.Services.IAuditLogService, EarlyInterventionCare.Api.Services.InMemoryAuditLogService>();

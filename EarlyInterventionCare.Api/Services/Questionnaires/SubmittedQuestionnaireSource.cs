@@ -14,7 +14,7 @@ internal sealed record SubmittedQuestionnaire(
 
 // This source enforces Case Scope and submission provenance. Its caller must authenticate Staff
 // and authorize the specific use of the data before reading it.
-internal sealed class SubmittedQuestionnaireSource(ApplicationDbContext db, CaseAccessService caseAccess)
+public sealed class SubmittedQuestionnaireSource(ApplicationDbContext db, CaseAccessService caseAccess)
 {
     internal IQueryable<SubmittedQuestionnaire> Query(CaseActor actor, Guid caseId, Guid taskId,
         string respondentRole, bool includeDevelopmentParentCase = false)
