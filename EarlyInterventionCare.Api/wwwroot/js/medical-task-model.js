@@ -9,7 +9,7 @@
     function toViewModel(dto, caseId) {
         const t = api.taskDto(dto, caseId);
         return Object.freeze({ taskId: t.taskId, caseId: t.caseId, questionnaireVersionId: t.questionnaireVersionId,
-            title: t.questionnaireTitle, version: t.versionNumber, role: { PARENT: "家長", TEACHER: "教師" }[t.respondentRole],
+            respondentRole:t.respondentRole, title: t.questionnaireTitle, version: t.versionNumber, role: { PARENT: "家長", TEACHER: "教師" }[t.respondentRole],
             status: t.taskStatus, statusLabel: labels[t.taskStatus], round: t.assignmentRound,
             required: t.isRequired ? "必要" : "非必要", submittedAt: formatTime(t.submittedAtUtc), result: "未提供" });
     }

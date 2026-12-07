@@ -131,6 +131,8 @@
         let versions = [], generation = 0, busy = false, uncertain = false;
         const manager = () => window.StaffAuth?.getCurrentUser()?.role === "CASE_MANAGER";
         const back = document.querySelector(".assign-back-nav a");
+        const reload=element('button','重新載入問卷與任務');reload.type='button';reload.className='contact-secondary-button';status.after(reload);
+        reload.addEventListener('click',()=>{if(!busy)void load();});
         list.replaceChildren();
         summary.querySelector(".assign-demo-note").remove();
         group.querySelector(".assign-list-head").remove();
@@ -156,9 +158,10 @@
         summary.append(element("h3", "已指派問卷"), tasks);
         const renderTasks = items => tasks.replaceChildren(...(items.length ? items.map(item => element("li",
             [item.questionnaireTitle, item.respondentRole === "PARENT" ? "家長" : "教師",
-                item.versionNumber, "第 " + item.assignmentRound + " 輪", item.taskStatus].join(" · "))) :
+                item.versionNumber, "第 " + item.assignmentRound + " 輪", item.isRequired?"必要":"非必要", item.taskStatus].join(" · "))) :
             [element("li", "尚無指派問卷。")]));
         function updateControls() {
+            reload.disabled=busy;
             chooser.disabled = round.disabled = required.disabled = busy || !manager();
             confirm.disabled = busy || uncertain || !manager() || !chooser.value;
         }
@@ -178,6 +181,7 @@
         }
         back.href = form.querySelector(".assign-secondary-button").href = "case-detail.html?source=api&caseId=" + encodeURIComponent(caseId);
         async function load() {
+            if(busy)return;
             clear();
             const request = generation;
             if (!manager()) { say("僅個管師可指派問卷。"); return; }
@@ -187,7 +191,7 @@
                     client.caseDetail(caseId), client.questionnaireVersions(caseId), client.tasks(caseId)
                 ]);
                 if (request !== generation || !manager()) return;
-                versions = available;
+                uncertain=false;versions = available;
                 const prompt = element("option", "請選擇問卷"); prompt.value = "";
                 chooser.replaceChildren(prompt, ...versions.map(version => {
                     const option = element("option", [version.questionnaireTitle,
@@ -241,7 +245,7 @@
         });
         document.addEventListener("staff-authenticated", load);
         document.addEventListener("staff-permissions-changed", () => {
-            if (!manager()) { clear(); say("請確認醫療登入狀態與指派權限。"); }
+            clear(); say("請確認醫療登入狀態與指派權限後重新載入。");
         });
         window.addEventListener("pagehide", clear);
         if (window.StaffAuth) { void load(); return; }

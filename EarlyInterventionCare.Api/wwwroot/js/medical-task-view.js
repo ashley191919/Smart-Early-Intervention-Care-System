@@ -23,7 +23,7 @@
             summary.textContent = state.completionPhase === "ready" ?
                 `必要已提交 ${state.completion.requiredSubmittedCount} / ${state.completion.requiredTaskCount}` :
                 state.completionPhase === "error" ? "未提供" : "載入中…";
-            const progress = node("section", undefined, "panel"); progress.append(node("h2", "問卷任務統計"));
+            const progress = node("section", undefined, "panel"); progress.append(node("h2", "問卷任務統計（全部輪次）"));
             if (state.completionPhase === "ready") {
                 const c = state.completion, dl = node("dl", undefined, "detail-data-grid");
                 [["已指派任務數", c.totalTaskCount], ["必要任務數", c.requiredTaskCount], ["必要已提交", c.requiredSubmittedCount],
@@ -31,7 +31,7 @@
                     ["必要任務皆已提交", c.allRequiredSubmitted ? "是" : "否"]].forEach(([label, value]) => {
                     const row = node("div"); row.append(node("dt", label), node("dd", value)); dl.append(row);
                 });
-                progress.append(dl, node("p", "以上為服務回傳的任務統計，不代表評估完成或個案結案。"));
+                progress.append(dl, node("p", "以上為全部輪次的服務統計，不代表當輪完成度、評估完成或個案結案。"));
             } else notice(progress, state.completionError?.message || "正在載入問卷統計…", state.completionPhase === "error");
             const records = node("section", undefined, "panel"); records.append(node("h2", "已指派表單紀錄"));
             if (state.phase !== "ready") notice(records, state.error?.message ||
