@@ -9,6 +9,9 @@ public interface ICaseStatusHistoryStore
     /// <summary>Returns null only when the requested Case does not exist.</summary>
     Task<CaseStatusHistoryPageData?> GetPageAsync(Guid caseId, int page, int pageSize,
         CancellationToken ct);
+
+    Task<CaseStatusHistoryPageData?> GetScopedPageAsync(Guid caseId, Guid organizationId,
+        int page, int pageSize, CancellationToken ct) => Task.FromResult<CaseStatusHistoryPageData?>(null);
 }
 
 /// <summary>Internal read model. It deliberately omits ChangedByUserId and navigation data.</summary>
@@ -20,13 +23,23 @@ public sealed record CaseStatusHistoryData(Guid HistoryId, Guid CaseId, string O
 
 public sealed class EfCaseStatusHistoryStore(ApplicationDbContext db) : ICaseStatusHistoryStore
 {
-    public async Task<CaseStatusHistoryPageData?> GetPageAsync(Guid caseId, int page, int pageSize,
-        CancellationToken ct)
-    {
-        var exists = await db.Cases.AsNoTracking().AnyAsync(caseRecord => caseRecord.CaseId == caseId, ct);
-        if (!exists) return null;
+    public Task<CaseStatusHistoryPageData?> GetPageAsync(Guid caseId, int page, int pageSize,
+        CancellationToken ct) => ReadPageAsync(caseId, null, page, pageSize, ct);
 
-        var histories = db.CaseStatusHistories.AsNoTracking().Where(history => history.CaseId == caseId);
+    public Task<CaseStatusHistoryPageData?> GetScopedPageAsync(Guid caseId, Guid organizationId,
+        int page, int pageSize, CancellationToken ct) => ReadPageAsync(caseId, organizationId, page, pageSize, ct);
+
+    private async Task<CaseStatusHistoryPageData?> ReadPageAsync(Guid caseId, Guid? organizationId, int page,
+        int pageSize, CancellationToken ct)
+    {
+        var cases = db.Cases.AsNoTracking().Where(c => c.CaseId == caseId);
+        if (organizationId.HasValue)
+            cases = cases.Where(c => c.OrganizationId == organizationId);
+        if (!await cases.AnyAsync(ct)) return null;
+
+        var histories = db.CaseStatusHistories.AsNoTracking()
+            .Where(history => history.CaseId == caseId && cases.Any(c => c.CaseId == history.CaseId));
+
         var totalCount = await histories.CountAsync(ct);
         var skip = ((long)page - 1) * pageSize;
         if (skip > int.MaxValue)

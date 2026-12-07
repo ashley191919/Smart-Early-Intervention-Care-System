@@ -1,4 +1,5 @@
 using System.Data.Common;
+using EarlyInterventionCare.Api.Services.Cases;
 using EarlyInterventionCare.Api.DTOs.CaseTracking;
 using EarlyInterventionCare.Api.Services.CaseTracking;
 using Microsoft.AspNetCore.Authorization;
@@ -8,8 +9,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EarlyInterventionCare.Api.Controllers;
 
-// Shared schema and trusted authorization are pending.
-[NonController]
 [ApiController, Authorize(Roles = "CASE_MANAGER,MEDICAL_STAFF")]
 [Route("api/cases/{caseId:guid}/follow-up-tasks")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None), FollowUpTaskErrors]
@@ -63,6 +62,7 @@ public sealed class FollowUpTaskErrorsAttribute : Attribute, IActionFilter, IExc
         var (status, code, message) = context.Exception switch
         {
             FollowUpTaskOperationException e => (e.Status, e.Code, e.Message),
+            CaseAccessException e => (e.Status, e.Code, e.Message),
             ContactRecordOperationException e => (e.Status, e.Code, e.Message),
             DbException or DbUpdateException or TimeoutException => (503, "SERVICE_UNAVAILABLE", "後續待辦服務暫時無法使用。"),
             _ => (500, "INTERNAL_ERROR", "無法完成此操作。")

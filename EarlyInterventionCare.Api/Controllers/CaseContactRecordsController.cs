@@ -1,4 +1,5 @@
 using System.Data.Common;
+using EarlyInterventionCare.Api.Services.Cases;
 using EarlyInterventionCare.Api.DTOs.CaseTracking;
 using EarlyInterventionCare.Api.Services.CaseTracking;
 using Microsoft.AspNetCore.Authorization;
@@ -8,8 +9,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EarlyInterventionCare.Api.Controllers;
 
-// Shared schema and trusted authorization are pending.
-[NonController]
 [ApiController, Authorize(Roles = "CASE_MANAGER,MEDICAL_STAFF")]
 [Route("api/cases/{caseId:guid}/contact-records")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None), ContactRecordErrors]
@@ -71,6 +70,7 @@ public sealed class ContactRecordErrorsAttribute : Attribute, IActionFilter, IEx
         if (context.Exception is OperationCanceledException && context.HttpContext.RequestAborted.IsCancellationRequested) return;
         var (status, code, message) = context.Exception switch
         {
+            CaseAccessException e => (e.Status, e.Code, e.Message),
             ContactRecordOperationException e => (e.Status, e.Code, e.Message),
             DbException or DbUpdateException or TimeoutException => (503, "SERVICE_UNAVAILABLE", "聯絡紀錄服務暫時無法使用。"),
             _ => (500, "INTERNAL_ERROR", "無法完成此操作。")

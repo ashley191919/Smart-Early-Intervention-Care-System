@@ -9,7 +9,8 @@ namespace EarlyInterventionCare.Api.Services.Cases;
 public enum CaseRelationship
 {
     CaseManagement,
-    ActiveAssessmentAssignment
+    ActiveAssessmentAssignment,
+    CaseRead
 }
 
 /// <summary>Server-side lookup for a current persisted actor-to-case relationship.</summary>
@@ -50,11 +51,18 @@ public sealed class CaseOperationAuthorizer(
 
         if (!Enum.IsDefined(relationship) ||
             !await cases.ReadableCases(actor).AnyAsync(c => c.CaseId == caseId, ct) ||
-            !(relationship == CaseRelationship.CaseManagement
-                ? actor.Role == StaffSessionAuthorization.CaseManagerRole
-                : await relationships.HasRelationshipAsync(actor, caseId, relationship, ct)))
+            !await HasRelationshipAsync(actor, caseId, relationship, ct))
             throw new CaseAccessException("CASE_NOT_FOUND", 404, "找不到個案。");
 
         return actor;
+    }
+
+    private Task<bool> HasRelationshipAsync(CaseActor actor, Guid caseId, CaseRelationship relationship, CancellationToken ct)
+    {
+        var manager = actor.Role == StaffSessionAuthorization.CaseManagerRole;
+        if (relationship == CaseRelationship.CaseManagement || relationship == CaseRelationship.CaseRead && manager)
+            return Task.FromResult(manager);
+
+        return relationships.HasRelationshipAsync(actor, caseId, CaseRelationship.ActiveAssessmentAssignment, ct);
     }
 }

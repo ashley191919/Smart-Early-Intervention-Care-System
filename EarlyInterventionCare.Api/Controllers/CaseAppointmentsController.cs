@@ -1,4 +1,5 @@
 using System.Data.Common;
+using EarlyInterventionCare.Api.Services.Cases;
 using EarlyInterventionCare.Api.DTOs.CaseTracking;
 using EarlyInterventionCare.Api.Services.CaseTracking;
 using Microsoft.AspNetCore.Authorization;
@@ -8,8 +9,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EarlyInterventionCare.Api.Controllers;
 
-// Shared schema and trusted authorization are pending.
-[NonController]
 [ApiController, Authorize(Roles = "CASE_MANAGER,MEDICAL_STAFF")]
 [Route("api/cases/{caseId:guid}/appointments")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None), AppointmentErrors]
@@ -64,6 +63,7 @@ public sealed class AppointmentErrorsAttribute : Attribute, IActionFilter, IExce
         var (status, code, message) = context.Exception switch
         {
             AppointmentOperationException e => (e.Status, e.Code, e.Message),
+            CaseAccessException e => (e.Status, e.Code, e.Message),
             ContactRecordOperationException e => (e.Status, e.Code, e.Message),
             DbException or DbUpdateException or TimeoutException => (503, "SERVICE_UNAVAILABLE", "預約服務暫時無法使用。"),
             _ => (500, "INTERNAL_ERROR", "無法完成此操作。")

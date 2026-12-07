@@ -3,8 +3,7 @@ using System.Security.Claims;
 namespace EarlyInterventionCare.Api.Services.Cases;
 
 /// <summary>
-/// Authorizes a status write against an actual Case-to-user scope. Role claims alone
-/// are deliberately insufficient because this project has not yet modelled that scope.
+/// Authorizes a status write using trusted Case scope and operation permission.
 /// </summary>
 public interface ICaseStatusAccessAuthorizer
 {
@@ -14,6 +13,8 @@ public interface ICaseStatusAccessAuthorizer
 
 public sealed record CaseStatusAccessDecision(bool Allowed, string Code, string Message)
 {
+    public Guid? OrganizationId { get; init; }
+
     public static CaseStatusAccessDecision Denied(string code, string message) => new(false, code, message);
     public static CaseStatusAccessDecision Granted() => new(true, string.Empty, string.Empty);
 }

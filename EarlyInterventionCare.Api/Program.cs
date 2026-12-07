@@ -185,7 +185,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 builder.Services.AddPermissionAuthorization();
-builder.Services.AddAuthorization(options => options.AddFirstBatchPermissionPolicies());
+builder.Services.AddAuthorization(options => options.AddFirstBatchPermissionPolicies().AddTrackingPermissionPolicies());
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseMySql(
@@ -213,20 +213,13 @@ builder.Services.TryAddScoped<EarlyInterventionCare.Api.Services.Questionnaires.
 builder.Services.TryAddScoped<EarlyInterventionCare.Api.Services.Questionnaires.TeacherQuestionnaireWorkflowService>();
 builder.Services.AddScoped<AuthenticationService>();
 builder.Services.AddScoped<CaseAccessService>();
-builder.Services.AddScoped<CaseOperationAuthorizer>();
+builder.Services.AddStaffCaseOperations();
 builder.Services.AddScoped<IAssignmentStore, EfAssignmentStore>();
 builder.Services.AddScoped<ICaseRelationshipSource, EfAssessmentCaseRelationshipSource>();
 builder.Services.AddScoped<IAssignmentPersonnelDirectory, UnconfiguredAssignmentPersonnelDirectory>();
 builder.Services.AddScoped<CaseGuardianService>();
 builder.Services.AddScoped<IAuthenticationService>(serviceProvider =>
     serviceProvider.GetRequiredService<AuthenticationService>());
-builder.Services.AddScoped<ICaseStatusActorContext, HttpContextCaseStatusActorContext>();
-builder.Services.AddScoped<ICaseStatusStore, EfCaseStatusStore>();
-builder.Services.AddSingleton<ICaseStatusAccessAuthorizer, DenyAllCaseStatusAccessAuthorizer>();
-builder.Services.AddScoped<CaseStatusService>();
-builder.Services.AddScoped<ICaseStatusHistoryStore, EfCaseStatusHistoryStore>();
-builder.Services.AddScoped<CaseStatusHistoryQueryService>();
-builder.Services.AddSingleton<ICaseStatusHistoryAccessAuthorizer, DenyAllCaseStatusHistoryAccessAuthorizer>();
 builder.Services.AddScoped<EarlyInterventionCare.Api.Services.Questionnaires.IQuestionnaireStore,
     EarlyInterventionCare.Api.Services.Questionnaires.EfQuestionnaireStore>();
 builder.Services.AddScoped<EarlyInterventionCare.Api.Services.Questionnaires.QuestionnaireService>();

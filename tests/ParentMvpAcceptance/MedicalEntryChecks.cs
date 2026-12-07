@@ -151,10 +151,10 @@ internal static class MedicalEntryChecks
         return id;
     }
 
-    private static HttpClient NewClient(TestServer server) =>
+    internal static HttpClient NewClient(TestServer server) =>
         new(new StaffCookieHandler(server.CreateHandler())) { BaseAddress = new Uri(Origin) };
 
-    private static async Task<HttpResponseMessage> SendAsync(HttpClient client, HttpMethod method, string path,
+    internal static async Task<HttpResponseMessage> SendAsync(HttpClient client, HttpMethod method, string path,
         object? body, string? origin, string? csrf = null)
     {
         using var request = new HttpRequestMessage(method, path);

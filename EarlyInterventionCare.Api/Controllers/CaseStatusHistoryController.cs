@@ -13,7 +13,7 @@ namespace EarlyInterventionCare.Api.Controllers;
 public sealed class CaseStatusHistoryController(CaseStatusHistoryQueryService service,
     ICaseStatusHistoryAccessAuthorizer accessAuthorizer) : ControllerBase
 {
-    [HttpGet("{caseId}/status-history")]
+    [HttpGet("{caseId}/status-history"), Authorize(Policy = "Permission:case.status_history.read")]
     [ProducesResponseType(typeof(CaseStatusHistoryPageResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -44,7 +44,7 @@ public sealed class CaseStatusHistoryController(CaseStatusHistoryQueryService se
             });
         }
 
-        var result = await service.GetPageAsync(caseId, page, pageSize, ct);
+        var result = await service.GetPageAsync(caseId, page, pageSize, ct, access.OrganizationId);
         var items = result.Items.Select(item => new CaseStatusHistoryItemResponse(item.HistoryId, item.CaseId,
             item.OldStatus, item.NewStatus, item.ChangedAtUtc, item.TriggerSource,
             access.CanViewReason ? item.Reason : null)).ToArray();

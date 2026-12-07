@@ -12,7 +12,9 @@ public sealed class CaseStatusErrorsAttribute : ExceptionFilterAttribute
 {
     public override void OnException(ExceptionContext context)
     {
-        if (context.Exception is CaseStatusOperationException operation)
+        if (context.Exception is CaseAccessException access)
+            context.Result = Error(context, access.Status, access.Code, access.Message);
+        else if (context.Exception is CaseStatusOperationException operation)
             context.Result = Error(context, operation.Status, operation.Code, operation.Message);
         else if (context.Exception is CaseStatusHistoryQueryOperationException historyOperation)
             context.Result = Error(context, historyOperation.Status, historyOperation.Code, historyOperation.Message);
@@ -36,7 +38,7 @@ public sealed class CaseStatusErrorsAttribute : ExceptionFilterAttribute
 public sealed class CaseStatusController(CaseStatusService service,
     ICaseStatusAccessAuthorizer accessAuthorizer) : ControllerBase
 {
-    [HttpPatch("{caseId:guid}/status")]
+    [HttpPatch("{caseId:guid}/status"), Authorize(Policy = "Permission:case.status.update")]
     [ProducesResponseType(typeof(ChangeCaseStatusResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -47,7 +49,6 @@ public sealed class CaseStatusController(CaseStatusService service,
     public async Task<ActionResult<ChangeCaseStatusResponse>> ChangeStatus(Guid caseId,
         [FromBody] ChangeCaseStatusRequest request, CancellationToken ct)
     {
-        // The default implementation denies every request until a trusted Case scope is available.
         var access = await accessAuthorizer.AuthorizeChangeAsync(User, caseId, ct);
         if (!access.Allowed)
         {
@@ -59,7 +60,7 @@ public sealed class CaseStatusController(CaseStatusService service,
             });
         }
 
-        var result = await service.ChangeManuallyAsync(caseId, request.NewStatus, request.Reason, ct);
+        var result = await service.ChangeManuallyAsync(caseId, request.NewStatus, request.Reason, ct, access.OrganizationId);
         return Ok(new ChangeCaseStatusResponse(result.CaseId, result.OldStatus, result.NewStatus,
             result.ChangedAtUtc, result.HistoryId, result.Reason));
     }

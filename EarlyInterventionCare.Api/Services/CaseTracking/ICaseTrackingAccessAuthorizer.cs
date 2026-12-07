@@ -12,7 +12,7 @@ public sealed record CaseTrackingAccess(Guid CaseId, Guid ActorUserId, Guid Orga
 /// Must verify current ACTIVE User/Organization, medical eligibility, operation-specific Case scope
 /// and assignment rules. ReadableCases does NOT establish write authorization. Throw a safe
 /// ContactRecordOperationException on denial; invisible and absent Cases must both return 404.
-/// A granted scope must match the sole authenticated userId. No production grant adapter exists yet.
+/// A granted scope must match the sole authenticated userId.
 /// </summary>
 public interface ICaseTrackingAccessAuthorizer
 {

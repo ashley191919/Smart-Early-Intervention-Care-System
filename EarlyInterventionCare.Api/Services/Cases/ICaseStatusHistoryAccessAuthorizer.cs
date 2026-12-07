@@ -3,8 +3,7 @@ using System.Security.Claims;
 namespace EarlyInterventionCare.Api.Services.Cases;
 
 /// <summary>
-/// Separates history read scope from status-write scope. A future implementation must
-/// verify Case assignment/organization data; a role claim alone is not sufficient.
+/// Authorizes history reads separately from status writes and controls reason disclosure.
 /// </summary>
 public interface ICaseStatusHistoryAccessAuthorizer
 {
@@ -15,6 +14,8 @@ public interface ICaseStatusHistoryAccessAuthorizer
 public sealed record CaseStatusHistoryAccessDecision(bool Allowed, bool CanViewReason, string Code,
     string Message)
 {
+    public Guid? OrganizationId { get; init; }
+
     public static CaseStatusHistoryAccessDecision Denied(string code, string message) => new(false, false, code, message);
     public static CaseStatusHistoryAccessDecision Granted(bool canViewReason) => new(true, canViewReason, string.Empty, string.Empty);
 }

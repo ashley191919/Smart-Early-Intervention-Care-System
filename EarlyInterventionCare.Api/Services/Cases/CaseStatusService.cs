@@ -22,7 +22,7 @@ public sealed class CaseStatusService(ICaseStatusStore store, ICaseStatusActorCo
     /// from the authenticated server-side context, never from caller-supplied input.
     /// </summary>
     public async Task<CaseStatusChangeResult> ChangeManuallyAsync(Guid caseId, string? targetStatus,
-        string? reason, CancellationToken ct = default)
+        string? reason, CancellationToken ct = default, Guid? organizationId = null)
     {
         if (caseId == Guid.Empty) throw Error("INVALID_INPUT", "個案識別碼無效。", 400);
         var changedByUserId = actorContext.GetAuthenticatedUserId();
@@ -31,7 +31,7 @@ public sealed class CaseStatusService(ICaseStatusStore store, ICaseStatusActorCo
             throw Error("AUTHENTICATED_USER_REQUIRED", "需要有效登入身分。", 401);
 
         await using var transaction = await store.OpenAsync(caseId, ct);
-        if (transaction is null) throw Error("CASE_NOT_FOUND", "找不到個案。", 404);
+        if (transaction is null || organizationId.HasValue && transaction.Case.OrganizationId != organizationId) throw Error("CASE_NOT_FOUND", "找不到個案。", 404);
 
         var oldStatus = transaction.Case.CaseStatus;
         if (!CaseStatusPolicy.CanManuallyTransition(oldStatus, targetStatus))
