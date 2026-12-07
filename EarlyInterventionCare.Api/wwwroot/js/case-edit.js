@@ -1,6 +1,15 @@
 (() => {
     "use strict";
 
+    // A real Case route must never load or save a Demo record while PUT is unconfirmed.
+    const candidateParams = new URLSearchParams(window.location.search);
+    if (window.MedicalApiConfig?.caseSource === "api" || candidateParams.has("source") || candidateParams.has("caseId")) {
+        const notice = document.getElementById("case-edit-load-feedback");
+        if (notice) { notice.hidden = false; notice.textContent = "目前無法使用此個案的編輯功能，請返回個案資料。"; }
+        const back = document.getElementById("edit-back-link");
+        if (back) { back.textContent = "← 返回個案管理"; back.href = "cases.html?source=api"; }
+        return;
+    }
     // Fictional fixtures from the two case-detail Demo pages, never real patient data.
     // No persistence or cross-page updates. A future API must authorize the case and fields,
     // repeat validation, and audit changes to identifiers and management information.
@@ -44,6 +53,14 @@
     form.querySelector("#edit-cancel-link").href = demo.detailHref;
     form.querySelector("#caseId").value = demo.caseId;
     fields.forEach((field) => { field.value = demo[field.id]; });
+    // This is still a non-persisting fixture form. Permission affects only its status field;
+    // no case.update contract is inferred for the other fields or the save button.
+    function resetUnauthorizedStatus() {
+        if (window.StaffAuth?.hasPermission("case.status.update") !== true) {
+            form.querySelector("#status").value = demo.status;
+        }
+    }
+    document.addEventListener("staff-permissions-changed", resetUnauthorizedStatus);
 
     // Use the same national-ID letter mapping and checksum as case-create.js.
     const nationalIdLetterCodes = {
@@ -134,6 +151,8 @@
     birthDate.addEventListener("focus", updateBirthDateLimit);
     form.addEventListener("submit", (event) => {
         event.preventDefault();
+        if (window.MedicalDemoAccess?.active && !window.MedicalDemoAccess.can("case.edit", window.MedicalDemoAccess.caseId)) return;
+        resetUnauthorizedStatus();
         fields.forEach((field) => normalizeField(field));
         const invalidFields = fields.filter((field) => !validateField(field));
         feedback.classList.toggle("is-error", invalidFields.length > 0);

@@ -1,0 +1,12 @@
+'use strict';
+const {id,user,assignment,actor,utc}=require('./MedicalTestIds.cjs');
+function assignments({paged=false}={}){let revision=0,history=[],writes=0,status=0;const current=()=>history.filter(h=>h.revokedAtUtc===null),data=()=>({caseId:id,revision,current:current(),history:structuredClone(history)});const people=paged?Array.from({length:21},(_,i)=>({userId:'20000000-0000-4000-8000-'+String(i+1).padStart(12,'0'),displayName:'合成醫師'+(i+1),professionalType:'DOCTOR',specialty:'兒童發展'})):[{userId:user,displayName:'合成醫師',professionalType:'DOCTOR',specialty:'兒童發展'}];
+ const handler=async(req,res,url)=>{let body='';for await(const chunk of req)body+=chunk;const json=(code,data)=>{res.writeHead(code,{'Content-Type':'application/json'});res.end(JSON.stringify(data));};if(status)return json(status,{code:'SYNTHETIC_ERROR'});
+  if(url.pathname.endsWith('/candidates')){const term=url.searchParams.get('search')||'',page=Number(url.searchParams.get('page')||1);return json(200,people.filter(p=>p.displayName.includes(term)||p.specialty.includes(term)).slice((page-1)*20,page*20));}
+  if(req.method==='GET')return json(200,url.pathname.endsWith('/history')?{caseId:id,revision,history}:data());
+  const value=JSON.parse(body);if(value.expectedRevision!==revision)return json(409,{code:'REVISION_CONFLICT'});writes++;revision++;
+  if(url.pathname.endsWith('/revoke'))history=history.map(h=>h.revokedAtUtc===null&&url.pathname.endsWith('/'+h.assignmentId+'/revoke')?{...h,revokedAtUtc:utc,revokedByUserId:actor,revokedRevision:revision}:h);
+  else if(req.method==='POST')history.push({assignmentId:'30000000-0000-4000-8000-'+String(revision).padStart(12,'0'),evaluatorUserId:value.evaluatorUserId,assignedByUserId:actor,assignedAtUtc:utc,assignedRevision:revision,revokedByUserId:null,revokedAtUtc:null,revokedRevision:null});
+  else if(req.method==='PUT'){const desired=new Set(value.evaluatorUserIds);history=history.map(h=>h.revokedAtUtc===null&&!desired.has(h.evaluatorUserId)?{...h,revokedAtUtc:utc,revokedByUserId:actor,revokedRevision:revision}:h);value.evaluatorUserIds.filter(u=>!current().some(h=>h.evaluatorUserId===u)).forEach((u,i)=>history.push({assignmentId:'31000000-0000-4000-8000-'+String(revision*100+i).padStart(12,'0'),evaluatorUserId:u,assignedByUserId:actor,assignedAtUtc:utc,assignedRevision:revision,revokedByUserId:null,revokedAtUtc:null,revokedRevision:null}));}
+  return json(200,data());};return {handler,data,people,writes:()=>writes,status:s=>status=s};}
+module.exports={id,user,assignment,actor,utc,assignments};

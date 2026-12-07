@@ -4,7 +4,23 @@
     const main = document.querySelector(".case-detail-content");
     if (!main) return;
     const model = window.MedicalCases, route = window.MedicalCaseMode;
+    let taskView = null, bindingController = null;
+    let sessionGeneration = 0;
+    let clearingPermissions = false;
     const client = window.MedicalApi.createClient();
+    const taskStore = window.MedicalTasks.createStore(window.MedicalTasks.createApiAdapter(client), {
+        onChange: state => {
+            if (taskView) taskView(state);
+            // StaffAuth may clear permissions before returning a failed HTTP response.
+            // Keep the safe error visible after clearing the entire Case, never preserve clinical rows.
+            if (state.phase === "error" && state.error?.status !== 401 && !window.StaffAuth?.getCurrentUser()) store.fail(state.error);
+        },
+        canRead: () => Boolean(window.StaffAuth?.getCurrentUser())
+    });
+    function loadTasks() {
+        if (!window.StaffAuth?.getCurrentUser()) void window.StaffAuth?.requireStaffSession();
+        else void taskStore.load(route.caseId);
+    }
     const node = (tag, text, className) => {
         const element = document.createElement(tag);
         if (text !== undefined) element.textContent = text;
@@ -19,6 +35,10 @@
         section.append(dl); return section;
     }
     function render(data) {
+        bindingController?.dispose(); bindingController = null;
+        taskView = null;
+        if (clearingPermissions) taskStore.clearData();
+        else taskStore.invalidate();
         main.replaceChildren(); main.setAttribute("aria-busy", String(data.phase === "loading"));
         const back = node("nav", undefined, "detail-back-nav"), link = node("a", "← 返回個案管理");
         link.href = "cases.html?source=api"; back.append(link); main.append(back);
@@ -72,17 +92,43 @@
         basic.append(panel("兒童基本資料", [["姓名", value.name], ["性別", value.sex], ["出生日期", value.birthDate], ["身分證字號", value.nationalId], ["聯絡地址", value.address]]),
             panel("家長／主要聯絡人", [["聯絡人姓名", value.contactName], ["與兒童關係", value.relationship], ["手機號碼", value.phone], ["電子郵件", value.email]]));
         panels[0].append(basic);
-        window.MedicalParentBinding?.mount(panels[0]);
+        const bindingCard = window.MedicalParentBinding.mount(panels[0]);
+        if (window.MedicalParentBindingController && window.MedicalParentBindingCandidate) {
+            const invitationTransport = window.MedicalParentBindingCandidate.createCandidateClient({
+                allowCandidateRequests: true, cookieFetch: (...args) => window.StaffAuth.cookieFetch(...args)
+            });
+            bindingController = window.MedicalParentBindingController.attach(bindingCard, {
+                enabled: true, client: { async issue(...args) {
+                    try { return await invitationTransport.issue(...args); }
+                    catch (error) {
+                        // StaffAuth clears stale identity/Case on failed HTTP; keep a safe action error visible.
+                        if (!window.StaffAuth?.getCurrentUser()) {
+                            store.fail(error);
+                            const feedback = main.querySelector(".panel p");
+                            if (feedback && error instanceof window.MedicalParentBindingCandidate.CandidateError) feedback.textContent = error.message;
+                        }
+                        throw error;
+                    }
+                } }, getContext: () => {
+                    const user = window.StaffAuth?.getCurrentUser();
+                    if (!user || user.role !== "CASE_MANAGER" || !window.MedicalApi.uuid(value.guardianId)) return null;
+                    return { caseId: value.id, guardianId: value.guardianId, role: user.role,
+                        sessionKey: user.userId + ":" + sessionGeneration };
+                }
+            });
+        }
         panels[1].append(panel("追蹤摘要", [["聯絡紀錄", model.missing], ["預約資訊", model.missing], ["後續待辦", model.missing]]));
         panels[3].append(panel("評估人員分配", [["狀態", "目前無法使用此功能。"]]));
         main.append(tabs, ...panels); activate(0);
-        const forms = panel("表單紀錄", [["狀態", model.missing]]);
+        const records = node("div");
         if (window.StaffAuth?.getCurrentUser()?.role === "CASE_MANAGER" && window.MedicalApi.uuid(value.id)) {
             const assign = node("a", "指派表單", "primary-button");
             assign.href = "form-assign.html?source=api&caseId=" + encodeURIComponent(value.id);
-            forms.append(assign);
+            panels[2].append(assign);
         }
-        panels[2].append(forms);
+        panels[2].append(records);
+        taskView = window.MedicalTaskView.mount(records, summary.children[1].querySelector("strong"), loadTasks);
+        loadTasks();
     }
     const store = model.createStore(model.createApiAdapter(client), {
         onChange: render, canRead: () => Boolean(window.StaffAuth?.getCurrentUser())
@@ -95,8 +141,11 @@
     if (window.StaffAuth?.getCurrentUser()) load();
     document.addEventListener("staff-authenticated", load);
     document.addEventListener("staff-permissions-changed", () => {
+        sessionGeneration++;
+        bindingController?.refresh();
         if (!window.StaffAuth?.getCurrentUser()) {
-            store.clearData();
+            clearingPermissions = true;
+            try { store.clearData(); } finally { clearingPermissions = false; }
         }
     });
     window.addEventListener("pagehide", () => store.invalidate());

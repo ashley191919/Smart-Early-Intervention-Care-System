@@ -175,3 +175,16 @@
         padding-top: 20px;
     }
 }
+
+/* Shared login dialog treatment, scoped to avoid changing the login layout. */
+.staff-faq-trigger { padding: 0; border: 0; background: transparent; text-align: center; }
+#staff-faq-dialog { width: min(560px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 28px; border: 1px solid #e1e7e6; border-radius: 20px; color: var(--text-primary); box-shadow: 0 20px 70px #1f29372b; overflow-y: auto; overflow-wrap: anywhere; }
+#staff-faq-dialog::backdrop { background: #243a3c66; }
+#staff-faq-dialog .dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+#staff-faq-dialog h2 { margin: 0; color: var(--brand-teal-dark); font-size: 20px; }
+#staff-faq-dialog .close-button { flex-shrink: 0; background: transparent; border: 0; padding: 0 4px; font-size: 28px; line-height: 1; color: var(--brand-teal-dark); }
+.staff-faq-content { margin: 20px 0 24px; font-size: 14px; line-height: 1.8; }
+.staff-faq-content h3 { margin: 20px 0 4px; font-size: 16px; color: var(--brand-teal-dark); }
+.staff-faq-content p { margin: 0; }
+#staff-faq-dialog button:focus-visible, .staff-faq-trigger:focus-visible { outline: 3px solid var(--brand-teal-dark); outline-offset: 3px; }
+@media (max-width: 560px) { #staff-faq-dialog { padding: 20px; } }
