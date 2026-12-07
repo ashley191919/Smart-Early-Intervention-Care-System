@@ -22,6 +22,11 @@ if (EF.IsDesignTime)
 {
     return;
 }
+if (args.Contains(EarlyInterventionCare.Api.Services.Questionnaires.SyntheticQuestionnaireImport.Command))
+{
+    Environment.ExitCode = await EarlyInterventionCare.Api.Services.Questionnaires.SyntheticQuestionnaireImport.RunAsync(args);
+    return;
+}
 if (args.Contains("--verify-db-read") && args.Contains("--create-dev-user"))
 {
     Console.WriteLine("Only one database utility mode may be selected.");

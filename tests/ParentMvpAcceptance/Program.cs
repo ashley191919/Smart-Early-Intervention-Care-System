@@ -152,6 +152,12 @@ if (!File.Exists(manifestPath))
     await db.SaveChangesAsync();
     if (!medicalEntry) await File.WriteAllTextAsync(manifestPath, JsonSerializer.Serialize(ids, jsonOptions));
 }
+if (args.Contains("--questionnaire-import-only"))
+{
+    await SyntheticQuestionnaireImportChecks.RunAsync(modelOptions, ids, Check);
+    Finish();
+    return;
+}
 if (args.Contains("--submitted-source-only"))
 {
     await SubmittedQuestionnaireSourceChecks.RunAsync(modelOptions, ids, Check);

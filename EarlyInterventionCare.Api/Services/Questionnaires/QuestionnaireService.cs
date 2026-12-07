@@ -21,7 +21,7 @@ public sealed class QuestionnaireService(IQuestionnaireStore store, TimeProvider
     public async Task<IReadOnlyList<QuestionnaireSummary>> ListAssignableAsync(CancellationToken ct) =>
         (await store.ListAsync(ct, IsFormalVersion)).Where(form => form.Versions.Count > 0).ToArray();
 
-    private bool IsFormalVersion(QuestionnaireVersion version)
+    internal bool IsFormalVersion(QuestionnaireVersion version)
     {
         if (version.VersionStatus != "PUBLISHED" || version.RespondentRole is not ("PARENT" or "TEACHER"))
             return false;
