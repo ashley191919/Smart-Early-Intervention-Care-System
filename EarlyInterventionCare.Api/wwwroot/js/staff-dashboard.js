@@ -23,15 +23,31 @@
     const params = new URLSearchParams(location.search);
     const apiMode = window.MedicalApiConfig?.caseSource === "api" || params.has("source") || params.has("caseId");
     if (apiMode) {
-        // There is no approved aggregate/reminder producer yet. Never infer totals from
-        // a paginated Case response or show fixture counts as official statistics.
+        // Clear static fixtures before the authenticated snapshot is loaded.
         document.querySelectorAll(".dashboard-stat-value").forEach(value => { value.textContent = "未提供"; });
         panel.querySelector("#todo-list").replaceChildren();
         panel.querySelectorAll(".todo-filter").forEach(button => { button.disabled = true; });
         panel.querySelector(".todo-result-count").textContent = "未提供";
         panel.querySelector(".todo-filter-hint").textContent = "";
         const empty = panel.querySelector(".todo-empty");
-        empty.textContent = "提醒資料尚未提供"; empty.hidden = false;
+        empty.textContent = "正在確認儀表板權限…"; empty.hidden = false;
+        if(!window.MedicalDashboardData)return;
+        let controller=null,generation=0;
+        const context=()=>{const user=window.StaffAuth?.getCurrentUser();return user?{sessionKey:user.userId+':'+generation,canReadDashboard:window.StaffAuth.hasPermission('case.dashboard.read')}:null;};
+        function clear(){generation++;controller?.dispose();controller=null;}
+        function mount(){
+            clear();
+            if(!context()?.canReadDashboard){empty.textContent='您沒有查閱儀表板的權限。';return;}
+            const snapshotReader=window.MedicalDashboardData.createSnapshotReader({cookieFetch:(...args)=>window.StaffAuth.cookieFetch(...args)});
+            controller=window.MedicalDashboardData.attach(document,{enabled:true,getContext:context,
+                client:window.MedicalDashboardData.createClient({enabled:true,snapshotReader})});
+        }
+        document.addEventListener('staff-authenticated',mount);
+        document.addEventListener('staff-permissions-changed',()=>{
+            clear();empty.textContent=window.StaffAuth?.getPermissionState()==='forbidden'?'您沒有查閱儀表板的權限。':'無法載入儀表板，請確認登入狀態後重新查詢。';
+        });
+        window.addEventListener('pagehide',clear);
+        if(window.StaffAuth?.getCurrentUser())mount();
         return;
     }
     const caseButtons = Array.from(panel.querySelectorAll("[data-filter-case-status]"));

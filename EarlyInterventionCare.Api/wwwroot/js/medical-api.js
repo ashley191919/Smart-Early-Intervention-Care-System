@@ -115,7 +115,7 @@
         const prefix = base.pathname.replace(/\/$/, "");
         function resolve(path) {
             // Fixed API paths only; no redirects, encoded traversal, Demo, or credential-bearing URLs.
-            if (typeof path !== "string" || !path.startsWith("/api/") || /[#%\\]/.test(path) ||
+            if (typeof path !== "string" || !path.startsWith("/api/") || /[#\\]/.test(path) || /%/.test(path.split("?")[0]) ||
                 /^\/api\/medical-demo(?:\/|\?|$)/.test(path) || path.split("?")[0].split("/").some(p => p === "." || p === ".."))
                 throw new MedicalApiError(0, "API_ORIGIN_NOT_APPROVED");
             return prefix + path;

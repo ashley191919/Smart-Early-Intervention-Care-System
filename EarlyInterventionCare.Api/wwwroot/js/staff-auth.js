@@ -6,7 +6,7 @@
     const errorArea = document.querySelector("[data-staff-auth-error]");
     // Recognized presentation codes only; the server supplies grants and enforces Case scope.
     const registeredPermissions = new Set([
-        "case.read", "case.update", "case.status.update", "case.status_history.read", "questionnaire.task.read",
+        "case.dashboard.read", "case.read", "case.update", "case.status.update", "case.status_history.read", "questionnaire.task.read",
         "case.contact_record.read", "case.contact_record.create", "case.appointment.read", "case.appointment.write",
         "case.follow_up_task.read", "case.follow_up_task.write", "questionnaire.result.read", "form.export"
     ]);

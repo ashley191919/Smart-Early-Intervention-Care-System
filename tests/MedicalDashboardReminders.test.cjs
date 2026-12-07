@@ -120,7 +120,7 @@ test('formal mode clears every Demo row and disables status filters without fall
     for (const options of [{ api: true }, { search: '?source=api' }, { search: '?source=invalid' }, { search: '?caseId=invalid' }]) {
         const page = mount(options);
         assert.equal(page.list.children.length, 0);
-        assert.equal(page.empty.textContent, '提醒資料尚未提供');
+        assert.equal(page.empty.textContent, '正在確認儀表板權限…');
         assert.equal(page.empty.hidden, false);
         assert(page.statuses.every(b => b.disabled));
         assert.deepEqual(page.values.map(v => v.textContent), ['未提供', '未提供', '未提供', '未提供']);
