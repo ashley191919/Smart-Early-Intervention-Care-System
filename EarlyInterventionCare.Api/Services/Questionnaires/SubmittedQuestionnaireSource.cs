@@ -19,7 +19,7 @@ public sealed class SubmittedQuestionnaireSource(ApplicationDbContext db, CaseAc
     internal IQueryable<SubmittedQuestionnaire> Query(CaseActor actor, Guid caseId, Guid taskId,
         string respondentRole, bool includeDevelopmentParentCase = false)
     {
-        var cases = caseAccess.ReadableCases(actor);
+        var cases = caseAccess.TenantCases(actor);
         if (!includeDevelopmentParentCase || respondentRole != "PARENT")
             cases = cases.Where(c => c.CaseId != CoreDevelopmentSeed.CaseId);
 

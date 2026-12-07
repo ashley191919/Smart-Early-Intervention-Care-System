@@ -24,9 +24,14 @@ public sealed class CaseErrorsAttribute : ExceptionFilterAttribute
 public sealed class CasesController(CaseAccessService access, CaseGuardianService service) : ControllerBase
 {
     [HttpGet("api/cases")]
-    public async Task<IActionResult> List(int page = 1, int pageSize = 20, CancellationToken ct = default) => Ok(await service.ListAsync(await access.MedicalActorAsync(User, ct), page, pageSize, ct));
+    public async Task<IActionResult> List([FromServices] CaseOperationAuthorizer authorizer,
+        int page = 1, int pageSize = 20, CancellationToken ct = default)
+        => Ok(await service.ListAsync(await authorizer.AuthorizeReadScopeAsync("case.read", ct), page, pageSize, ct));
+
     [HttpGet("api/cases/{caseId:guid}")]
-    public async Task<IActionResult> Detail(Guid caseId, CancellationToken ct) => Ok(await service.DetailAsync(await access.MedicalActorAsync(User, ct), caseId, ct));
+    public async Task<IActionResult> Detail(Guid caseId, [FromServices] CaseOperationAuthorizer authorizer, CancellationToken ct)
+        => Ok(await service.DetailAsync(await authorizer.AuthorizeReadScopeAsync("case.read", ct), caseId, ct));
+
     [HttpPost("api/cases")]
     public async Task<IActionResult> Create(CaseCreateInput input, CancellationToken ct) { var c = await service.CreateAsync(await access.MedicalActorAsync(User, ct), input, ct); return CreatedAtAction(nameof(Detail), new { caseId = c.CaseId }, c); }
 
@@ -47,9 +52,9 @@ public sealed class CasesController(CaseAccessService access, CaseGuardianServic
     }
 
     [HttpGet("api/guardians")]
-    public async Task<IActionResult> Contacts(int page = 1, int pageSize = 20, CancellationToken ct = default)
+    public async Task<IActionResult> Contacts([FromServices] CaseOperationAuthorizer authorizer, int page = 1, int pageSize = 20, CancellationToken ct = default)
     {
-        var actor = await access.MedicalActorAsync(User, ct);
+        var actor = await authorizer.AuthorizeActorAsync("case.read", ct);
         return Ok(await service.ContactListAsync(actor, page, pageSize, ct));
     }
 }

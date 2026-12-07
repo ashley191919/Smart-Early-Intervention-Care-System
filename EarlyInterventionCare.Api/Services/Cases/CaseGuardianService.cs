@@ -25,11 +25,10 @@ public sealed class CaseGuardianService(ApplicationDbContext db, CaseAccessServi
         var today = DateOnly.FromDateTime(Now.AddHours(8));
         if (input.BirthDate == default || input.BirthDate > today || input.BirthDate < today.AddYears(-120) || input.Sex is not ("MALE" or "FEMALE" or "UNKNOWN")) throw new CaseAccessException("INVALID_INPUT", 400, "請確認出生日期與性別。");
     }
-    public async Task<CaseRecord> ReadAsync(CaseActor actor, Guid id, CancellationToken ct = default) => await access.ReadableCases(actor).SingleOrDefaultAsync(c => c.CaseId == id, ct) ?? throw Missing();
-    public async Task<IReadOnlyList<CaseDto>> ListAsync(CaseActor actor, int page = 1, int size = 20, CancellationToken ct = default)
+    public async Task<IReadOnlyList<CaseDto>> ListAsync(MedicalCaseReadScope scope, int page = 1, int size = 20, CancellationToken ct = default)
     {
         if (page < 1 || page > 100000 || size < 1 || size > 100) throw new CaseAccessException("INVALID_PAGE", 400, "請確認頁碼。");
-        var rows = await access.ReadableCases(actor).OrderByDescending(c => c.CreatedAtUtc).ThenBy(c => c.CaseId).Skip((page - 1) * size).Take(size).ToListAsync(ct);
+        var rows = await scope.Cases.OrderByDescending(c => c.CreatedAtUtc).ThenBy(c => c.CaseId).Skip((page - 1) * size).Take(size).ToListAsync(ct);
         return rows.Select(Dto).ToArray();
     }
     public async Task<IReadOnlyList<GuardianDirectoryDto>> ContactListAsync(
@@ -133,13 +132,13 @@ public sealed class CaseGuardianService(ApplicationDbContext db, CaseAccessServi
             new(guardian.GuardianId, guardian.DisplayName, guardian.Phone, guardian.Email,
                 link!.Relationship, true, link.LinkStatus, guardian.Revision) };
     }
-    public async Task<CaseDto> DetailAsync(CaseActor actor, Guid caseId, CancellationToken ct = default)
+    public async Task<CaseDto> DetailAsync(MedicalCaseReadScope scope, Guid caseId, CancellationToken ct = default)
     {
-        var c = await ReadAsync(actor, caseId, ct);
+        var c = await scope.Cases.SingleOrDefaultAsync(c => c.CaseId == caseId, ct) ?? throw Missing();
         var primary = await (from link in db.CaseGuardians.AsNoTracking()
             join guardian in db.Guardians.AsNoTracking() on link.GuardianId equals guardian.GuardianId
             where link.CaseId == caseId && link.LinkStatus == "ACTIVE" && link.RevokedAtUtc == null && link.IsPrimaryContact &&
-                guardian.OrganizationId == actor.OrganizationId
+                guardian.OrganizationId == scope.Actor.OrganizationId && scope.Cases.Any(record => record.CaseId == link.CaseId)
             select new GuardianDto(guardian.GuardianId, guardian.DisplayName, guardian.Phone,
                 guardian.Email, link.Relationship, true, link.LinkStatus, guardian.Revision))
             .SingleOrDefaultAsync(ct);
@@ -182,7 +181,7 @@ public sealed class CaseGuardianService(ApplicationDbContext db, CaseAccessServi
             select new { link.CaseId, PrimaryGuardianId = (Guid?)link.GuardianId,
                 Bound = link.BoundAtUtc != null && guardian.ParentUserId != null };
         var status = await (
-            from record in access.ReadableCases(actor)
+            from record in access.TenantCases(actor)
             where record.CaseId == caseId
             join link in primaryLinks on record.CaseId equals link.CaseId into links
             from primary in links.DefaultIfEmpty()

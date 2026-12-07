@@ -27,6 +27,6 @@ public sealed class CaseAccessService(ApplicationDbContext db)
         return new(id, row.OrganizationId, row.Name);
     }
 
-    public IQueryable<CaseRecord> ReadableCases(CaseActor actor) =>
+    public IQueryable<CaseRecord> TenantCases(CaseActor actor) =>
         db.Cases.AsNoTracking().Where(c => c.OrganizationId == actor.OrganizationId);
 }

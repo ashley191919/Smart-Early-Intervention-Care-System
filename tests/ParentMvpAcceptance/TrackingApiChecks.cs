@@ -30,7 +30,7 @@ using Microsoft.IdentityModel.Tokens;
 
 internal static class TrackingApiChecks
 {
-    internal static async Task RunAsync(DbContextOptions<ApplicationDbContext> options, Action<bool, string> check, bool caseEditOnly = false, bool resultsOnly = false, bool assignmentOnly = false)
+    internal static async Task RunAsync(DbContextOptions<ApplicationDbContext> options, Action<bool, string> check, bool caseEditOnly = false, bool resultsOnly = false, bool assignmentOnly = false, bool scopeOnly = false)
     {
         await using var db = new ApplicationDbContext(options);
         if ((await db.Database.GetAppliedMigrationsAsync()).Any())
@@ -79,7 +79,7 @@ internal static class TrackingApiChecks
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<CaseAccessService>();
         builder.Services.AddScoped<CaseGuardianService>();
-        if (assignmentOnly) builder.Services.AddStaffAssignments();
+        if (assignmentOnly || scopeOnly) builder.Services.AddStaffAssignments();
         else
         {
             builder.Services.AddScoped<ICaseRelationshipSource, EfAssessmentCaseRelationshipSource>();
@@ -98,6 +98,13 @@ internal static class TrackingApiChecks
             builder.Services.Configure<ParentMvpOptions>(o => { o.Enabled = true; o.UseDynamicQuestionnaireTasks = true; });
         }
         builder.Services.AddControllers().AddApplicationPart(typeof(CaseContactRecordsController).Assembly);
+        if (scopeOnly)
+        {
+            builder.Services.AddScoped<IQuestionnaireStore, EfQuestionnaireStore>();
+            builder.Services.AddScoped<QuestionnaireService>();
+            builder.Services.Configure<ParentMvpOptions>(o => { o.Enabled = true; o.UseDynamicQuestionnaireTasks = true; });
+        }
+
         var jwt = new JwtOptions { Issuer = "tracking-api", Audience = "tracking-api", ExpirationMinutes = 5 };
         var key = new SymmetricSecurityKey(RandomNumberGenerator.GetBytes(32));
         builder.Services.AddSingleton(new JwtTokenService(jwt, key));
@@ -137,6 +144,13 @@ internal static class TrackingApiChecks
         }
 
         var root = $"/api/cases/{caseId}";
+        if (scopeOnly)
+        {
+            await MedicalCaseReadScopeChecks.RunAsync(db, current, other, caseId, foreignId, manager, staff,
+                managerRole, medicalRole, check);
+            return;
+        }
+
         if (assignmentOnly)
         {
             await AssignmentQualificationApiChecks.RunAsync(db, current, other, anonymous, caseId, foreignId,

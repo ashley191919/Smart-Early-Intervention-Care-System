@@ -9,25 +9,21 @@ namespace EarlyInterventionCare.Api.Services.Assignments;
 public sealed class EfAssessmentCaseRelationshipSource(ApplicationDbContext db, IAssignmentPersonnelDirectory personnel)
     : ICaseRelationshipSource
 {
-    public async Task<bool> HasRelationshipAsync(CaseActor actor, Guid caseId, CaseRelationship relationship, CancellationToken ct)
+    public async Task<IQueryable<Guid>> ActiveCaseIdsAsync(CaseActor actor, CancellationToken ct)
     {
-        if (relationship != CaseRelationship.ActiveAssessmentAssignment ||
-            actor.Role != StaffSessionAuthorization.MedicalStaffRole)
-            return false;
-
-        var active = await (
-            from interval in db.Set<AssessmentAssignmentInterval>()
-            join set in db.Set<AssessmentAssignmentSet>() on interval.CaseId equals set.CaseId
-            join record in db.Cases on set.CaseId equals record.CaseId
-            where interval.CaseId == caseId && interval.EvaluatorUserId == actor.UserId &&
-                interval.RevokedRevision == null && set.OrganizationId == actor.OrganizationId &&
-                record.OrganizationId == actor.OrganizationId
-            select interval.AssignmentId).AnyAsync(ct);
-        if (!active)
-            return false;
+        var intervals = db.Set<AssessmentAssignmentInterval>().AsNoTracking();
+        if (actor.Role != StaffSessionAuthorization.MedicalStaffRole)
+            return intervals.Where(_ => false).Select(i => i.CaseId);
 
         var matches = await personnel.FindAsync([actor.UserId], ct);
-        return matches.Count == 1 && matches[0].UserId == actor.UserId &&
-            AssignmentService.Eligible(matches[0], actor.OrganizationId);
+        if (matches.Count != 1 || matches[0].UserId != actor.UserId ||
+            !AssignmentService.Eligible(matches[0], actor.OrganizationId))
+            return intervals.Where(_ => false).Select(i => i.CaseId);
+
+        return from interval in intervals
+               join set in db.Set<AssessmentAssignmentSet>() on interval.CaseId equals set.CaseId
+               where interval.EvaluatorUserId == actor.UserId && interval.RevokedRevision == null &&
+                   set.OrganizationId == actor.OrganizationId
+               select interval.CaseId;
     }
 }

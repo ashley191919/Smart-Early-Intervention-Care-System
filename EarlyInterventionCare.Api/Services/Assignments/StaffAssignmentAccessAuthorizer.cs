@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using EarlyInterventionCare.Api.Services.Authentication;
 using EarlyInterventionCare.Api.Services.Cases;
 using Microsoft.EntityFrameworkCore;
@@ -11,7 +11,7 @@ internal sealed class StaffAssignmentAccessAuthorizer(CaseOperationAuthorizer au
     public async Task<AssignmentAccessContext?> GetContextAsync(ClaimsPrincipal principal, Guid caseId, CancellationToken ct)
     {
         var actor = await authorizer.ResolveActorAsync(ct);
-        var visible = await cases.ReadableCases(actor).AnyAsync(c => c.CaseId == caseId, ct);
+        var visible = await cases.TenantCases(actor).AnyAsync(c => c.CaseId == caseId, ct);
         // AssignmentService verifies the HTTP principal matches this actor, restricts
         // management to CASE_MANAGER and checks the specific permission on each use.
         return new(new(actor.UserId, actor.OrganizationId, actor.Role, true, true,
