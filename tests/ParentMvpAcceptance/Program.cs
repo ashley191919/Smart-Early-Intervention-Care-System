@@ -75,6 +75,15 @@ var manifestPath = v2 ? v2Target.Manifest! : Environment.GetEnvironmentVariable(
     ?? throw new InvalidOperationException("A test-only manifest path is required.");
 var evidence = new List<object>(); var passed = 0; var failed = 0;
 void Check(bool ok, string label) { evidence.Add(new { label, result = ok ? "PASS" : "FAIL" }); if (ok) passed++; else { failed++; Console.WriteLine("FAIL: " + label); } }
+if (args.Contains("--synthetic-staff-only"))
+{
+    if (v2 || File.Exists(manifestPath))
+        throw new InvalidOperationException("Synthetic staff checks require an unused isolated test target.");
+    await SyntheticStaffProvisioningChecks.RunAsync(modelOptions, connection.ConnectionString, Check);
+    Finish();
+    return;
+}
+
 if (args.Contains("--assessment-round-only"))
 {
     if (v2 || File.Exists(manifestPath))

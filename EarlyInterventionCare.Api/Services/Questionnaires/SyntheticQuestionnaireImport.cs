@@ -33,13 +33,7 @@ internal static class SyntheticQuestionnaireImport
 
             var connection = new MySqlConnectionStringBuilder(
                 Environment.GetEnvironmentVariable("EARLYCARE_IMPORT_CONNECTION") ?? "");
-            var allowedSchema = connection.Port == 33386 && connection.Database == PreviewSchema ||
-                connection.Port is 33376 or 33377 or 33378 &&
-                connection.Database.StartsWith("earlycare_parent_acceptance_", StringComparison.Ordinal);
-            if (connection.Server != "127.0.0.1" || !allowedSchema ||
-                string.IsNullOrWhiteSpace(connection.UserID) || connection.UserID.Equals("root", StringComparison.OrdinalIgnoreCase) ||
-                connection.ConnectionProtocol != MySqlConnectionProtocol.Sockets ||
-                connection.ServerRedirectionMode != MySqlServerRedirectionMode.Disabled)
+            if (!IsApprovedTarget(connection))
                 throw new InvalidOperationException("IMPORT_TARGET_REJECTED");
 
             var options = new DbContextOptionsBuilder<ApplicationDbContext>()
@@ -69,6 +63,15 @@ internal static class SyntheticQuestionnaireImport
             return 1;
         }
     }
+
+    internal static bool IsApprovedTarget(MySqlConnectionStringBuilder connection) =>
+        connection.Server == "127.0.0.1" &&
+        (connection.Port == 33386 && connection.Database == PreviewSchema ||
+            connection.Port is 33376 or 33377 or 33378 &&
+            connection.Database.StartsWith("earlycare_parent_acceptance_", StringComparison.Ordinal)) &&
+        !string.IsNullOrWhiteSpace(connection.UserID) && !connection.UserID.Equals("root", StringComparison.OrdinalIgnoreCase) &&
+        connection.ConnectionProtocol == MySqlConnectionProtocol.Sockets &&
+        connection.ServerRedirectionMode == MySqlServerRedirectionMode.Disabled;
 
     internal static async Task<(int Created, int Existing)> ImportAsync(ApplicationDbContext db, string directory)
     {

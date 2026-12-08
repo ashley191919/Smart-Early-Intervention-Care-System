@@ -26,6 +26,12 @@ if (EF.IsDesignTime)
 {
     return;
 }
+if (args.Contains(SyntheticStaffProvisioning.Command))
+{
+    Environment.ExitCode = await SyntheticStaffProvisioning.RunAsync(args);
+    return;
+}
+
 if (args.Contains(EarlyInterventionCare.Api.Services.Questionnaires.SyntheticQuestionnaireImport.Command))
 {
     Environment.ExitCode = await EarlyInterventionCare.Api.Services.Questionnaires.SyntheticQuestionnaireImport.RunAsync(args);
