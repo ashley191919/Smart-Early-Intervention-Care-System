@@ -1,3 +1,4 @@
+using EarlyInterventionCare.Api.Services.Workflow;
 using EarlyInterventionCare.Api.Data;
 using EarlyInterventionCare.Api.Data.Entities;
 using EarlyInterventionCare.Api.DTOs.Questionnaires;
@@ -6,17 +7,18 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 namespace EarlyInterventionCare.Api.Services.Questionnaires;
 
-public sealed class EfTeacherQuestionnaireStore(ApplicationDbContext db) : ITeacherQuestionnaireStore
+public sealed class EfTeacherQuestionnaireStore(ApplicationDbContext db, ICaseStatusWorkflowService? statusWorkflow = null) : ITeacherQuestionnaireStore
 {
     public async Task<ITeacherQuestionnaireTransaction?> OpenAsync(byte[] sessionHash, CancellationToken ct)
     {
         var grantId = await db.TeacherSessions.AsNoTracking().Where(s => s.SessionHash == sessionHash)
             .Select(s => (Guid?)s.GrantId).SingleOrDefaultAsync(ct);
         if (grantId is null) return null;
+        var caseId = await db.TeacherGrants.AsNoTracking().Where(g => g.GrantId == grantId.Value)
+            .Select(g => (Guid?)g.CaseId).SingleOrDefaultAsync(ct);
         var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
         try
         {
-            var caseId = await db.TeacherGrants.AsNoTracking().Where(g => g.GrantId == grantId.Value).Select(g => (Guid?)g.CaseId).SingleOrDefaultAsync(ct);
             if (caseId is not null)
                 await db.Cases.FromSqlInterpolated($"SELECT * FROM cases WHERE case_id = {caseId.Value.ToString()} FOR UPDATE").ToListAsync(ct);
             var grant = (await db.TeacherGrants.FromSqlInterpolated(
@@ -30,15 +32,16 @@ public sealed class EfTeacherQuestionnaireStore(ApplicationDbContext db) : ITeac
                     $"SELECT * FROM case_questionnaires WHERE task_id = {link.TaskId.ToString()} FOR UPDATE").ToListAsync(ct)).SingleOrDefault();
                 tasks.Add(new(link, task));
             }
-            return new Transaction(db, tx, grant, session, tasks);
+            return new Transaction(db, tx, grant, session, tasks, statusWorkflow);
         }
         catch { await tx.DisposeAsync(); db.ChangeTracker.Clear(); throw; }
     }
 
     private sealed class Transaction(ApplicationDbContext db, IDbContextTransaction tx, TeacherGrant? grant,
-        TeacherSession? session, IReadOnlyList<TeacherTaskEntry> tasks) : ITeacherQuestionnaireTransaction
+        TeacherSession? session, IReadOnlyList<TeacherTaskEntry> tasks, ICaseStatusWorkflowService? statusWorkflow) : ITeacherQuestionnaireTransaction
     {
         private bool committed;
+        private QuestionnaireResponse? newResponse;
         public TeacherGrant? Grant => grant;
         public TeacherSession? Session => session;
         public IReadOnlyList<TeacherTaskEntry> Tasks => tasks;
@@ -53,7 +56,11 @@ public sealed class EfTeacherQuestionnaireStore(ApplicationDbContext db) : ITeac
                 .Select(r => new QuestionnaireReceipt(r.ResponseId, r.TaskId, r.QuestionnaireVersionId,
                     r.SubmittedAtUtc, grant!.GrantStatus, false)).SingleOrDefaultAsync(ct);
         public void AddDraft(QuestionnaireDraft draft) => db.QuestionnaireDrafts.Add(draft);
-        public void AddResponse(QuestionnaireResponse response) => db.QuestionnaireResponses.Add(response);
+        public void AddResponse(QuestionnaireResponse response)
+        {
+            newResponse = response;
+            db.QuestionnaireResponses.Add(response);
+        }
         public async Task RevokeSessionsAsync(DateTime now, CancellationToken ct)
         {
             var sessions = await db.TeacherSessions.Where(s => s.GrantId == grant!.GrantId && s.SessionStatus == "ACTIVE").ToListAsync(ct);
@@ -64,6 +71,13 @@ public sealed class EfTeacherQuestionnaireStore(ApplicationDbContext db) : ITeac
             try { await db.SaveChangesAsync(ct); }
             catch (DbUpdateConcurrencyException)
             { throw new QuestionnaireWorkflowException("DRAFT_CONFLICT", "草稿已由其他請求更新，請重新讀取。", 409); }
+            if (statusWorkflow is not null && grant is { IsDevelopment: false } && newResponse is { } response)
+            {
+                var task = tasks.Single(t => t.Task?.TaskId == response.TaskId).Task!;
+                await statusWorkflow.EvaluateAndApplyAsync(new(task.CaseId, task.AssignmentRound, task.TaskId,
+                    response.ResponseId, response.ResponseId.ToString("N")), ct);
+                await db.SaveChangesAsync(ct);
+            }
             await tx.CommitAsync(ct);
             committed = true;
         }

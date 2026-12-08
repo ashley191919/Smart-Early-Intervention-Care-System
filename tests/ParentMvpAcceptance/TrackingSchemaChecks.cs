@@ -33,8 +33,15 @@ internal static class TrackingSchemaChecks
         CaseRecord Case(Guid id, string code) => new() { CaseId = id, CaseCode = code, OrganizationId = org,
             ChildName = "Synthetic case", BirthDate = new(2022, 1, 1), Sex = "UNKNOWN", CaseStatus = "NEW",
             CreatedAtUtc = now, UpdatedAtUtc = now };
-        db.Cases.AddRange(Case(caseId, "TRACK-1"), Case(otherCase, "TRACK-2"));
+
         await db.SaveChangesAsync();
+        // Insert the baseline rows using only columns present in migration seven.
+        foreach (var item in new[] { Case(caseId, "TRACK-1"), Case(otherCase, "TRACK-2") })
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO cases (case_id, case_code, organization_id, child_name, birth_date, sex, case_status, created_at_utc, updated_at_utc)
+                VALUES ({item.CaseId.ToString()}, {item.CaseCode}, {org.ToString()}, {item.ChildName}, {item.BirthDate}, {item.Sex},
+                    {item.CaseStatus}, {item.CreatedAtUtc}, {item.UpdatedAtUtc})
+                """);
         db.ChangeTracker.Clear();
 
         await db.GetService<IMigrator>().MigrateAsync("20261207071626_AddSharedCaseTracking");
@@ -45,6 +52,8 @@ internal static class TrackingSchemaChecks
         check(await db.Cases.AsNoTracking().AnyAsync(c => c.CaseId == caseId && c.CaseCode == "TRACK-1"),
             "pre-upgrade case survives");
         check((await db.Database.SqlQueryRaw<long>("SELECT COUNT(*) AS Value FROM information_schema.tables WHERE table_schema = DATABASE()").ToListAsync()).Single() == 27, "existing 22 tables plus four tracking tables");
+
+        await db.Database.MigrateAsync();
 
         CaseTrackingAccess Access(CaseTrackingOperation operation) => new(caseId, actor, org, operation);
         var date = DateOnly.FromDateTime(now.AddDays(2)).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);

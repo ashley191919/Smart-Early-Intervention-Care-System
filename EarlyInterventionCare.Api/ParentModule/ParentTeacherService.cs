@@ -145,7 +145,7 @@ public sealed class ParentTeacherService(ApplicationDbContext db, ParentActorPro
                                       where link.GrantId == grant.GrantId && task.CaseId == grant.CaseId &&
                                           task.RespondentRole == "TEACHER" && version.RespondentRole == "TEACHER" &&
                                           version.VersionStatus == "PUBLISHED" && version.QuestionnaireId == task.QuestionnaireId &&
-                                          (task.TaskStatus == "PENDING" || task.TaskStatus == "IN_PROGRESS" || task.TaskStatus == "SUBMITTED")
+                                          (task.TaskStatus == "PENDING" || task.TaskStatus == "IN_PROGRESS" || task.TaskStatus == "SUBMITTED" || task.TaskStatus == "CANCELLED")
                                       select link.TaskId).CountAsync(ct);
                 if (eligible != links.Count) throw Error("GRANT_UNAVAILABLE", 401, "教師授權已失效。");
             }
@@ -169,7 +169,7 @@ public sealed class ParentTeacherService(ApplicationDbContext db, ParentActorPro
         await RequireGrantAsync(grant, ct);
         var tasks = await (from link in db.TeacherGrantTasks join task in db.QuestionnaireTasks on link.TaskId equals task.TaskId
                            where link.GrantId == grant.GrantId select task).ToListAsync(ct);
-        if (grant.GrantStatus != "ACTIVE" || tasks.Any(t => t.TaskStatus == "CANCELLED" || t.CaseId != grant.CaseId || t.RespondentRole != "TEACHER") ||
+        if (grant.GrantStatus != "ACTIVE" || tasks.Any(t => t.CaseId != grant.CaseId || t.RespondentRole != "TEACHER") ||
             !tasks.Any(t => t.TaskStatus is "PENDING" or "IN_PROGRESS")) throw Error("GRANT_UNAVAILABLE", 401, "授權碼無效或已失效。");
         var active = await db.TeacherSessions.Where(s => s.GrantId == grant.GrantId && s.SessionStatus == "ACTIVE").ToListAsync(ct);
         foreach (var s in active) { s.SessionStatus = "REVOKED"; s.RevokedAtUtc = Now; }
@@ -186,7 +186,7 @@ public sealed class ParentTeacherService(ApplicationDbContext db, ParentActorPro
         if (grant is null || tx.Session is not { SessionStatus: "ACTIVE" } || tx.Session.SessionExpiresAtUtc <= Now || grant.GrantStatus != "ACTIVE")
             throw Error("GRANT_UNAVAILABLE", 401, "教師授權已失效。");
         await RequireGrantAsync(grant, ct);
-        if (tx.Tasks.Any(t => t.Task is null || t.Task.CaseId != grant.CaseId || t.Task.RespondentRole != "TEACHER" || t.Task.TaskStatus == "CANCELLED"))
+        if (tx.Tasks.Any(t => t.Task is null || t.Task.CaseId != grant.CaseId || t.Task.RespondentRole != "TEACHER"))
             throw Error("GRANT_UNAVAILABLE", 401, "教師授權已失效。");
         var forms = new List<WorkspaceQuestionnaire>();
         foreach (var entry in tx.Tasks.Where(t => t.Task!.TaskStatus is "PENDING" or "IN_PROGRESS"))

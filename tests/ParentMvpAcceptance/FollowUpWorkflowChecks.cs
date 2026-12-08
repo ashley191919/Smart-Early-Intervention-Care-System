@@ -34,13 +34,14 @@ internal static class FollowUpWorkflowChecks
         db.Organizations.Add(new() { Id = org, Code = "FOLLOW_WORKFLOW_SYNTH", Name = "Synthetic", Status = "ACTIVE" });
         db.Users.AddRange(Account(actor, managerRole, "follow-workflow-manager"), Account(parent, parentRole, "follow-workflow-parent"));
         db.Cases.Add(new() { CaseId = caseId, CaseCode = "SYNTH-FW", OrganizationId = org,
-            ChildName = "Synthetic", BirthDate = new(2022, 1, 1), Sex = "UNKNOWN", CaseStatus = "WAITING_FORM",
+            CurrentAssignmentRound = null, ChildName = "Synthetic", BirthDate = new(2022, 1, 1), Sex = "UNKNOWN", CaseStatus = "WAITING_FORM",
             CreatedAtUtc = now, UpdatedAtUtc = now });
-        await db.SaveChangesAsync();
-        await db.Database.MigrateAsync();
+        await db.GetService<IMigrator>().MigrateAsync("20261207143509_AddUniqueFollowUpSource");
         var applied = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
         check(baseline.Length == 10 && applied.Length == 11 && applied.Take(10).SequenceEqual(baseline) &&
             applied[^1].EndsWith("_AddUniqueFollowUpSource", StringComparison.Ordinal), "upgrade from migration ten to eleven");
+        await db.Database.MigrateAsync();
+        await db.SaveChangesAsync();
 
         var date = DateOnly.FromDateTime(now.AddDays(2)).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
         var contactAccess = new CaseTrackingAccess(caseId, actor, org, CaseTrackingOperation.CreateContactRecord);

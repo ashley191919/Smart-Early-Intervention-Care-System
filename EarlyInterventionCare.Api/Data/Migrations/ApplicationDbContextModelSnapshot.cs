@@ -451,6 +451,10 @@ namespace EarlyInterventionCare.Api.Data.Migrations
                         .HasColumnType("varchar(300)")
                         .HasColumnName("address");
 
+                    b.Property<DateTime?>("AssignmentsConfirmedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("assignments_confirmed_at_utc");
+
                     b.Property<DateOnly>("BirthDate")
                         .HasColumnType("date")
                         .HasColumnName("birth_date");
@@ -477,6 +481,10 @@ namespace EarlyInterventionCare.Api.Data.Migrations
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime(6)")
                         .HasColumnName("created_at_utc");
+
+                    b.Property<uint?>("CurrentAssignmentRound")
+                        .HasColumnType("int unsigned")
+                        .HasColumnName("current_assignment_round");
 
                     b.Property<string>("NationalId")
                         .HasMaxLength(10)
@@ -1328,9 +1336,21 @@ namespace EarlyInterventionCare.Api.Data.Migrations
                         .HasDefaultValue(1u)
                         .HasColumnName("assignment_round");
 
+                    b.Property<string>("CancellationReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("cancellation_reason");
+
                     b.Property<DateTime?>("CancelledAtUtc")
                         .HasColumnType("datetime(6)")
                         .HasColumnName("cancelled_at_utc");
+
+                    b.Property<Guid?>("CancelledByUserId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("cancelled_by_user_id")
+                        .UseCollation("ascii_bin");
+
+                    MySqlPropertyBuilderExtensions.HasCharSet(b.Property<Guid?>("CancelledByUserId"), "ascii");
 
                     b.Property<Guid>("CaseId")
                         .HasColumnType("char(36)")
@@ -1390,6 +1410,8 @@ namespace EarlyInterventionCare.Api.Data.Migrations
 
                     b.HasAlternateKey("TaskId", "CaseId", "RespondentRole")
                         .HasName("uq_tasks_scope");
+
+                    b.HasIndex("CancelledByUserId");
 
                     b.HasIndex("QuestionnaireVersionId", "QuestionnaireId", "RespondentRole");
 
@@ -2360,6 +2382,11 @@ namespace EarlyInterventionCare.Api.Data.Migrations
 
             modelBuilder.Entity("EarlyInterventionCare.Api.Data.Entities.QuestionnaireTask", b =>
                 {
+                    b.HasOne("EarlyInterventionCare.Api.Models.Authentication.User", null)
+                        .WithMany()
+                        .HasForeignKey("CancelledByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("EarlyInterventionCare.Api.Data.Entities.CaseRecord", null)
                         .WithMany()
                         .HasForeignKey("CaseId")

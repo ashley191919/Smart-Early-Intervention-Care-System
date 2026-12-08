@@ -58,11 +58,13 @@ public sealed class QuestionnairesController(QuestionnaireService service, Appli
     }
 
     [HttpGet("api/cases/{caseId:guid}/tasks/completion")]
-    public async Task<IActionResult> Completion(Guid caseId, [FromServices] CaseOperationAuthorizer authorizer, CancellationToken ct)
+    public async Task<IActionResult> Completion(Guid caseId, [FromServices] CaseOperationAuthorizer authorizer,
+        [FromServices] AssessmentRoundService rounds, CancellationToken ct)
     {
         var denied = await CheckCaseReadAsync(caseId, authorizer, ct);
         if (denied is not null) return denied;
-        return Ok(await service.CompletionAsync(caseId, ct));
+        var completion = await service.CompletionAsync(caseId, ct);
+        return Ok(CaseAllowed(caseId) ? completion : completion with { CurrentRound = await rounds.ReadAsync(caseId, ct) });
     }
 
     [HttpPost("api/cases/{caseId:guid}/tasks")]

@@ -88,7 +88,7 @@ public sealed class QuestionnaireService(IQuestionnaireStore store, TimeProvider
             QuestionnaireId = version.QuestionnaireId, QuestionnaireVersionId = version.QuestionnaireVersionId,
             RespondentRole = input.RespondentRole, AssignmentRound = round, IsRequired = input.IsRequired.Value,
             TaskStatus = "PENDING", CreatedAtUtc = now, UpdatedAtUtc = now };
-        if (!await store.InsertAsync(task, ct)) throw Duplicate();
+        if (!(formal ? await store.InsertFormalAsync(task, ct) : await store.InsertAsync(task, ct))) throw Duplicate();
         return task.TaskId;
     }
 

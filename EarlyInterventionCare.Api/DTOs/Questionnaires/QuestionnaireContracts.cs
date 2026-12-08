@@ -4,7 +4,10 @@ namespace EarlyInterventionCare.Api.DTOs.Questionnaires;
 
 public sealed record CaseTasksCompletionResponse(Guid CaseId, int TotalTaskCount,
     int RequiredTaskCount, int RequiredSubmittedCount, int RequiredPendingCount,
-    int RequiredInProgressCount, bool AllRequiredSubmitted);
+    int RequiredInProgressCount, bool AllRequiredSubmitted)
+{
+    public CurrentAssessmentRoundDto? CurrentRound { get; init; }
+}
 
 public sealed class AssignQuestionnaireRequest
 {
@@ -22,4 +25,9 @@ public sealed record QuestionnaireSummary(Guid QuestionnaireId, string Questionn
 public sealed record CaseTaskResponse(Guid TaskId, Guid CaseId, Guid QuestionnaireId,
     Guid QuestionnaireVersionId, string QuestionnaireTitle, string VersionNumber, string RespondentRole,
     uint AssignmentRound, bool IsRequired, string TaskStatus, DateTime CreatedAtUtc,
-    DateTime UpdatedAtUtc, DateTime? SubmittedAtUtc);
+    DateTime UpdatedAtUtc, DateTime? SubmittedAtUtc)
+{
+    public DateTime? CancelledAtUtc { get; init; }
+    public Guid? CancelledByUserId { get; init; }
+    public string? CancellationReason { get; init; }
+}

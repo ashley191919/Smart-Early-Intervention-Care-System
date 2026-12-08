@@ -54,6 +54,8 @@ internal sealed class CaseOwnershipConfiguration : IEntityTypeConfiguration<Case
         e.Property(x => x.Address).HasColumnName("address").HasColumnType("varchar(300)").HasMaxLength(300).IsRequired(false);
         e.Property(x => x.NationalId).HasColumnName("national_id").HasColumnType("varchar(10)").HasMaxLength(10).IsRequired(false);
         e.Property(x => x.Revision).HasColumnName("revision").HasColumnType("int unsigned").HasDefaultValue(0u).IsConcurrencyToken();
+        e.Property(x => x.CurrentAssignmentRound).HasColumnName("current_assignment_round").HasColumnType("int unsigned");
+        e.Property(x => x.AssignmentsConfirmedAtUtc).HasColumnName("assignments_confirmed_at_utc").HasColumnType("datetime(6)");
         e.HasIndex(x => x.OrganizationId).HasDatabaseName("IX_cases_organization_id");
     }
 }

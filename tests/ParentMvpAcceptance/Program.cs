@@ -75,6 +75,15 @@ var manifestPath = v2 ? v2Target.Manifest! : Environment.GetEnvironmentVariable(
     ?? throw new InvalidOperationException("A test-only manifest path is required.");
 var evidence = new List<object>(); var passed = 0; var failed = 0;
 void Check(bool ok, string label) { evidence.Add(new { label, result = ok ? "PASS" : "FAIL" }); if (ok) passed++; else { failed++; Console.WriteLine("FAIL: " + label); } }
+if (args.Contains("--assessment-round-only"))
+{
+    if (v2 || File.Exists(manifestPath))
+        throw new InvalidOperationException("Assessment round checks require an unused isolated test target.");
+    await AssessmentRoundChecks.RunAsync(modelOptions, Check);
+    Finish();
+    return;
+}
+
 if (args.Contains("--follow-up-workflow-only"))
 {
     if (v2 || File.Exists(manifestPath))
@@ -119,13 +128,13 @@ if (v2 && (args.Contains("--verify-persistence") || args.Contains("--verify-form
 
 await using (var db = new ApplicationDbContext(modelOptions))
 {
-    if (schemaOnly && db.Database.GetMigrations().Count() != 11)
-        throw new InvalidOperationException("V2_SCHEMA_ONLY_EXPECTED_ELEVEN_MIGRATIONS");
+    if (schemaOnly && db.Database.GetMigrations().Count() != 12)
+        throw new InvalidOperationException("V2_SCHEMA_ONLY_EXPECTED_TWELVE_MIGRATIONS");
     await db.Database.MigrateAsync();
     var applied = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
-    if (v2 && (applied.Length != 11 || !applied.SequenceEqual(db.Database.GetMigrations())))
+    if (v2 && (applied.Length != 12 || !applied.SequenceEqual(db.Database.GetMigrations())))
         throw new InvalidOperationException("V2_MIGRATION_HISTORY_MISMATCH");
-    Check(applied.Length == 11, "eleven supplied migrations apply to a new dedicated MySQL database");
+    Check(applied.Length == 12, "twelve supplied migrations apply to a new dedicated MySQL database");
     if (schemaOnly)
         await V2SchemaChecks.VerifyAsync(db);
 }
@@ -503,6 +512,8 @@ static void AddAcceptanceControllerDependencies(IServiceCollection services)
     services.AddHttpContextAccessor();
     services.AddStaffCaseOperations();
     services.AddStaffQuestionnaireResults();
+    services.AddScoped<EarlyInterventionCare.Api.Services.Workflow.EfCaseStatusWorkflowStore>();
+    services.AddScoped<AssessmentRoundService>();
     services.AddScoped<EarlyInterventionCare.Api.Services.Cases.ICaseRelationshipSource,
         EarlyInterventionCare.Api.Services.Assignments.EfAssessmentCaseRelationshipSource>();
     services.AddSingleton<EarlyInterventionCare.Api.Services.Assignments.IAssignmentPersonnelDirectory,

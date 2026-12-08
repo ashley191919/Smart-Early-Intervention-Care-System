@@ -1,3 +1,5 @@
+using EarlyInterventionCare.Api.Services.Cases;
+using EarlyInterventionCare.Api.Services.Workflow;
 using EarlyInterventionCare.Api.Data;
 using EarlyInterventionCare.Api.Data.Entities;
 using EarlyInterventionCare.Api.DTOs.Questionnaires;
@@ -38,6 +40,20 @@ public sealed class EfQuestionnaireStore(ApplicationDbContext db) : IQuestionnai
         }
     }
 
+    public async Task<bool> InsertFormalAsync(QuestionnaireTask task, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var record = await EfCaseStatusWorkflowStore.LockAsync(db, task.CaseId, ct)
+            ?? throw new QuestionnaireOperationException("CASE_NOT_FOUND", "找不到個案。", 404);
+        if (record.CurrentAssignmentRound != task.AssignmentRound)
+            throw new QuestionnaireOperationException("ROUND_NOT_CURRENT", "只能指派至確認的當前輪次。", 409);
+        if (record.AssignmentsConfirmedAtUtc.HasValue || record.CaseStatus is CaseStatusPolicy.FormCompleted or CaseStatusPolicy.Completed)
+            throw new QuestionnaireOperationException("ROUND_ASSIGNMENT_CLOSED", "此輪指派已關閉。", 409);
+        var saved = await InsertAsync(task, ct);
+        if (saved) await tx.CommitAsync(ct);
+        return saved;
+    }
+
     public async Task<IReadOnlyList<CaseTaskResponse>> ListTasksAsync(Guid caseId, CancellationToken ct)
     {
         var rows = await (from task in db.QuestionnaireTasks.AsNoTracking()
@@ -49,7 +65,12 @@ public sealed class EfQuestionnaireStore(ApplicationDbContext db) : IQuestionnai
         return rows.Select(r => new CaseTaskResponse(r.task.TaskId, r.task.CaseId, r.task.QuestionnaireId,
             r.task.QuestionnaireVersionId, r.Title, r.VersionNumber, r.task.RespondentRole, r.task.AssignmentRound,
             r.task.IsRequired, r.task.TaskStatus, Utc(r.task.CreatedAtUtc), Utc(r.task.UpdatedAtUtc),
-            r.task.SubmittedAtUtc is { } submitted ? Utc(submitted) : null)).ToArray();
+            r.task.SubmittedAtUtc is { } submitted ? Utc(submitted) : null)
+        {
+            CancelledAtUtc = r.task.CancelledAtUtc is { } cancelled ? Utc(cancelled) : null,
+            CancelledByUserId = r.task.CancelledByUserId,
+            CancellationReason = r.task.CancellationReason
+        }).ToArray();
     }
     private static DateTime Utc(DateTime value) => DateTime.SpecifyKind(value, DateTimeKind.Utc);
 }

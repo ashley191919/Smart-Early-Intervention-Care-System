@@ -15,4 +15,6 @@ public sealed class QuestionnaireTask
     public DateTime UpdatedAtUtc { get; set; }
     public DateTime? SubmittedAtUtc { get; set; }
     public DateTime? CancelledAtUtc { get; set; }
+    public Guid? CancelledByUserId { get; set; }
+    public string? CancellationReason { get; set; }
 }

@@ -81,6 +81,11 @@ internal sealed class QuestionnaireTaskConfiguration : IEntityTypeConfiguration<
         entity.Property(e => e.SubmittedAtUtc).HasColumnName("submitted_at_utc").HasColumnType("datetime(6)");
         entity.Property(e => e.CancelledAtUtc).HasColumnName("cancelled_at_utc").HasColumnType("datetime(6)");
         entity.HasKey(e => e.TaskId);
+        entity.Property(e => e.CancelledByUserId).HasColumnName("cancelled_by_user_id")
+            .HasColumnType("char(36)").HasCharSet("ascii").UseCollation("ascii_bin");
+        entity.Property(e => e.CancellationReason).HasColumnName("cancellation_reason").HasMaxLength(500);
+        entity.HasOne<EarlyInterventionCare.Api.Models.Authentication.User>().WithMany()
+            .HasForeignKey(e => e.CancelledByUserId).OnDelete(DeleteBehavior.Restrict);
         entity.HasIndex(e => new { e.CaseId, e.QuestionnaireId, e.RespondentRole, e.AssignmentRound }).IsUnique().HasDatabaseName("uq_tasks_assignment");
         entity.HasAlternateKey(e => new { e.TaskId, e.CaseId, e.RespondentRole }).HasName("uq_tasks_scope");
         entity.HasAlternateKey(e => new { e.TaskId, e.QuestionnaireVersionId }).HasName("uq_tasks_version");

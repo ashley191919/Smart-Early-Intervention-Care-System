@@ -60,9 +60,7 @@ internal static class TrackingApiChecks
         db.Organizations.AddRange(organization, foreign);
         db.Users.AddRange(manager, staff);
         db.Cases.AddRange(Case(caseId, "TRACK-API", organization), Case(foreignId, "TRACK-OTHER", foreign));
-        await db.SaveChangesAsync();
-
-        if (assignmentOnly)
+if (assignmentOnly)
         {
             var baseline = (await db.Database.GetAppliedMigrationsAsync()).ToArray();
             await db.GetService<IMigrator>().MigrateAsync("20261207140705_AddMedicalPersonnelQualifications");
@@ -71,7 +69,10 @@ internal static class TrackingApiChecks
                 applied[^1].EndsWith("_AddMedicalPersonnelQualifications", StringComparison.Ordinal),
                 "ninth-to-tenth migration");
             check(!await db.Set<MedicalPersonnelQualification>().AnyAsync(), "migration does not qualify existing staff");
+            await db.Database.MigrateAsync();
         }
+
+        await db.SaveChangesAsync();
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Production" });
         builder.Logging.ClearProviders();
         builder.WebHost.UseTestServer();
@@ -102,6 +103,9 @@ internal static class TrackingApiChecks
         builder.Services.AddControllers().AddApplicationPart(typeof(CaseContactRecordsController).Assembly);
         if (scopeOnly)
         {
+            builder.Services.AddStaffQuestionnaireResults();
+            builder.Services.AddScoped<EarlyInterventionCare.Api.Services.Workflow.EfCaseStatusWorkflowStore>();
+            builder.Services.AddScoped<AssessmentRoundService>();
             builder.Services.AddScoped<IQuestionnaireStore, EfQuestionnaireStore>();
             builder.Services.AddScoped<QuestionnaireService>();
             builder.Services.Configure<ParentMvpOptions>(o => { o.Enabled = true; o.UseDynamicQuestionnaireTasks = true; });

@@ -11,7 +11,6 @@ namespace EarlyInterventionCare.Api.Services.Questionnaires;
 
 // Parent-issued grants revalidate Guardian, Consent and explicit Task scope in the same transaction.
 // Development fixtures retain their original fixed-Case restriction.
-// TODO(7): Case Status eligibility and completion/dashboard rules. Never mutate Case Status here.
 public sealed class TeacherQuestionnaireWorkflowService(ITeacherQuestionnaireStore store,
     QuestionnaireAnswerValidator validator, TimeProvider clock, IAuditLogService audit,
     EarlyInterventionCare.Api.ParentModule.ParentTeacherService? parentGrants = null)
@@ -78,7 +77,6 @@ public sealed class TeacherQuestionnaireWorkflowService(ITeacherQuestionnaireSto
         }
         if (tx.Grant.GrantStatus == "USED") throw Error("GRANT_UNAVAILABLE", "授權已完成，不能建立新答案。", 401);
         await RequireEditable(tx, target, ct);
-        if (tx.Tasks.Any(t => t.Task!.TaskStatus == "CANCELLED")) throw Error("GRANT_UNAVAILABLE", "授權無法使用。", 401);
         var now = Now;
         var response = new QuestionnaireResponse { ResponseId = Guid.NewGuid(), TaskId = taskId,
             QuestionnaireVersionId = target.QuestionnaireVersionId, RespondentName = content.RespondentName!,
@@ -86,7 +84,7 @@ public sealed class TeacherQuestionnaireWorkflowService(ITeacherQuestionnaireSto
             SubmittedByGrantId = tx.Grant.GrantId, IdempotencyKey = key, PayloadHash = payloadHash, SubmittedAtUtc = now };
         tx.AddResponse(response);
         target.TaskStatus = "SUBMITTED"; target.SubmittedAtUtc = now; target.UpdatedAtUtc = now;
-        if (tx.Tasks.All(t => t.Task!.TaskStatus == "SUBMITTED"))
+        if (tx.Tasks.All(t => t.Task!.TaskStatus is "SUBMITTED" or "CANCELLED"))
         {
             tx.Grant.GrantStatus = "USED"; tx.Grant.UsedAtUtc = now;
             await tx.RevokeSessionsAsync(now, ct);
@@ -139,7 +137,7 @@ public sealed class TeacherQuestionnaireWorkflowService(ITeacherQuestionnaireSto
         if (tx.Tasks.Count == 0 || tx.Tasks.Any(t => t.Task is null || t.Link.GrantId != grant.GrantId || t.Link.TaskId != t.Task.TaskId ||
             t.Link.CaseId != grant.CaseId || t.Task.CaseId != grant.CaseId || t.Link.RespondentRole != "TEACHER" || t.Task.RespondentRole != "TEACHER"))
             throw Error("TASK_NOT_FOUND", "找不到指定任務。", 404);
-        return tx.Tasks.SingleOrDefault(t => t.Task!.TaskId == taskId)?.Task
+        return tx.Tasks.SingleOrDefault(t => t.Task!.TaskId == taskId && t.Task.TaskStatus != "CANCELLED")?.Task
             ?? throw Error("TASK_NOT_FOUND", "找不到指定任務。", 404);
     }
 

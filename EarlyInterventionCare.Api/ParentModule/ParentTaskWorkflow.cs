@@ -1,3 +1,4 @@
+using EarlyInterventionCare.Api.Services.Workflow;
 using System.Data;
 using System.Globalization;
 using System.Security.Claims;
@@ -23,7 +24,7 @@ public sealed record ParentQuestionnaireReceipt(Guid ResponseId, Guid TaskId, Gu
     DateTime SubmittedAtUtc, string TaskStatus, bool Replayed);
 
 public sealed class ParentTaskWorkflow(ApplicationDbContext db, ParentActorProvider actors, ParentConsentService consent,
-    QuestionnaireAnswerValidator validator, IOptions<ParentMvpOptions> options, TimeProvider clock, CaseAccessService caseAccess)
+    QuestionnaireAnswerValidator validator, IOptions<ParentMvpOptions> options, TimeProvider clock, CaseAccessService caseAccess, ICaseStatusWorkflowService? statusWorkflow = null)
 {
     private const string HashVersion = "parent-v1";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -31,10 +32,15 @@ public sealed class ParentTaskWorkflow(ApplicationDbContext db, ParentActorProvi
     // InnoDB SERIALIZABLE reads retain locks over eligibility and task rows until commit.
     // Competing writers can lose to a deadlock or revision conflict; no automatic retry.
     private async Task<T> WithTask<T>(ClaimsPrincipal principal, Guid taskId,
-        Func<CaseActor, QuestionnaireTask, QuestionnaireVersion, Task<T>> action, CancellationToken ct)
+        Func<CaseActor, QuestionnaireTask, QuestionnaireVersion, Task<T>> action, CancellationToken ct, bool submitting = false)
     {
         if (taskId == Guid.Empty || (!options.Value.UseDynamicQuestionnaireTasks && !options.Value.AllowedTaskIds.Contains(taskId))) throw Missing();
+        // Resolve the lock key before any SERIALIZABLE task/consent reads.
+        var caseId = submitting && options.Value.UseDynamicQuestionnaireTasks && statusWorkflow is not null
+            ? await db.QuestionnaireTasks.AsNoTracking().Where(t => t.TaskId == taskId).Select(t => (Guid?)t.CaseId).SingleOrDefaultAsync(ct)
+            : null;
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        if (caseId.HasValue) await EfCaseStatusWorkflowStore.LockAsync(db, caseId.Value, ct);
         var actor = await actors.ResolveAsync(principal, ct);
         // ReadableCases is no-tracking; explicitly retain tracking on the outer writer query.
         var dynamicTasks = options.Value.UseDynamicQuestionnaireTasks;
@@ -202,8 +208,14 @@ public sealed class ParentTaskWorkflow(ApplicationDbContext db, ParentActorProvi
             task.TaskStatus = "SUBMITTED";
             task.SubmittedAtUtc = task.UpdatedAtUtc = now;
             await db.SaveChangesAsync(ct);
+            if (statusWorkflow is not null && options.Value.UseDynamicQuestionnaireTasks)
+            {
+                await statusWorkflow.EvaluateAndApplyAsync(new(task.CaseId, task.AssignmentRound, id,
+                    response.ResponseId, response.ResponseId.ToString("N")), ct);
+                await db.SaveChangesAsync(ct);
+            }
             return Receipt(response, false);
-        }, ct);
+        }, ct, submitting: true);
 
     public Task<ParentQuestionnaireReceipt> GetReceiptAsync(ClaimsPrincipal user, Guid id, CancellationToken ct) =>
         WithTask(user, id, async (actor, task, _) =>

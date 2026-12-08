@@ -1,3 +1,4 @@
+using EarlyInterventionCare.Api.Services.Workflow;
 using EarlyInterventionCare.Api.Services.Dashboard;
 using EarlyInterventionCare.Api.Services.Questionnaires;
 using EarlyInterventionCare.Api.Services.Assignments;
@@ -218,6 +219,10 @@ builder.Services.AddScoped<CaseAccessService>();
 builder.Services.AddStaffCaseOperations();
 builder.Services.AddScoped<MedicalDashboardService>();
 builder.Services.AddStaffQuestionnaireResults();
+builder.Services.AddScoped<EfCaseStatusWorkflowStore>();
+builder.Services.AddScoped<ICaseStatusWorkflowStore>(sp => sp.GetRequiredService<EfCaseStatusWorkflowStore>());
+builder.Services.AddScoped<ICaseStatusWorkflowService, CaseStatusWorkflowService>();
+builder.Services.AddScoped<AssessmentRoundService>();
 builder.Services.AddStaffAssignments();
 builder.Services.AddScoped<CaseGuardianService>();
 builder.Services.AddScoped<IAuthenticationService>(serviceProvider =>
