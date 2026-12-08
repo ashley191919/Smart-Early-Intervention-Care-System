@@ -26,7 +26,7 @@ public sealed class ParentBindingService(ApplicationDbContext db, ParentActorPro
                               select g).SingleOrDefaultAsync(ct);
         if (guardian?.Email is null) throw Error("INVITATION_UNAVAILABLE", 404);
         var email = EmailAddressIdentity.LookupKey(guardian.Email);
-        if (email != ParentOtpDeliveryPolicy.AllowedEmail(options.Value)) throw Error("INVITATION_UNAVAILABLE", 404);
+        if (!ParentOtpDeliveryPolicy.IsAllowed(options.Value, email)) throw Error("INVITATION_UNAVAILABLE", 404);
         var now = clock.GetUtcNow().UtcDateTime;
         if (await db.ParentBindingInvitations.AnyAsync(x => x.CaseId == caseId && x.GuardianId == guardianId &&
             x.ConsumedAtUtc == null && x.RevokedAtUtc == null && (x.ExpiresAtUtc == null || x.ExpiresAtUtc > now), ct))

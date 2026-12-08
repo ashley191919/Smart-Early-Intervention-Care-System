@@ -6,6 +6,14 @@ namespace EarlyInterventionCare.Api.Services.Email;
 // Explicit opt-in for real mail; never relax the fixture or auto-register an account.
 public static class ParentOtpDeliveryPolicy
 {
+    internal static bool IsAllowed(ParentMvpOptions options, string normalizedEmail)
+    {
+        if (options.DeliveryMode == "Synthetic" && options.SyntheticEmails.Length > 0)
+            return options.Enabled && options.SyntheticEmails.Contains(normalizedEmail, StringComparer.Ordinal);
+
+        return string.Equals(AllowedEmail(options), normalizedEmail, StringComparison.Ordinal);
+    }
+
     public static string AllowedEmail(ParentMvpOptions options)
     {
         if (!options.Enabled) throw Unavailable();
@@ -42,12 +50,14 @@ public sealed class SmtpParentOtpDelivery(IOptions<ParentMvpOptions> options, IP
 
 public static class ParentOtpDeliveryRegistration
 {
-    public static IServiceCollection AddParentOtpDelivery(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddParentOtpDelivery(this IServiceCollection services, IConfiguration configuration,
+        IHostEnvironment environment)
     {
+        var mailbox = SyntheticOtpMailbox.Configure(configuration, environment);
         services.Configure<ParentEmailOptions>(configuration.GetSection("Email"));
         services.AddSingleton<IParentEmailTransport, MailKitParentEmailTransport>();
         services.AddSingleton<IParentEmailSender, ParentEmailSender>();
-        services.AddSingleton<SyntheticParentOtpDelivery>();
+        services.AddSingleton(new SyntheticParentOtpDelivery(mailbox));
         services.AddSingleton<SmtpParentOtpDelivery>();
         services.AddSingleton<IParentOtpDelivery>(sp =>
             sp.GetRequiredService<IOptions<ParentMvpOptions>>().Value.DeliveryMode switch

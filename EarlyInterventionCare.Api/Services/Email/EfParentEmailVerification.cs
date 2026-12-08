@@ -17,6 +17,8 @@ public sealed class ParentMvpOptions
     public string DeliveryMode { get; set; } = "Synthetic";
     public string ApprovedEmail { get; set; } = "";
     public string SyntheticEmail { get; set; } = "";
+    public string[] SyntheticEmails { get; set; } = [];
+    public string SyntheticMailboxDirectory { get; set; } = "";
     public string OtpHmacKey { get; set; } = "";
     public Guid[] TeacherTaskIds { get; set; } = [];
     public Guid[] AdditionalTaskIds { get; set; } = [];
@@ -50,13 +52,25 @@ public static class EmailAddressIdentity
 public interface IParentOtpDelivery
 {
     Task DeliverAsync(string email, string code, CancellationToken ct);
+
+    Task DeliverChallengeAsync(string email, string code, string challengeId, DateTimeOffset expiresAt,
+        CancellationToken ct) => DeliverAsync(email, code, ct);
 }
 
-// A local in-process harness can replace this service or inspect its one-use mailbox.
-// No mail transport, logs, disk persistence or HTTP route for the mailbox are supplied.
+// A local in-process harness can inspect its one-use mailbox.
 public sealed class SyntheticParentOtpDelivery : IParentOtpDelivery
 {
+    private readonly SyntheticOtpMailbox? mailbox;
     private string? code;
+
+    public SyntheticParentOtpDelivery() { }
+    internal SyntheticParentOtpDelivery(SyntheticOtpMailbox? mailbox) => this.mailbox = mailbox;
+
+    public Task DeliverChallengeAsync(string email, string value, string challengeId, DateTimeOffset expiresAt,
+        CancellationToken ct) => mailbox is null
+        ? DeliverAsync(email, value, ct)
+        : mailbox.DeliverAsync(email, value, challengeId, expiresAt, ct);
+
     public Task DeliverAsync(string email, string value, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
@@ -74,11 +88,11 @@ public sealed class EfParentEmailVerification(ApplicationDbContext db, IOptions<
 {
     public async Task<ParentEmailChallenge> RequestAsync(string email, CancellationToken ct)
     {
-        var (allowed, key) = Settings();
+        var key = SigningKey();
         try
         {
             var normalized = EmailAddressIdentity.LookupKey(email);
-            if (normalized != allowed) throw Error("EMAIL_LOGIN_UNAVAILABLE", 503);
+            if (!ParentOtpDeliveryPolicy.IsAllowed(options.Value, normalized)) throw Error("EMAIL_LOGIN_UNAVAILABLE", 503);
             var now = clock.GetUtcNow();
             var id = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
             var code = RandomNumberGenerator.GetInt32(1_000_000).ToString("D6", System.Globalization.CultureInfo.InvariantCulture);
@@ -95,7 +109,7 @@ public sealed class EfParentEmailVerification(ApplicationDbContext db, IOptions<
                 await db.SaveChangesAsync(ct);
                 await transaction.CommitAsync(ct);
             }
-            await delivery.DeliverAsync(email, code, ct);
+            await delivery.DeliverChallengeAsync(email, code, id, now.AddMinutes(5), ct);
             row.SentAtUtc = clock.GetUtcNow().UtcDateTime;
             await db.SaveChangesAsync(ct);
             return new(id, now.AddMinutes(5), 60);
@@ -107,14 +121,14 @@ public sealed class EfParentEmailVerification(ApplicationDbContext db, IOptions<
     {
         if (challengeId is not { Length: 64 } || !challengeId.All(char.IsAsciiHexDigit) ||
             code is not { Length: 6 } || !code.All(char.IsAsciiDigit)) return null;
-        var (allowed, key) = Settings();
+        var key = SigningKey();
         try
         {
             await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-            var row = await db.ParentEmailOtpChallenges.SingleOrDefaultAsync(x => x.ChallengeId == challengeId &&
-                x.NormalizedEmail == allowed, ct);
+            var row = await db.ParentEmailOtpChallenges.SingleOrDefaultAsync(x => x.ChallengeId == challengeId, ct);
             var now = clock.GetUtcNow().UtcDateTime;
-            if (row is null || row.SentAtUtc == null || row.ConsumedAtUtc != null || row.ExpiresAtUtc <= now || row.Attempts >= 5)
+            if (row is null || !ParentOtpDeliveryPolicy.IsAllowed(options.Value, row.NormalizedEmail) ||
+                row.SentAtUtc == null || row.ConsumedAtUtc != null || row.ExpiresAtUtc <= now || row.Attempts >= 5)
                 return null;
             row.Attempts++;
             var valid = CryptographicOperations.FixedTimeEquals(row.CodeHash, Digest(key, challengeId, code));
@@ -126,16 +140,15 @@ public sealed class EfParentEmailVerification(ApplicationDbContext db, IOptions<
         finally { CryptographicOperations.ZeroMemory(key); }
     }
 
-    private (string Email, byte[] Key) Settings()
+    private byte[] SigningKey()
     {
         var o = options.Value;
         if (!o.Enabled)
             throw Error("EMAIL_LOGIN_UNAVAILABLE", 503);
         try
         {
-            var email = ParentOtpDeliveryPolicy.AllowedEmail(o);
             var key = Convert.FromBase64String(o.OtpHmacKey);
-            if (key.Length == 32) return (email, key);
+            if (key.Length == 32) return key;
             CryptographicOperations.ZeroMemory(key);
         }
         catch (FormatException) { }
