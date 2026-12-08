@@ -13,6 +13,13 @@
   const confirmFeedback=node('p');confirmFeedback.setAttribute('role','status');$('assignment-confirm-summary').after(confirmFeedback);candidateNote.setAttribute('role','status');
   const guarded=()=>context()&&store.canWrite()&&['ready','empty'].includes(store.snapshot().phase)&&!['saving','conflict','uncertain','confirmed'].includes(store.snapshot().writePhase);
   const store=core.createStore({client,getContext:context,readPermission:api.readPermission,writePermission:api.writePermission,onChange:render,onSaved:detail=>doc.dispatchEvent(new doc.defaultView.CustomEvent('medical-assignment-data-changed',{detail}))});
+  async function mutate(action,id,input){
+   const result=await store.mutate(action,id,input);
+   if(result.writeStatus===409&&result.writePhase==='conflict'){
+    close();confirm.close();directoryKey='';await store.load();feedback.hidden=false;feedback.textContent='資料已變更，已重新查詢；請確認後再操作。';
+   }
+   return result;
+  }
   function render(s=store.snapshot()){if(disposed)return;const set=s.rows[0],ready=!!set&&s.phase==='ready',write=guarded()&&!candidateLoading;
    modal.querySelectorAll('input').forEach(input=>input.disabled=!write);
    $('assignment-content').hidden=!ready;$('assignment-access').hidden=ready;$('assignment-access').textContent=s.phase==='loading'?'正在載入…':s.message||'無法使用此項操作。';
@@ -53,12 +60,12 @@
   bind('assignment-search','keydown',e=>{if(e.key==='Enter'){e.preventDefault();loadCandidates(1);}});
   bind('assignment-add','click',()=>{if(!guarded())return;selected=new Set(store.snapshot().rows[0].current.map(p=>p.evaluatorUserId));$('assignment-search').value='';modal.showModal();$('assignment-search').focus();loadCandidates(1);});
   bind('assignment-save','click',async()=>{if(!guarded())return;const set=store.snapshot().rows[0],added=[...selected].filter(id=>!set.current.some(p=>p.evaluatorUserId===id)),removed=set.current.some(p=>!selected.has(p.evaluatorUserId));if(removed){intent={kind:'replace',ids:[...selected]};$('assignment-confirm-summary').textContent='將解除：'+set.current.filter(p=>!selected.has(p.evaluatorUserId)).map(p=>directory.get(p.evaluatorUserId)?.displayName||p.evaluatorUserId).join('、');modal.close();confirm.showModal();$('assignment-confirm-cancel').focus();return;}
-   await store.mutate(added.length===1?'add':'replace',set.caseId,added.length===1?added[0]:[...selected]);if(store.snapshot().lastConfirmed)close();});
+   await mutate(added.length===1?'add':'replace',set.caseId,added.length===1?added[0]:[...selected]);if(store.snapshot().lastConfirmed)close();});
   for(const id of ['assignment-close','assignment-cancel'])bind(id,'click',close);
   modal.addEventListener('cancel',close);listeners.push(()=>modal.removeEventListener('cancel',close));
   const closeConfirm=()=>{const previousIntent=intent;intent=null;confirm.close();if(previousIntent?.kind==='replace'&&guarded()){modal.showModal();$('assignment-search').focus();}else $('assignment-add').focus();};for(const id of ['assignment-confirm-close','assignment-confirm-cancel'])bind(id,'click',closeConfirm);
   const escapeConfirm=e=>{e.preventDefault();closeConfirm();};confirm.addEventListener('cancel',escapeConfirm);listeners.push(()=>confirm.removeEventListener('cancel',escapeConfirm));
-  bind('assignment-confirm-save','click',async()=>{if(!intent||!guarded())return;const operation=intent;await store.mutate(operation.kind==='replace'?'replace':'revoke',store.snapshot().rows[0].caseId,operation.kind==='replace'?operation.ids:operation.id);if(store.snapshot().lastConfirmed){intent=null;confirm.close();close();}});
+  bind('assignment-confirm-save','click',async()=>{if(!intent||!guarded())return;const operation=intent;await mutate(operation.kind==='replace'?'replace':'revoke',store.snapshot().rows[0].caseId,operation.kind==='replace'?operation.ids:operation.id);if(store.snapshot().lastConfirmed){intent=null;confirm.close();close();}});
   const clear=()=>{directoryEpoch++;historyEpoch++;directoryKey='';candidateLoading=false;candidateEpoch++;directory.clear();candidates=[];selected.clear();intent=null;store.clear();history.replaceChildren();candidateNote.textContent='';options();render();};const off=core.lifecycle(doc,clear);store.load();
   return {store,dispose(){clear();disposed=true;off();listeners.forEach(f=>f());extra.remove();history.remove();paging.remove();candidateNote.remove();confirmFeedback.remove();}};
  }
