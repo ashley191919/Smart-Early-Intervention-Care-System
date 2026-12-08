@@ -132,7 +132,9 @@
             template.querySelector('#appointment-history-list').replaceChildren();
             panels[1].append(...template.childNodes);
         }
-        panels[3].append(panel("評估人員分配", [["狀態", "目前無法使用此功能。"]]));
+        const assignmentTemplate=window.MedicalAssignmentTemplate?.cloneNode(true);
+        if(assignmentTemplate){panels[3].id='detail-panel-assignments';buttons[3].setAttribute('aria-controls',panels[3].id);panels[3].append(...assignmentTemplate.childNodes);}
+
         main.append(tabs, ...panels); activate(selectedTab);
         const getContext=()=>{
             const user=window.StaffAuth?.getCurrentUser();if(!user)return null;
@@ -154,6 +156,12 @@
         }
         if(window.StaffAuth.hasPermission('case.status_history.read'))trackingControllers.push(window.MedicalCaseStatusController.attach(panels[1],{
             enabled:true,getContext,client:window.MedicalCaseStatus.createClient(options)}));
+        if(assignmentTemplate){
+            if(window.StaffAuth?.getCurrentUser()?.role==='CASE_MANAGER'&&window.StaffAuth.hasPermission('case.assignment.read')){
+                trackingControllers.push(window.MedicalAssessmentAssignmentsController.attach(document,{enabled:true,getContext,
+                    client:window.MedicalAssessmentAssignments.createClient(options)}));
+            }else {panels[3].replaceChildren(panel('評估人員分配',[['狀態','您沒有查閱評估分配的權限。']]));}
+        }
         const records = node("div");
         if (window.StaffAuth?.getCurrentUser()?.role === "CASE_MANAGER" && window.MedicalApi.uuid(value.id)) {
             const assign = node("a", "指派表單", "primary-button");
