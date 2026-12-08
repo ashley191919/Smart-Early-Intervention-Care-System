@@ -14,7 +14,7 @@ public sealed class ParentEmailOptions
     public string Username { get; set; } = "";
     public string Password { get; set; } = "";
     public string FromAddress { get; set; } = "";
-    public string FromName { get; set; } = "早療智慧動態照顧系統";
+    public string FromName { get; set; } = "早療智慧動態照護系統";
 }
 
 public interface IParentEmailSender
@@ -64,7 +64,7 @@ public sealed class ParentEmailSender(IOptions<ParentEmailOptions> configured, I
         using var message = new MimeMessage();
         message.From.Add(new MailboxAddress(options.FromName, from!.Address));
         message.To.Add(recipient!);
-        message.Subject = "早療智慧動態照顧系統：登入驗證碼";
+        message.Subject = "早療智慧動態照護系統：登入驗證碼";
         message.Body = new TextPart("plain")
         {
             Text = $"您的登入驗證碼是：{code}\n\n有效時間為 {validMinutes.ToString(CultureInfo.InvariantCulture)} 分鐘。\n請勿將驗證碼提供給他人。若非您本人操作，請忽略此信件。"

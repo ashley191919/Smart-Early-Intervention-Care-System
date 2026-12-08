@@ -1,4 +1,4 @@
-# 早療智慧動態照顧系統：前端 HTML 與 CSS 原始碼
+# 早療智慧動態照護系統：前端 HTML 與 CSS 原始碼
 
 整理日期：2026-10-06。此文件收錄目前 VS2022 專案中的全部 HTML 與 CSS，採用工作目錄內最新內容（包含尚未提交的院徽更新）。
 
@@ -259,7 +259,7 @@ a.btn{text-decoration:none}
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <title>登入｜早療智慧動態照顧系統</title>
+  <title>登入｜早療智慧動態照護系統</title>
   <link rel="stylesheet" href="/css/login.css?v=20261006-hospital-mark">
   <link rel="stylesheet" href="/css/teacher-access.css?v=20261006-invitation">
   <script src="/js/login.js" defer></script>
@@ -272,7 +272,7 @@ a.btn{text-decoration:none}
         <div class="hospital-brand">
           <img class="hospital-mark" src="/images/hospital-logo.png" alt="" width="325" height="247"><div><p class="hospital-name">天主教輔仁大學附設醫院</p><p class="hospital-english" lang="en">FU JEN CATHOLIC UNIVERSITY HOSPITAL</p></div>
         </div>
-        <h1 id="system-title">早療智慧動態照顧系統</h1>
+        <h1 id="system-title">早療智慧動態照護系統</h1>
         <p class="system-english" lang="en">Early Intervention Smart Care System</p>
       </header>
 
@@ -397,7 +397,7 @@ a.btn{text-decoration:none}
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>教師填答工作台｜早療智慧動態照顧系統</title>
+<title>教師填答工作台｜早療智慧動態照護系統</title>
 <link rel="stylesheet" href="/css/teacher-workspace.css?v=20261006-hospital-mark">
 <meta name="referrer" content="no-referrer">
 <script src="/js/teacher-workspace.js?v=20261006-submit" defer></script>
@@ -449,7 +449,7 @@ a.btn{text-decoration:none}
  </section>
  <section class="page" id="success-page" hidden aria-labelledby="success-title"><div class="panel success"><div class="success-icon"><svg><use href="#i-check"/></svg></div><div class="eyebrow">SUBMISSION COMPLETE</div><h1 id="success-title" tabindex="-1">本份問卷已完成</h1><p id="success-description"></p><div class="receipt"><div class="receipt-row"><span>填答對象</span><strong>王○安 · DEMO-001</strong></div><div class="receipt-row"><span>問卷名稱</span><strong id="receipt-form"></strong></div><div class="receipt-row"><span>填表人</span><strong id="receipt-respondent"></strong></div><div class="receipt-row"><span>填表日期</span><strong id="receipt-date"></strong></div><div class="receipt-row"><span>示範送出時間</span><strong id="receipt-time"></strong></div><div class="receipt-row"><span>本次完成進度</span><strong id="receipt-progress"></strong></div></div><p class="hint">這是前端操作示範，填答未傳送至醫院或任何伺服器，也未消耗正式授權。</p><div class="success-actions" id="success-actions"></div></div></section>
  <section class="page" id="help-page" hidden aria-labelledby="help-title"><div class="heading-row"><div><div class="eyebrow">FILLING GUIDE</div><h1 id="help-title" tabindex="-1">填寫協助</h1><p class="subtitle">讓您安心完成本次觀察填答。</p></div></div><div class="panel help-card"><h3>我可以分次完成嗎？</h3><p>可以先按「儲存草稿」，再透過原授權連結接續填寫；授權不限時，提交成功或家長撤銷後失效。這份示範的草稿僅暫存於本頁記憶體，重新整理、關閉頁面或離開後會清除；尚未提供跨次填答保存。</p><h3>幼兒資訊不符合，怎麼辦？</h3><p>請先停止填答，與提供邀請的家長確認，或透過正式平台提供的承辦窗口協助處理。</p><h3>送出後可以修改嗎？</h3><p>依目前規劃，確認送出後即結束該份問卷的填答權限。若需要更正，請聯絡承辦窗口，由授權流程另行處理。</p><h3>授權遭撤銷或已使用，怎麼辦？</h3><p>請聯絡提供邀請的家長或承辦窗口，確認是否需要重新授權。</p><h3>關於這份畫面提案</h3><p>幼兒資料為虛構範例；SNAP-IV 26 題與克氏行為量表 14 題依資料夾中的 PDF 整理，僅調整標點與換行。填表人、填表日期與幼兒資訊分開呈現。本頁不提供醫療判讀，也未串接正式提交服務。</p><button type="button" class="btn secondary" id="help-return">返回任務首頁</button><a class="btn secondary" href="/?role=teacher" style="margin:10px">返回教師登入</a><button type="button" class="btn ghost" id="help-reset" style="margin-left:16px">重新體驗示範</button></div></section>
- <footer class="footer"><span>天主教輔仁大學附設醫院 · 早療智慧動態照顧系統</span><span>教師前端試做版 · 草稿僅暫存本頁 · 尚未驗證授權或串接提交</span></footer>
+ <footer class="footer"><span>天主教輔仁大學附設醫院 · 早療智慧動態照護系統</span><span>教師前端試做版 · 草稿僅暫存本頁 · 尚未驗證授權或串接提交</span></footer>
  </main>
 </div></div>
 <dialog id="confirm-dialog" aria-labelledby="dialog-title"><h2 id="dialog-title">確認送出本份問卷？</h2><p>請確認您已依實際觀察完成填答。送出後，該份問卷的填答權限即結束。</p><div class="review-line" id="review-line"></div><p class="hint">此按鈕僅模擬送出，不會傳送任何資料。</p><div class="dialog-actions"><button type="button" class="btn secondary" id="cancel-submit">返回檢查</button><button type="button" class="btn" id="confirm-submit">確認送出</button></div></dialog>
