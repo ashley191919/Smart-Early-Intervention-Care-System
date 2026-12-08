@@ -10,7 +10,7 @@
         const t = api.taskDto(dto, caseId);
         return Object.freeze({ taskId: t.taskId, caseId: t.caseId, questionnaireVersionId: t.questionnaireVersionId,
             respondentRole:t.respondentRole, title: t.questionnaireTitle, version: t.versionNumber, role: { PARENT: "家長", TEACHER: "教師" }[t.respondentRole],
-            status: t.taskStatus, statusLabel: labels[t.taskStatus], round: t.assignmentRound,
+            cancelledAtUtc:t.cancelledAtUtc,cancelledByUserId:t.cancelledByUserId,cancellationReason:t.cancellationReason, status: t.taskStatus, statusLabel: labels[t.taskStatus], round: t.assignmentRound,
             required: t.isRequired ? "必要" : "非必要", submittedAt: formatTime(t.submittedAtUtc), result: "未提供" });
     }
     const createApiAdapter = client => Object.freeze({ list: id => client.tasks(id), completion: id => client.taskCompletion(id) });

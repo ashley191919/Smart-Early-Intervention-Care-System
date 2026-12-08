@@ -102,11 +102,11 @@ if (args.Contains("--follow-up-workflow-only"))
     return;
 }
 
-if (args.Contains("--tracking-api-only") || args.Contains("--case-edit-api-only") || args.Contains("--results-api-only") || args.Contains("--assignment-api-only") || args.Contains("--case-read-scope-only") || args.Contains("--dashboard-only"))
+if (args.Contains("--tracking-api-only") || args.Contains("--case-edit-api-only") || args.Contains("--results-api-only") || args.Contains("--assignment-api-only") || args.Contains("--case-read-scope-only") || args.Contains("--dashboard-only") || args.Contains("--final-wiring-api-only"))
 {
     if (v2 || File.Exists(manifestPath))
         throw new InvalidOperationException("Tracking API checks require an unused isolated test target.");
-    await TrackingApiChecks.RunAsync(modelOptions, Check, caseEditOnly: args.Contains("--case-edit-api-only"), resultsOnly: args.Contains("--results-api-only"), assignmentOnly: args.Contains("--assignment-api-only"), scopeOnly: args.Contains("--case-read-scope-only"), dashboardOnly: args.Contains("--dashboard-only"));
+    await TrackingApiChecks.RunAsync(modelOptions, Check, caseEditOnly: args.Contains("--case-edit-api-only"), resultsOnly: args.Contains("--results-api-only"), assignmentOnly: args.Contains("--assignment-api-only"), scopeOnly: args.Contains("--case-read-scope-only"), dashboardOnly: args.Contains("--dashboard-only"), wiringOnly: args.Contains("--final-wiring-api-only"));
     Finish();
     return;
 }
@@ -162,7 +162,7 @@ if (!File.Exists(manifestPath))
         { Id = Guid.NewGuid(), Name = "questionnaire.result.read" };
     db.Permissions.Add(resultPermission);
     db.RolePermissions.Add(new() { RoleId = cmRole, PermissionId = resultPermission.Id });
-    foreach (var permissionName in new[] { "case.read", "questionnaire.task.read" })
+    foreach (var permissionName in new[] { "case.read", "questionnaire.task.read", "form.assign" })
     {
         var permission = new EarlyInterventionCare.Api.Models.Authorization.Permission { Id = Guid.NewGuid(), Name = permissionName };
         db.Permissions.Add(permission);

@@ -139,9 +139,12 @@ internal static class AssessmentRoundChecks
         var confirmed = await rounds.ChangeAsync(actor, simple, 3, AssessmentRoundAction.Confirm, default);
         check(confirmed.RequiredTaskCount == 2 && !confirmed.AllRequiredSubmitted, "confirmation with outstanding required tasks");
         await Reject(() => assignment.AssignAsync(simple, Input(extra, 2, true), formal: true), "ROUND_ASSIGNMENT_CLOSED");
+        await Reject(() => rounds.CancelAsync(actor, simple, cancelTask, "Synthetic", default), "ROUND_ASSIGNMENT_CLOSED");
+        await rounds.ChangeAsync(actor, simple, 4, AssessmentRoundAction.Reopen, default);
         var cancelled = await rounds.CancelAsync(actor, simple, cancelTask, "Synthetic cancellation", default);
         check(cancelled.CancelledByUserId == manager && cancelled.TaskStatus == "CANCELLED" &&
             cancelled.CurrentRound.RequiredTaskCount == 2, "cancel retains actor, reason, timestamp and valid required count");
+        await rounds.ChangeAsync(actor, simple, 5, AssessmentRoundAction.Confirm, default);
         var parents = new ParentTaskWorkflow(db, actorProvider, consent, new QuestionnaireAnswerValidator(), settings,
             TimeProvider.System, access, workflow);
         var teachers = new TeacherQuestionnaireWorkflowService(new EfTeacherQuestionnaireStore(db, workflow),
@@ -163,8 +166,8 @@ internal static class AssessmentRoundChecks
         db.ChangeTracker.Clear();
         check((await teachers.SubmitAsync(session, teacherTask, teacherKey, teacherInput, "synthetic", default)).Replayed &&
             await db.CaseStatusHistories.CountAsync(h => h.CaseId == simple) == 1, "replay leaves exactly one history row");
-        await Reject(() => rounds.CancelAsync(actor, simple, teacherTask, "Synthetic", default), "TASK_NOT_CANCELLABLE");
-        await Reject(() => rounds.ChangeAsync(actor, simple, 4, AssessmentRoundAction.Reopen, default), "ROUND_STATUS_LOCKED");
+        await Reject(() => rounds.CancelAsync(actor, simple, teacherTask, "Synthetic", default), "ROUND_STATUS_LOCKED");
+        await Reject(() => rounds.ChangeAsync(actor, simple, 6, AssessmentRoundAction.Reopen, default), "ROUND_STATUS_LOCKED");
         check(await db.QuestionnaireTasks.AsNoTracking().AnyAsync(q => q.TaskId == cancelTask &&
             q.CancelledByUserId == manager && q.CancelledAtUtc != null && q.CancellationReason == "Synthetic cancellation"),
             "cancellation audit data persists");
@@ -194,9 +197,12 @@ internal static class AssessmentRoundChecks
             is { CaseStatus: "FORM_COMPLETED", RequiredTaskCount: 1 }, "confirmation evaluates already submitted required tasks");
         var cancelCase = await CreateDecisionCase("ROUND-CANCEL");
         await rounds.ChangeAsync(actor, cancelCase.Case, 0, AssessmentRoundAction.Confirm, default);
+        await rounds.ChangeAsync(actor, cancelCase.Case, 1, AssessmentRoundAction.Reopen, default);
         check((await rounds.CancelAsync(actor, cancelCase.Case, cancelCase.Pending, "Synthetic", default)).CurrentRound
-            is { CaseStatus: "FORM_COMPLETED", RequiredTaskCount: 1, RequiredSubmittedCount: 1 },
-            "cancelling a pending required task re-evaluates the confirmed round");
+            is { CaseStatus: "WAITING_FORM", RequiredTaskCount: 1, RequiredSubmittedCount: 1 },
+            "cancelling a pending task while reopened leaves the case waiting");
+        check((await rounds.ChangeAsync(actor, cancelCase.Case, 2, AssessmentRoundAction.Confirm, default)).CaseStatus == "FORM_COMPLETED",
+            "reconfirmation re-evaluates the remaining required tasks");
         check(await db.CaseStatusHistories.CountAsync(h => h.CaseId == cancelCase.Case &&
             h.TriggerSource == "QUESTIONNAIRE_COMPLETION") == 1, "cancellation adds one transition history");
     }

@@ -26,6 +26,10 @@
             summary.textContent = state.completionPhase === "ready" ?
                 `必要已提交 ${state.completion.requiredSubmittedCount} / ${state.completion.requiredTaskCount}` :
                 state.completionPhase === "error" ? "未提供" : "載入中…";
+            const current=state.completion?.currentRound;
+            if(current){const round=node('section',undefined,'panel');round.append(node('h2','當前評估輪次：'+(current.assignmentRound??'未確認')),node('p',current.assignmentsConfirmedAtUtc?'已確認指派完成':'尚未確認指派完成'),node('p',`當輪必要問卷：已提交 ${current.requiredSubmittedCount} / ${current.requiredTaskCount}`));container.append(round);
+                summary.textContent=`當輪必要已提交 ${current.requiredSubmittedCount} / ${current.requiredTaskCount}`;
+            }
             const progress = node("section", undefined, "panel"); progress.append(node("h2", "問卷任務統計（全部輪次）"));
             if (state.completionPhase === "ready") {
                 const c = state.completion, dl = node("dl", undefined, "detail-data-grid");
@@ -59,6 +63,9 @@
                             }
                             item.append(cell);
                         });
+                    if(row.status==='CANCELLED'){
+                        const metadata=node('td','取消者：'+(row.cancelledByUserId??'未提供')+'；時間：'+(row.cancelledAtUtc?new Date(row.cancelledAtUtc).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}):'未提供')+'；原因：'+(row.cancellationReason??'未提供'));item.children[6].append(node('p',metadata.textContent));
+                    }
                     const cell=node('td');
                     if(row.status==='SUBMITTED'&&document.defaultView?.StaffAuth?.hasPermission('form.export')===true){
                         const button=node('button','下載 Excel','text-button'),note=node('p');button.type='button';note.setAttribute('role','status');cell.append(button,note);

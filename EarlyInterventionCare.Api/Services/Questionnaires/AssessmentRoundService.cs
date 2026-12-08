@@ -66,6 +66,12 @@ public sealed class AssessmentRoundService(ApplicationDbContext db, EfCaseStatus
         var record = await LockAsync(actor, caseId, ct);
         var task = await db.QuestionnaireTasks.SingleOrDefaultAsync(t => t.TaskId == taskId && t.CaseId == caseId, ct)
             ?? throw new CaseAccessException("TASK_NOT_FOUND", 404, "找不到任務。");
+        if (record.CurrentAssignmentRound != task.AssignmentRound)
+            throw Conflict("ROUND_NOT_CURRENT", "只能取消當前輪次的任務。");
+        if (record.CaseStatus is CaseStatusPolicy.FormCompleted or CaseStatusPolicy.Completed)
+            throw Conflict("ROUND_STATUS_LOCKED", "此個案狀態不可取消任務。");
+        if (record.AssignmentsConfirmedAtUtc.HasValue)
+            throw Conflict("ROUND_ASSIGNMENT_CLOSED", "請先重新開啟指派，再取消任務。");
         if (task.TaskStatus is not ("PENDING" or "IN_PROGRESS") ||
             await db.QuestionnaireResponses.AnyAsync(x => x.TaskId == taskId, ct))
             throw Conflict("TASK_NOT_CANCELLABLE", "只能取消未提交的任務。");
@@ -76,11 +82,10 @@ public sealed class AssessmentRoundService(ApplicationDbContext db, EfCaseStatus
         task.CancelledByUserId = actor.UserId;
         task.CancellationReason = reason;
         await db.SaveChangesAsync(ct);
-        if (record.CurrentAssignmentRound == task.AssignmentRound)
-        {
-            await workflow.EvaluateCurrentAsync(record, ct);
-            await db.SaveChangesAsync(ct);
-        }
+        // Cancellation runs under the case lock in an open round. The workflow remains
+        // gated until confirmation, when it re-evaluates all required, uncancelled tasks.
+        await workflow.EvaluateCurrentAsync(record, ct);
+        await db.SaveChangesAsync(ct);
         var status = await DtoAsync(record, ct);
         await tx.CommitAsync(ct);
         return new(caseId, taskId, task.TaskStatus, reason, actor.UserId, now, status);

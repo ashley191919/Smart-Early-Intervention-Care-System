@@ -69,7 +69,7 @@ public sealed class QuestionnaireService(IQuestionnaireStore store, TimeProvider
             required.Length > 0 && submitted == required.Length);
     }
 
-    public async Task<Guid> AssignAsync(Guid caseId, AssignQuestionnaireRequest input, CancellationToken ct = default, bool formal = false)
+    public async Task<Guid> AssignAsync(Guid caseId, AssignQuestionnaireRequest input, CancellationToken ct = default, bool formal = false, Guid? organizationId = null)
     {
         if (input.QuestionnaireVersionId is null || input.QuestionnaireVersionId == Guid.Empty ||
             input.RespondentRole is not ("PARENT" or "TEACHER") || input.AssignmentRound is null or < 1 || input.IsRequired is null)
@@ -88,7 +88,7 @@ public sealed class QuestionnaireService(IQuestionnaireStore store, TimeProvider
             QuestionnaireId = version.QuestionnaireId, QuestionnaireVersionId = version.QuestionnaireVersionId,
             RespondentRole = input.RespondentRole, AssignmentRound = round, IsRequired = input.IsRequired.Value,
             TaskStatus = "PENDING", CreatedAtUtc = now, UpdatedAtUtc = now };
-        if (!(formal ? await store.InsertFormalAsync(task, ct) : await store.InsertAsync(task, ct))) throw Duplicate();
+        if (!(formal ? await store.InsertFormalAsync(task, ct, organizationId) : await store.InsertAsync(task, ct))) throw Duplicate();
         return task.TaskId;
     }
 

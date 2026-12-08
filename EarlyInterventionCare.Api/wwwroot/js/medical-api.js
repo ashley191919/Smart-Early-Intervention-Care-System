@@ -68,17 +68,28 @@
             (value.submittedAtUtc !== null && !caseTime(value.submittedAtUtc)) ||
             (value.taskStatus === "SUBMITTED" && !caseTime(value.submittedAtUtc)) ||
             (value.taskStatus !== "SUBMITTED" && value.submittedAtUtc !== null)) invalid();
+        const cancellation={cancelledAtUtc:value.cancelledAtUtc??null,cancelledByUserId:value.cancelledByUserId??null,cancellationReason:value.cancellationReason??null};
+        if(Object.values(cancellation).some(v=>v!==null)&&(value.taskStatus!=='CANCELLED'||!caseTime(cancellation.cancelledAtUtc)||!uuid(cancellation.cancelledByUserId)||!text(cancellation.cancellationReason)||cancellation.cancellationReason.length>500))invalid();
         const { taskId, questionnaireId, questionnaireVersionId, questionnaireTitle, versionNumber,
             respondentRole, assignmentRound, isRequired, taskStatus, createdAtUtc, updatedAtUtc, submittedAtUtc } = value;
         return { taskId, caseId, questionnaireId, questionnaireVersionId, questionnaireTitle, versionNumber,
-            respondentRole, assignmentRound, isRequired, taskStatus, createdAtUtc, updatedAtUtc, submittedAtUtc };
+            respondentRole, assignmentRound, isRequired, taskStatus, createdAtUtc, updatedAtUtc, submittedAtUtc, ...cancellation };
+    }
+    function currentRoundDto(value) {
+        if(!value || !(value.assignmentRound===null||Number.isInteger(value.assignmentRound)&&value.assignmentRound>=1&&value.assignmentRound<=2147483647)||
+            !(value.assignmentsConfirmedAtUtc===null||caseTime(value.assignmentsConfirmedAtUtc))||!Number.isInteger(value.revision)||value.revision<0||value.revision>4294967295||
+            !caseStatuses.has(value.caseStatus)||!Number.isInteger(value.requiredTaskCount)||value.requiredTaskCount<0||!Number.isInteger(value.requiredSubmittedCount)||value.requiredSubmittedCount<0||value.requiredSubmittedCount>value.requiredTaskCount||
+            typeof value.allRequiredSubmitted!=='boolean'||value.allRequiredSubmitted&&(!value.assignmentsConfirmedAtUtc||value.requiredTaskCount===0||value.requiredSubmittedCount!==value.requiredTaskCount))invalid();
+        return Object.fromEntries(['assignmentRound','assignmentsConfirmedAtUtc','revision','caseStatus','requiredTaskCount','requiredSubmittedCount','allRequiredSubmitted'].map(k=>[k,value[k]]));
     }
     function completionDto(value, caseId) {
         const counts = ["totalTaskCount", "requiredTaskCount", "requiredSubmittedCount", "requiredPendingCount", "requiredInProgressCount"];
         if (!value || !uuid(caseId) || value.caseId !== caseId || typeof value.allRequiredSubmitted !== "boolean" ||
             counts.some(key => !Number.isInteger(value[key]) || value[key] < 0 || value[key] > 2147483647)) invalid();
         // Do not derive rounds, cancellation denominators, ratios or clinical completion here.
-        return Object.fromEntries(["caseId", ...counts, "allRequiredSubmitted"].map(key => [key, value[key]]));
+        const result=Object.fromEntries(["caseId", ...counts, "allRequiredSubmitted"].map(key => [key, value[key]]));
+        if(Object.hasOwn(value,'currentRound'))result.currentRound=value.currentRound===null?null:currentRoundDto(value.currentRound);
+        return result;
     }
     async function readJson(response) {
         let data = null;
@@ -226,5 +237,5 @@
             }
         });
     }
-    return { createTransport, createClient, readJson, staffPagePath, MedicalApiError, uuid, casePageLimit, caseDto, taskDto, completionDto };
+    return { createTransport, createClient, readJson, staffPagePath, MedicalApiError, uuid, casePageLimit, caseDto, taskDto, completionDto, currentRoundDto };
 });

@@ -70,15 +70,14 @@ public sealed class QuestionnairesController(QuestionnaireService service, Appli
     [HttpPost("api/cases/{caseId:guid}/tasks")]
     public async Task<IActionResult> Assign(Guid caseId, AssignQuestionnaireRequest request, CancellationToken ct)
     {
-        var denied = await CheckCaseAsync(caseId, assign: true, ct);
-        if (denied is not null) return denied;
-        var taskId = await service.AssignAsync(caseId, request, ct, formal: !CaseAllowed(caseId));
+        var formal = !CaseAllowed(caseId);
+        if (formal && CheckFormalRequest(caseId) is { } denied) return denied;
+        var actor = await HttpContext.RequestServices.GetRequiredService<CaseOperationAuthorizer>()
+            .AuthorizeAsync(caseId, AssessmentRoundService.ManagePermission, CaseRelationship.CaseManagement, ct);
+        var taskId = await service.AssignAsync(caseId, request, ct, formal, actor.OrganizationId);
         return CreatedAtAction(nameof(Tasks), new { caseId }, new { taskId, caseId,
             request.QuestionnaireVersionId, request.RespondentRole, request.AssignmentRound, request.IsRequired, taskStatus = "PENDING" });
     }
-
-    private Task<IActionResult?> CheckCaseAsync(Guid caseId, bool assign, CancellationToken ct) =>
-        CaseAllowed(caseId) ? CheckUser(ct) : CheckFormalCaseAsync(caseId, assign, ct);
 
     private async Task<IActionResult?> CheckCaseReadAsync(Guid caseId, CaseOperationAuthorizer authorizer,
         CancellationToken ct)

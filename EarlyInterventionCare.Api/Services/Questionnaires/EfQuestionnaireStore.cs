@@ -40,11 +40,13 @@ public sealed class EfQuestionnaireStore(ApplicationDbContext db) : IQuestionnai
         }
     }
 
-    public async Task<bool> InsertFormalAsync(QuestionnaireTask task, CancellationToken ct)
+    public async Task<bool> InsertFormalAsync(QuestionnaireTask task, CancellationToken ct, Guid? organizationId = null)
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var record = await EfCaseStatusWorkflowStore.LockAsync(db, task.CaseId, ct)
             ?? throw new QuestionnaireOperationException("CASE_NOT_FOUND", "找不到個案。", 404);
+        if (organizationId.HasValue && record.OrganizationId != organizationId)
+            throw new QuestionnaireOperationException("CASE_NOT_FOUND", "找不到個案。", 404);
         if (record.CurrentAssignmentRound != task.AssignmentRound)
             throw new QuestionnaireOperationException("ROUND_NOT_CURRENT", "只能指派至確認的當前輪次。", 409);
         if (record.AssignmentsConfirmedAtUtc.HasValue || record.CaseStatus is CaseStatusPolicy.FormCompleted or CaseStatusPolicy.Completed)

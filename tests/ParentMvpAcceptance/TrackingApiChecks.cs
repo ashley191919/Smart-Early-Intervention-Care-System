@@ -31,7 +31,7 @@ using Microsoft.IdentityModel.Tokens;
 
 internal static class TrackingApiChecks
 {
-    internal static async Task RunAsync(DbContextOptions<ApplicationDbContext> options, Action<bool, string> check, bool caseEditOnly = false, bool resultsOnly = false, bool assignmentOnly = false, bool scopeOnly = false, bool dashboardOnly = false)
+    internal static async Task RunAsync(DbContextOptions<ApplicationDbContext> options, Action<bool, string> check, bool caseEditOnly = false, bool resultsOnly = false, bool assignmentOnly = false, bool scopeOnly = false, bool dashboardOnly = false, bool wiringOnly = false)
     {
         await using var db = new ApplicationDbContext(options);
         if ((await db.Database.GetAppliedMigrationsAsync()).Any())
@@ -101,7 +101,7 @@ if (assignmentOnly)
             builder.Services.Configure<ParentMvpOptions>(o => { o.Enabled = true; o.UseDynamicQuestionnaireTasks = true; });
         }
         builder.Services.AddControllers().AddApplicationPart(typeof(CaseContactRecordsController).Assembly);
-        if (scopeOnly)
+        if (scopeOnly || wiringOnly)
         {
             builder.Services.AddStaffQuestionnaireResults();
             builder.Services.AddScoped<EarlyInterventionCare.Api.Services.Workflow.EfCaseStatusWorkflowStore>();
@@ -147,6 +147,13 @@ if (assignmentOnly)
             check(passed, $"{label} expected {status}, got {(int)response.StatusCode}");
             if (!passed) throw new InvalidOperationException(label);
             return string.IsNullOrWhiteSpace(json) ? default : JsonSerializer.Deserialize<JsonElement>(json);
+        }
+
+        if (wiringOnly)
+        {
+            await MedicalFinalWiringApiChecks.RunAsync(db, current, other, anonymous, caseId, foreignId,
+                manager, managerRole, medicalRole, token, staffToken, check);
+            return;
         }
 
         var root = $"/api/cases/{caseId}";
