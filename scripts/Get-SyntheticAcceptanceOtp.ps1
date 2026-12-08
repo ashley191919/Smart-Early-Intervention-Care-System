@@ -20,10 +20,14 @@ $bytes = [Security.Cryptography.ProtectedData]::Unprotect(
     [IO.File]::ReadAllBytes($file), $recipient, [Security.Cryptography.DataProtectionScope]::CurrentUser)
 try {
     $message = [Text.Encoding]::UTF8.GetString($bytes) | ConvertFrom-Json
-    if ($message.Email -cne $email -or $message.Code -cnotmatch '^[0-9]{6}$' -or
-        [DateTimeOffset]::Parse($message.ExpiresAt) -le [DateTimeOffset]::UtcNow -or
-        ($ChallengeId -and $message.ChallengeId -cne $ChallengeId)) {
-        throw 'SYNTHETIC_OTP_EXPIRED_OR_WRONG_RECIPIENT'
+    if ($message.Email -cne $email -or $message.Code -cnotmatch '^[0-9]{6}$') {
+        throw 'SYNTHETIC_OTP_INVALID_RECIPIENT_OR_ENVELOPE'
+    }
+    if ($ChallengeId -and $message.ChallengeId -cne $ChallengeId) {
+        throw 'SYNTHETIC_OTP_CHALLENGE_MISMATCH'
+    }
+    if ([DateTimeOffset]::Parse($message.ExpiresAt) -le [DateTimeOffset]::UtcNow) {
+        throw 'SYNTHETIC_OTP_EXPIRED'
     }
     ConvertTo-SecureString $message.Code -AsPlainText -Force
 } finally {

@@ -82,6 +82,66 @@ test('non-consent authorization errors fail closed', async () => {
     assert.equal(called,false);
 });
 
+test('OTP deadline uses the server date and monotonic elapsed time', async () => {
+    let elapsed = 400;
+    const serverTime = Date.parse('2026-12-08T12:30:00Z');
+    const fetcher = async () => ({
+        ...reply({challengeId:'challenge',expiresAtUtc:new Date(serverTime+300000).toISOString(),resendAfterSeconds:60}),
+        headers: {get: name => name.toLowerCase() === 'date' ? new Date(serverTime).toUTCString() : null}
+    });
+    const client = otp.createClient(fetcher, () => serverTime + 600000, () => elapsed);
+    const challenge = await client.request('parent@example.invalid');
+    assert.equal(challenge.deadline, 300400);
+    elapsed = challenge.deadline;
+    await assert.rejects(client.verify('123456'), /過期/);
+    const expired = otp.createClient(async () => ({
+        ...await fetcher(),
+        json: async () => ({challengeId:'challenge',expiresAtUtc:new Date(serverTime).toISOString(),resendAfterSeconds:60})
+    }), () => serverTime - 600000);
+    await assert.rejects(expired.request('parent@example.invalid'), /有效驗證資訊/);
+});
+
+test('OTP forms switch and focus after success, and stay on email after rejection', async () => {
+    const serverTime = Date.parse('2026-12-08T12:30:00Z');
+    for (const [page, status] of [['index.html', 200], ['parent-mvp-login.html', 200], ['index.html', 503]]) {
+        const html = fs.readFileSync(path.join(root, page), 'utf8');
+        let focused;
+        const makeNode = () => ({
+            hidden: true, listeners: new Map(), submit: {},
+            addEventListener(type, callback) { this.listeners.set(type, callback); },
+            querySelector() { return this.submit; },
+            checkValidity: () => true, setAttribute() {}, removeAttribute() {},
+            focus() { focused = this; }
+        });
+        const nodes = new Map([...html.matchAll(/\bid="([^"]+)"/g)].map(([, id]) => ['#' + id, makeNode()]));
+        const document = {querySelector: name => nodes.get(name), addEventListener() {}};
+        const window = {
+            location: {protocol:'https:'}, EarlyCareParentSession: {}, performance: {now: () => 100},
+            addEventListener() {},
+            async fetch(route) {
+                assert.equal(route, '/api/parent/auth/email/request');
+                return {
+                    ...reply({challengeId:'challenge',expiresAtUtc:new Date(serverTime+300000).toISOString(),resendAfterSeconds:60}, status),
+                    headers: {get: () => new Date(serverTime).toUTCString()}
+                };
+            }
+        };
+        class FastDate extends Date { static now() { return serverTime + 600000; } }
+        vm.runInNewContext(fs.readFileSync(asset('parent-otp-client.js'), 'utf8'), {
+            window, Date:FastDate, setInterval() {}, clearInterval() {}
+        });
+        window.EarlyCareParentOtp.mount(window, document);
+        const form = nodes.get('#parent-form');
+        form.hidden = false;
+        const email = nodes.get('#parent-email');
+        email.value = 'parent@example.invalid';
+        await form.listeners.get('submit')({preventDefault() {}});
+        assert.equal(form.hidden, status === 200);
+        assert.equal(nodes.get('#parent-otp-form').hidden, status !== 200);
+        assert.equal(focused, nodes.get(status === 200 ? '#parent-otp' : '#parent-email'));
+    }
+});
+
 test('OTP, invitation, consent, draft, submission and receipt use the parent contracts', async () => {
     const otpPaths=[];
     const code='654321';
