@@ -5,7 +5,7 @@
     if (!main) return;
     const model = window.MedicalCases, route = window.MedicalCaseMode;
     let taskView = null, bindingController = null, trackingControllers = [], selectedTab = 0;
-    let sessionGeneration = 0;
+    let sessionGeneration = 0,statusController=null;
     let clearingPermissions = false;
     const client = window.MedicalApi.createClient();
     const taskStore = window.MedicalTasks.createStore(window.MedicalTasks.createApiAdapter(client), {
@@ -19,7 +19,7 @@
     });
     function loadTasks() {
         if (!window.StaffAuth?.getCurrentUser()) void window.StaffAuth?.requireStaffSession();
-        else void taskStore.load(route.caseId);
+        else void taskStore.load(route.caseId).then(refreshCaseState);
     }
     const node = (tag, text, className) => {
         const element = document.createElement(tag);
@@ -36,7 +36,7 @@
     }
     function render(data) {
         bindingController?.dispose(); bindingController = null;
-        trackingControllers.forEach(c=>c.dispose());trackingControllers=[];
+        trackingControllers.forEach(c=>c.dispose());trackingControllers=[];statusController=null;
         taskView?.dispose();taskView = null;
         if (clearingPermissions) taskStore.clearData();
         else taskStore.invalidate();
@@ -154,8 +154,7 @@
                 else {const section=panels[1].querySelector(selector)?.closest('section');if(section)section.replaceChildren(node('p','您沒有查閱此資料的權限。'));}
             }
         }
-        if(window.StaffAuth.hasPermission('case.status_history.read'))trackingControllers.push(window.MedicalCaseStatusController.attach(panels[1],{
-            enabled:true,getContext,client:window.MedicalCaseStatus.createClient(options)}));
+        if(window.StaffAuth.hasPermission('case.status_history.read')){statusController=window.MedicalCaseStatusController.attach(panels[1],{enabled:true,getContext,client:window.MedicalCaseStatus.createClient(options)});trackingControllers.push(statusController);}
         if(assignmentTemplate){
             if(window.StaffAuth?.getCurrentUser()?.role==='CASE_MANAGER'&&window.StaffAuth.hasPermission('case.assignment.read')){
                 trackingControllers.push(window.MedicalAssessmentAssignmentsController.attach(document,{enabled:true,getContext,
@@ -163,7 +162,7 @@
             }else {panels[3].replaceChildren(panel('評估人員分配',[['狀態','您沒有查閱評估分配的權限。']]));}
         }
         const records = node("div");
-        if (window.StaffAuth?.getCurrentUser()?.role === "CASE_MANAGER" && window.MedicalApi.uuid(value.id)) {
+        if (window.StaffAuth?.getCurrentUser()?.role === "CASE_MANAGER" && window.StaffAuth.hasPermission("form.assign") && window.MedicalApi.uuid(value.id)) {
             const assign = node("a", "指派表單", "primary-button");
             assign.href = "form-assign.html?source=api&caseId=" + encodeURIComponent(value.id);
             panels[2].append(assign);
@@ -182,24 +181,24 @@
     render(store.snapshot());
     if (window.StaffAuth?.getCurrentUser()) load();
     document.addEventListener("staff-authenticated", load);
-    document.addEventListener('medical-case-data-changed',()=>{
-        // Refresh the server-owned status badge without discarding an open editor.
+    function refreshCaseState(){
+        if(!window.StaffAuth?.getCurrentUser()||taskStore.snapshot().completionPhase!=='ready')return;
         const expected=sessionGeneration;
         void client.caseDetail(route.caseId).then(dto=>{
             if(expected!==sessionGeneration||!window.StaffAuth?.getCurrentUser())return;
-            const label=window.MedicalCaseStatus.labels[dto.caseStatus];
-            main.querySelector('.detail-identity .status-badge').textContent=label;
-            main.querySelector('.detail-summary-card strong').textContent=label;
+            const label=window.MedicalCaseStatus.labels[dto.caseStatus],badge=main.querySelector('.detail-identity .status-badge'),summary=main.querySelector('.detail-summary-card strong');
+            if(badge)badge.textContent=label;if(summary)summary.textContent=label;
         }).catch(()=>{});
-        loadTasks();
-    });
+        void statusController?.reload();
+    }
+    document.addEventListener('medical-case-data-changed',loadTasks);
     document.addEventListener("staff-permissions-changed", () => {
         sessionGeneration++;
-        trackingControllers.forEach(c=>c.dispose());trackingControllers=[];
+        trackingControllers.forEach(c=>c.dispose());trackingControllers=[];statusController=null;
         bindingController?.refresh();
         if (!window.StaffAuth?.getCurrentUser()) {
             clearingPermissions = true;
-            try { store.clearData(); } finally { clearingPermissions = false; }
+            try { const phase=window.StaffAuth?.getPermissionState();if(phase==='pending')store.clearData();else store.fail({status:phase==='forbidden'?403:phase==='expired'?401:503}); } finally { clearingPermissions = false; }
         }
     });
     window.addEventListener("pagehide", () => store.invalidate());

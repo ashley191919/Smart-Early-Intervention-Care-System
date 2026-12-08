@@ -5,7 +5,7 @@ async function bounds(page,selector){const s=await page.evaluate(()=>({w:innerWi
 (async()=>{const browser=await chromium.launch({headless:true,executablePath:process.env.MEDICAL_BROWSER_EXE||'C:/Program Files/Google/Chrome/Application/chrome.exe'});try{
  for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
   const x=await f.setup(browser,viewport),{page,calls}=x;await x.go(`case-detail.html?source=api&caseId=${x.id}`);await page.getByRole('tab',{name:'評估人員分配',exact:true}).click();await page.locator('#assignment-empty').waitFor();await bounds(page);
-  await page.locator('#assignment-add').click();await page.locator('#assignment-options-DOCTOR input').first().waitFor();await bounds(page,'#assignment-modal');check(await page.locator('#assignment-modal input[type=checkbox]').count()===20,'candidate first page');
+  await page.locator('#assignment-add').click();await page.locator('#assignment-options-DOCTOR input').first().waitFor();await bounds(page,'#assignment-modal');await page.screenshot({path:require('node:path').join(process.env.TEMP||'.','medical-final-assignment-'+viewport.width+'.png')});check(await page.locator('#assignment-modal input[type=checkbox]').count()===20,'candidate first page');
   await page.locator('#assignment-options-DOCTOR input').first().check();await page.locator('#assignment-options-THERAPIST input').first().check();await page.getByRole('button',{name:'下一頁',exact:true}).click();await page.locator('#assignment-modal').getByText('合成人員21',{exact:true}).waitFor();await page.locator('#assignment-options-DOCTOR input').check();await page.locator('#assignment-save').click();await page.locator('#assignment-count-total').filter({hasText:'3'}).waitFor();
   check(calls.some(c=>c.method==='PUT'&&c.body.evaluatorUserIds.length===3),'multi assignment exact set');await page.locator('#assignment-list').getByText('合成人員21',{exact:true}).waitFor();check((await page.locator('#assignment-list').innerText()).includes('兒童發展'),'actual specialty shown');
   await page.getByRole('button',{name:'查詢分配歷程',exact:true}).click();await page.locator('[aria-label="評估分配歷程"] li').first().waitFor();check(await page.locator('[aria-label="評估分配歷程"] li').count()===3,'history loaded');
@@ -16,8 +16,8 @@ async function bounds(page,selector){const s=await page.evaluate(()=>({w:innerWi
   check(x.errors.length===0,'no page errors '+x.errors);await page.setViewportSize({width:1280,height:720});await x.context.close();
  }
  for(const permissions of [f.all.filter(p=>p!=='case.assignment.manage'),f.all.filter(p=>p!=='case.assignment.read')]){
-  const x=await f.setup(browser,{width:1440,height:900},permissions);await x.go(`case-detail.html?source=api&caseId=${x.id}`);await x.page.getByRole('tab',{name:'評估人員分配',exact:true}).click();
-  if(permissions.includes('case.assignment.read')){await x.page.locator('#assignment-empty').waitFor();check(await x.page.locator('#assignment-add').isDisabled(),'read without manage cannot write');}
+  const x=await f.setup(browser,{width:1440,height:900},permissions);if(permissions.includes('case.assignment.read'))x.seedAssignments([x.people[0].userId,x.people[20].userId]);await x.go(`case-detail.html?source=api&caseId=${x.id}`);await x.page.getByRole('tab',{name:'評估人員分配',exact:true}).click();
+  if(permissions.includes('case.assignment.read')){await x.page.locator('#assignment-list').getByText('合成人員21',{exact:true}).waitFor();check((await x.page.locator('#assignment-list').innerText()).includes('兒童發展'),'read-only Directory details');check(await x.page.locator('#assignment-add').isDisabled(),'read without manage cannot write');}
   else{await x.page.getByText('您沒有查閱評估分配的權限。',{exact:true}).waitFor();check(!x.calls.some(c=>c.p.includes('/assessment-assignments')),'manage without read no disclosure');}
   await x.context.close();
  }
