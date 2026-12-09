@@ -32,6 +32,17 @@
     padding: 24px 0 0;
 }
 
+.login-form .login-field-error {
+    margin: 6px 0 0;
+    color: #a34238;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.login-form input[aria-invalid="true"] {
+    border-color: #a34238;
+}
+
 .login-card.is-verifying .role-tabs,
 .login-card.is-login-error .role-tabs {
     display: none;

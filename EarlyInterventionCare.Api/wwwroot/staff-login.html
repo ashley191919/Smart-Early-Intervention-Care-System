@@ -6,7 +6,7 @@
     <meta name="description" content="早療智慧動態照護系統醫療人員登入頁面">
     <title>醫療人員登入｜早療智慧動態照護系統</title>
     <link rel="stylesheet" href="css/auth-common.css">
-    <link rel="stylesheet" href="css/staff-login.css">
+    <link rel="stylesheet" href="css/staff-login.css?v=20261209-required1">
 <link rel="stylesheet" href="/css/system-demo.css?v=20261011-login-spacing5">
     <link rel="stylesheet" href="css/staff-login-theme.css?v=20261011-spacing1">
 <link rel="stylesheet" href="/css/system-interface.css?v=20261011-product3">
@@ -35,17 +35,20 @@
             <form class="login-form" method="post" novalidate>
                 <div class="form-field">
                     <label for="organization-code">單位代碼</label>
-                    <input id="organization-code" name="organization-code" type="text" placeholder="請輸入單位代碼" autocomplete="organization" required maxlength="50">
+                    <input id="organization-code" name="organization-code" type="text" placeholder="請輸入單位代碼" autocomplete="organization" required maxlength="50" aria-describedby="organization-code-error">
+                    <p id="organization-code-error" class="login-field-error" aria-live="polite" hidden>請輸入單位代碼。</p>
                 </div>
 
                 <div class="form-field">
                     <label for="staff-account">醫療人員帳號</label>
-                    <input id="staff-account" name="staff-account" type="text" placeholder="請輸入醫療人員帳號" autocomplete="username" required maxlength="100">
+                    <input id="staff-account" name="staff-account" type="text" placeholder="請輸入醫療人員帳號" autocomplete="username" required maxlength="100" aria-describedby="staff-account-error">
+                    <p id="staff-account-error" class="login-field-error" aria-live="polite" hidden>請輸入醫療人員帳號。</p>
                 </div>
 
                 <div class="form-field">
                     <label for="staff-password">登入密碼</label>
-                    <input id="staff-password" name="staff-password" type="password" placeholder="請輸入登入密碼" autocomplete="current-password" required>
+                    <input id="staff-password" name="staff-password" type="password" placeholder="請輸入登入密碼" autocomplete="current-password" required aria-describedby="staff-password-error">
+                    <p id="staff-password-error" class="login-field-error" aria-live="polite" hidden>請輸入登入密碼。</p>
                 </div>
 
                 <button class="login-button" type="submit" disabled>安全登入</button>
@@ -93,6 +96,6 @@
     <script src="js/staff-login-faq.js"></script>
     <script src="js/medical-config.js?v=20261024-client1"></script>
     <script src="js/medical-api.js?v=20261024-case-contract1"></script>
-    <script src="js/staff-login.js?v=20261024-client1"></script>
+    <script src="js/staff-login.js?v=20261209-required1"></script>
 </body>
 </html>

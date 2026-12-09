@@ -8,9 +8,34 @@ const organizationCodeInput = document.querySelector("#organization-code");
 const staffAccountInput = document.querySelector("#staff-account");
 const staffPasswordInput = document.querySelector("#staff-password");
 const loginErrorMessage = loginErrorState?.querySelector("p");
+const requiredFields = [organizationCodeInput, staffAccountInput, staffPasswordInput].filter(Boolean);
 
 let isSubmitting = false;
+let hasValidatedRequiredFields = false;
 const medicalTransport = window.MedicalApi.createTransport(window.MedicalApiConfig);
+
+function updateRequiredField(input) {
+    const missing = !input.value.trim();
+    input.setAttribute("aria-invalid", String(missing));
+    const hint = document.getElementById(input.id + "-error");
+    if (hint) hint.hidden = !missing;
+    return missing;
+}
+
+function validateRequiredFields() {
+    hasValidatedRequiredFields = true;
+    const missing = requiredFields.filter(updateRequiredField);
+    if (missing.length) missing[0].focus();
+    return missing.length === 0;
+}
+
+requiredFields.forEach(input => {
+    const update = () => {
+        if (hasValidatedRequiredFields) updateRequiredField(input);
+    };
+    input.addEventListener("input", update);
+    input.addEventListener("change", update);
+});
 
 function showVerificationState() {
     loginCard.classList.remove("is-login-error");
@@ -98,15 +123,12 @@ async function addCsrfForExistingSession(headers) {
 
 async function submitLogin() {
     if (isSubmitting) return;
+    if (!validateRequiredFields()) return;
 
     const organizationCode = organizationCodeInput?.value.trim() ?? "";
     const username = staffAccountInput?.value.trim() ?? "";
     const password = staffPasswordInput?.value ?? "";
 
-    if (!organizationCode || !username || !password) {
-        showLoginErrorState("請輸入單位代碼、醫療人員帳號與登入密碼。");
-        return;
-    }
     if (organizationCode.length > 50 || username.length > 100) {
         showLoginErrorState("單位代碼不得超過 50 字元，帳號不得超過 100 字元。");
         return;
