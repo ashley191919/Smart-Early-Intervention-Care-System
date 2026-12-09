@@ -3,9 +3,10 @@
     const panel = document.querySelector(".cases-panel");
     if (!panel) return;
     const model = window.MedicalCases, route = window.MedicalCaseMode;
-    const apiMode = route.mode === "api", pageSize = apiMode ? 20 : 10;
+    const apiMode = route.mode === "api", pageSize = 10;
     const state = { search: "", status: "all", sort: "default", page: 1 };
     const search = panel.querySelector("#cases-search-input");
+    const clearSearch = panel.querySelector("#cases-search-clear");
     const filters = panel.querySelector(".cases-filters");
     const sort = panel.querySelector("#cases-sort");
     const list = panel.querySelector("#cases-list");
@@ -44,13 +45,13 @@
         const avatar = node("span", item.name.slice(0, 1), "case-avatar"); avatar.setAttribute("aria-hidden", "true");
         person.append(avatar, node("strong", item.name));
         const first = cell(); first.append(person);
-        const status = cell(); status.append(node("span", item.statusLabel || labels[item.status], "status-badge status-" + (item.statusClass || item.status)));
+        const status = cell(); status.append(node("span", apiMode ? labels[model.category(item.status)] : item.statusLabel || labels[item.status], "status-badge status-" + (item.statusClass || item.status)));
         const priority = cell();
         const showPriority = !apiMode && item.priority === "high" && state.status !== "completed";
         priority.append(node("span", apiMode ? model.missing : showPriority ? "優先" : "—",
             showPriority ? "priority-badge priority-high" : "priority-normal"));
         const updated = cell();
-        const time = node("time", apiMode ? new Date(item.updatedAt).toLocaleDateString("zh-TW", { timeZone: "Asia/Taipei" }) : item.updatedAt.replaceAll("-", "/"));
+        const time = node("time", apiMode ? new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", year:"numeric", month:"2-digit", day:"2-digit" }).format(new Date(item.updatedAt)).replaceAll("-", "/") : item.updatedAt.replaceAll("-", "/"));
         time.dateTime = item.updatedAt; updated.append(time);
         const actions = cell();
         const href = apiMode ? item.detailHref : window.MedicalDemoAccess?.active ? window.MedicalDemoAccess.detailHref(item.id) :
@@ -96,8 +97,7 @@
             const tr = node("tr"), td = cell(apiMode ? (data.totalCount?"此頁已超出結果範圍，請重新查詢。":"目前沒有符合條件的個案") : (data.rows.length ? "找不到符合條件的個案" : "目前沒有可顯示的個案"));
             td.colSpan = 7; td.className = "cases-empty"; tr.append(td); list.append(tr);
         } else visible.forEach(item => list.append(row(item)));
-        range.textContent = apiMode ? (data.totalCount?`顯示第 ${(data.page-1)*data.pageSize+1}–${(data.page-1)*data.pageSize+visible.length} 筆，共 ${data.totalCount} 筆 · 第 ${data.page} / ${pageCount} 頁`:"共 0 筆") :
-            rows.length ? "顯示第 " + (start + 1) + "–" + (start + visible.length) + " 筆，共 " + rows.length + " 筆" : "共 0 筆";
+        range.textContent = "共 " + (apiMode ? data.totalCount : rows.length) + " 筆";
         pagination.hidden = false;
         const current = apiMode ? data.page : state.page;
         pagination.append(pageButton("‹", current - 1, current === 1));
@@ -109,16 +109,21 @@
         pagination.append(pageButton("›", current + 1, apiMode ? current>=pageCount||current>=window.MedicalApi.casePageLimit : current === pageCount));
     }
     function searchChanged(){
-        cancelSearch();state.search=search.value;state.page=1;
+        cancelSearch();state.search=search.value;state.page=1;clearSearch.hidden=!search.value;
         if(apiMode){store.invalidate();searchTimer=window.setTimeout(()=>{searchTimer=null;void queryApi(1);},250);}else render();
     }
     search.addEventListener('input',event=>{if(!event.isComposing)searchChanged();});
     search.addEventListener('compositionend',searchChanged);
     sort.addEventListener("change", () => { state.sort = sort.value; state.page = 1; render(); });
-    panel.querySelector("#cases-reload").addEventListener("click", () => {
+    clearSearch.addEventListener("click", () => { search.value="";searchChanged();if(apiMode)void queryApi(1);search.focus(); });
+    function reload() {
         if (apiMode && !window.StaffAuth?.getCurrentUser()) void window.StaffAuth.requireStaffSession();
         else if (store) {if(apiMode)void queryApi(store.snapshot().page);else void store.list(1,pageSize);}
-    });
+    }
+    // Recover transient failures internally; normal searches/filters remain available for retry.
+    const recover = () => { if(store?.snapshot().phase==="error")reload(); };
+    window.addEventListener("online",recover);
+    window.addEventListener("focus",recover);
     function start(adapter) {
         store = model.createStore(adapter, { onChange: render, canRead: () => !apiMode || Boolean(window.StaffAuth?.getCurrentUser()) });
         if (route.invalid) { store.fail({ status: 404 }); return; }

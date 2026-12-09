@@ -11,7 +11,7 @@
     <meta name="description" content="早療智慧動態照護系統醫療人員個案管理列表">
     <title>早療個案管理｜早療智慧動態照護系統</title>
     <link rel="stylesheet" href="css/staff-dashboard.css?v=20261023-medical-case-demo2">
-    <link rel="stylesheet" href="css/cases.css?v=20261024-case-read1">
+    <link rel="stylesheet" href="css/cases.css?v=20261210-list-ui">
     <link rel="stylesheet" href="css/staff-header.css">
 <link rel="stylesheet" href="/css/system-demo.css?v=20261011-login-spacing5"><script src="/js/system-demo-ui.js?v=20261024-case-read1" defer></script>
 </head>
@@ -69,13 +69,13 @@
                     </button>
                     <section id="staff-notification-panel" class="header-popup header-notification-popup" aria-labelledby="staff-notification-title" tabindex="-1" hidden>
                         <div class="header-reminder-heading"><h2 id="staff-notification-title">待辦提醒</h2><span id="staff-overdue-count" class="header-overdue-count"></span></div>
-                        <p class="header-demo-note">前端 Demo：依本機日期顯示逾期、今日及未來 3 天到期待辦；最多列出 5 項。</p>
+
                         <ul id="staff-notification-list" class="header-reminders"></ul>
                         <p id="staff-notification-empty" class="header-demo-note" hidden>目前沒有待處理提醒</p>
                     </section>
                     <section id="staff-user-panel" class="header-popup header-user-popup" aria-label="使用者選單" tabindex="-1" hidden>
                         <button id="staff-header-logout" class="header-logout" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 4H4v16h6M14 8l4 4-4 4M8 12h10"/></svg><span>登出</span></button>
-                        <p id="staff-header-logout-feedback" class="header-demo-note" role="status" aria-live="polite" hidden></p>
+                        <p id="staff-header-logout-feedback" class="header-logout-feedback" role="status" aria-live="polite" hidden></p>
                     </section>
                 </div>
             </header>
@@ -90,13 +90,13 @@
                 </section>
 
                 <section class="panel cases-panel" aria-label="早療個案列表">
-                    <p id="cases-scope" class="cases-scope" hidden>搜尋與狀態篩選適用於所有可存取個案；排序僅調整目前頁面。</p>
                     <p id="cases-feedback" role="status" aria-live="polite"></p>
                     <div class="cases-toolbar">
                         <div class="cases-search" role="search">
                             <label class="sr-only" for="cases-search-input">搜尋個案姓名或個案編號</label>
                             <svg aria-hidden="true"><use href="#icon-search"/></svg>
                             <input id="cases-search-input" type="search" placeholder="搜尋個案姓名或個案編號" autocomplete="off" aria-controls="cases-list">
+                            <button id="cases-search-clear" class="cases-search-clear" type="button" aria-label="清除搜尋" hidden>×</button>
                         </div>
                         <div class="cases-filters" role="group" aria-label="個案處理狀態篩選">
                             <button class="cases-filter is-selected" type="button" data-filter-status="all" aria-pressed="true" aria-controls="cases-list">全部</button>
@@ -106,8 +106,8 @@
                         </div>
                     </div>
 
-                    <div class="cases-read-actions"><label for="cases-sort">排序</label><select id="cases-sort"><option value="default">優先程度／最近更新</option><option value="newest">最近更新（新到舊）</option><option value="oldest">最近更新（舊到新）</option><option value="code">個案編號</option></select><button id="cases-reload" class="text-button" type="button">重新載入</button></div>
-                    <div class="table-wrap cases-table-wrap" role="region" aria-label="個案資料表，可橫向捲動" tabindex="0">
+                    <div class="cases-read-actions"><label for="cases-sort">排序</label><select id="cases-sort"><option value="default">優先程度／最近更新</option><option value="newest">最近更新（新到舊）</option><option value="oldest">最近更新（舊到新）</option><option value="code">個案編號</option></select><small id="cases-scope" hidden>排序僅調整目前頁面</small></div>
+                    <div class="table-wrap cases-table-wrap" role="region" aria-label="個案資料表" tabindex="0">
                         <table class="cases-table">
                             <caption class="sr-only">早療個案姓名、編號、處理狀態、優先程度、聯絡人與最近更新時間</caption>
                             <thead>
@@ -137,7 +137,7 @@
         </div>
     </div>
     <script src="js/staff-auth.js?v=20261207-official" defer></script>
-    <script src="js/cases.js?v=20261209-case-search" defer></script>
+    <script src="js/cases.js?v=20261210-list-ui" defer></script>
     <script src="js/staff-header.js?v=20261024-case-read1" defer></script>
 </body>
 </html>

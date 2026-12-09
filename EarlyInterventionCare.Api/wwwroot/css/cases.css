@@ -62,3 +62,41 @@
     .cases-list-footer { justify-content: center; }
     .cases-range { width: 100%; text-align: center; }
 }
+
+/* Restore the original case-management table and bottom pagination. */
+#cases-feedback:empty { display: none; }
+.cases-toolbar { margin-bottom: 22px; }
+.cases-search { flex: 0 1 390px; }
+.cases-search input { min-height: 42px; padding-right: 38px; }
+.cases-search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.cases-search-clear { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 26px; height: 26px; padding: 0; color: var(--text-secondary); background: transparent; border: 0; border-radius: 5px; font-size: 20px; line-height: 1; }
+.cases-read-actions small { color: var(--text-secondary); font-size: 12px; }
+.cases-table-wrap { overflow: visible; }
+.cases-table { table-layout: fixed; min-width: 0; }
+.cases-table th:nth-child(1) { width: 20%; }
+.cases-table th:nth-child(2) { width: 18%; }
+.cases-table th:nth-child(3) { width: 13%; }
+.cases-table th:nth-child(4) { width: 10%; }
+.cases-table th:nth-child(5) { width: 12%; }
+.cases-table th:nth-child(6) { width: 13%; }
+.cases-table th:nth-child(7) { width: 14%; }
+.cases-table th, .cases-table td { white-space: normal; overflow-wrap: anywhere; }
+.cases-table .case-person { min-width: 0; }
+.cases-table .case-person strong { min-width: 0; overflow-wrap: anywhere; }
+.cases-table .case-avatar { flex: 0 0 34px; }
+.cases-table .text-button { white-space: nowrap; }
+.cases-page-button.is-current:disabled { color: #fff; opacity: 1; background: var(--brand-teal); border-color: var(--brand-teal); }
+.cases-pagination { margin-left: auto; }
+@media (min-width: 521px) and (max-width: 850px) {
+    .cases-table th, .cases-table td { padding-left: 6px; padding-right: 6px; }
+}
+@media (max-width: 850px) {
+    .cases-search { flex: 1 1 260px; }
+}
+@media (max-width: 520px) {
+    .cases-search { flex-basis: 100%; }
+    .cases-table { display: block; width: 100%; }
+    .cases-table tbody { display: block; }
+    .cases-range { width: auto; text-align: left; }
+    .cases-list-footer { justify-content: space-between; }
+}
