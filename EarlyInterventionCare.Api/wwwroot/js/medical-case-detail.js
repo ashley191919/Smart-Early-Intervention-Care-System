@@ -62,11 +62,19 @@
         const person = node("div", undefined, "case-person"), text = node("span");
         text.append(node("strong", value.name), node("small", "個案編號：" + value.code));
         person.append(node("span", value.name.slice(0, 1), "case-avatar"), text);
-        identity.append(person, node("span", value.statusLabel, "status-badge status-" + value.statusClass)); copy.append(identity);
+        identity.append(person, node("span", model.filterLabels[model.category(value.status)], "status-badge status-" + value.statusClass)); copy.append(identity);
         const summary = node("section", undefined, "summary-grid detail-summary-grid");
-        [["處理狀態", value.statusLabel], ["表單進度", model.missing], ["最近更新", new Date(value.updatedAt).toLocaleString("zh-TW", { timeZone: "Asia/Taipei" })]].forEach(([label, content]) => {
-            const card = node("article", undefined, "summary-card detail-summary-card"), body = node("div");
-            body.append(node("p", label), node("strong", content)); card.append(body); summary.append(card);
+        const icon = (name, color) => {
+            const box=node('div',undefined,'summary-icon '+color),svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),use=document.createElementNS('http://www.w3.org/2000/svg','use');
+            svg.setAttribute('aria-hidden','true');use.setAttribute('href','#icon-'+name);svg.append(use);box.append(svg);return box;
+        };
+        [
+            ['個案狀態',model.filterLabels[model.category(value.status)],'個案處理進度','person','icon-amber'],
+            ['優先程度',model.missing,'個案追蹤優先程度','bell','icon-blue'],
+            ['表單完成進度',model.missing,'當輪必要問卷完成情形','clipboard','icon-teal']
+        ].forEach(([label,content,hint,symbol,color]) => {
+            const card=node('article',undefined,'summary-card detail-summary-card'),body=node('div');
+            body.append(node('p',label),node('strong',content),node('small',hint));card.append(icon(symbol,color),body);summary.append(card);
         });
         main.append(summary);
         const tabs = node("div", undefined, "detail-tabs"); tabs.setAttribute("role", "tablist"); tabs.setAttribute("aria-label", "個案詳細資料頁籤");
@@ -166,9 +174,20 @@
             const assign = node("a", "指派表單", "primary-button");
             assign.href = "form-assign.html?source=api&caseId=" + encodeURIComponent(value.id);
             panels[2].append(assign);
+            const shortcut=node('a',undefined,'primary-button detail-assign-shortcut');shortcut.href=assign.getAttribute("href");
+            const plus=icon('plus','');shortcut.append(plus.firstChild,node('span','指派表單'));heading.append(shortcut);
         }
         panels[2].append(records);
-        taskView = window.MedicalTaskView.mount(records, summary.children[1].querySelector("strong"), loadTasks);
+        const progress=summary.children[2].querySelector('strong'),progressHint=summary.children[2].querySelector('small');
+        const renderTasks=window.MedicalTaskView.mount(records, progress, loadTasks);
+        taskView=state=>{
+            renderTasks(state);
+            // Upper card is strictly current-round data; never fall back to historical totals.
+            const current=state.completionPhase==='ready'?state.completion?.currentRound:null;
+            progress.textContent=current?`${current.requiredSubmittedCount} / ${current.requiredTaskCount}`:state.completionPhase==='loading'?'載入中…':model.missing;
+            progressHint.textContent=current?`第 ${current.assignmentRound??'未確認'} 輪必要問卷：已提交 ${current.requiredSubmittedCount} 份，共 ${current.requiredTaskCount} 份`:'當輪必要問卷完成情形';
+        };
+        taskView.dispose=renderTasks.dispose;
         loadTasks();
     }
     const store = model.createStore(model.createApiAdapter(client), {
@@ -186,8 +205,8 @@
         const expected=sessionGeneration;
         void client.caseDetail(route.caseId).then(dto=>{
             if(expected!==sessionGeneration||!window.StaffAuth?.getCurrentUser())return;
-            const label=window.MedicalCaseStatus.labels[dto.caseStatus],badge=main.querySelector('.detail-identity .status-badge'),summary=main.querySelector('.detail-summary-card strong');
-            if(badge)badge.textContent=label;if(summary)summary.textContent=label;
+            const category=model.category(dto.caseStatus),label=model.filterLabels[category],badge=main.querySelector('.detail-identity .status-badge'),summary=main.querySelector('.detail-summary-card strong');
+            if(badge){badge.textContent=label;badge.className='status-badge status-'+category;}if(summary)summary.textContent=label;
         }).catch(()=>{});
         void statusController?.reload();
     }

@@ -1,0 +1,31 @@
+'use strict';
+const {chromium}=require(process.env.MEDICAL_PLAYWRIGHT_MODULE||'playwright'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path'),fixture=require('./MedicalDetailUpperFixture.cjs');
+const root=path.resolve(__dirname,'../EarlyInterventionCare.Api/wwwroot'),origin='https://detail-upper.invalid',out=process.env.MEDICAL_DETAIL_ARTIFACT_DIR||process.env.TEMP;
+let passed=0;const check=(v,label)=>{assert.ok(v,label);passed++;};
+async function setup(browser,viewport,options={}){
+ const context=await browser.newContext({viewport}),page=await context.newPage(),f=fixture.create(options),errors=[],calls=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.route('**/*',async route=>{const req=route.request(),url=new URL(req.url());if(url.origin!==origin)return route.abort();if(url.pathname.startsWith('/api/')){calls.push({p:url.pathname,method:req.method()});const r=f.respond(url.pathname,req.method());return route.fulfill({status:r.status,contentType:'application/json',body:JSON.stringify(r.body)});}try{const file=path.resolve(root,'.'+url.pathname);assert.ok(file.startsWith(root+path.sep));return route.fulfill({body:await fs.readFile(file),contentType:{'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml'}[path.extname(file)]||'application/octet-stream'});}catch{return route.fulfill({status:404});}});
+ await page.goto(origin+'/case-detail.html?source=api&caseId='+f.record.caseId);await page.locator('.detail-summary-card').nth(2).locator('strong').filter({hasText:options.round==='zero'?'0 / 0':options.round?'未提供':'1 / 2'}).waitFor();await page.waitForLoadState('networkidle');return {context,page,f,errors,calls};
+}
+(async()=>{await fs.mkdir(out,{recursive:true});const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});try{
+ for(const viewport of [{width:1440,height:900},{width:1024,height:768},{width:390,height:844}]){
+  const x=await setup(browser,viewport),{page,f}=x;
+  check((await page.locator('.detail-summary-card p').allTextContents()).join(',')==='個案狀態,優先程度,表單完成進度','three cards in requested order');check(await page.locator('.detail-summary-card .summary-icon svg').count()===3,'card icons');
+  check(await page.locator('.detail-summary-card strong').nth(1).innerText()==='未提供','priority missing not assumed');check(await page.locator('.detail-summary-card strong').nth(2).innerText()==='1 / 2','current round excludes history and cancelled');
+  check((await page.locator('.detail-summary-card small').nth(2).innerText()).includes('第 2 輪'),'round explanation');check((await page.locator('.detail-tabs [role=tab]').allTextContents()).join(',')==='基本資料,追蹤紀錄,表單紀錄,評估人員分配','four tabs original order');
+  check(await page.locator('.detail-assign-shortcut').getAttribute('href')==='form-assign.html?source=api&caseId='+f.record.caseId,'authorized exact shortcut');
+  check(await page.locator('.detail-back-nav a').getAttribute('href')==='cases.html?source=api','back to official cases');
+  const bounds=await page.evaluate(()=>({w:innerWidth,scroll:document.documentElement.scrollWidth,main:document.querySelector('main').getBoundingClientRect().width}));check(bounds.scroll<=bounds.w&&bounds.main<=bounds.w,'no horizontal overflow');
+  if(viewport.width===1440){const b=await page.locator('.detail-tabs').boundingBox();check(b.y+b.height<=900,'upper region and tabs fit desktop');}
+  await page.screenshot({path:path.join(out,'detail-upper-'+viewport.width+'.png')});
+  await page.getByRole('tab',{name:'基本資料',exact:true}).focus();await page.keyboard.press('ArrowRight');check(await page.getByRole('tab',{name:'追蹤紀錄',exact:true}).getAttribute('aria-selected')==='true','keyboard tab selection');
+  await page.getByRole('tab',{name:'表單紀錄',exact:true}).click();await page.getByRole('heading',{name:'當前評估輪次：2',exact:true}).waitFor();check((await page.locator('#case-api-panel-2').innerText()).includes('問卷任務統計（全部輪次）'),'forms contents retained');
+  await page.locator('.detail-assign-shortcut').click();await page.waitForURL('**/form-assign.html?source=api&caseId=*');check(new URL(page.url()).searchParams.get('caseId')===f.record.caseId,'actual shortcut navigation');
+  check(x.errors.length===0,'no JS errors '+x.errors);await page.setViewportSize({width:1280,height:720});await x.context.close();
+ }
+ for(const [status,label] of [['NEW','待聯繫'],['TO_CONTACT','待聯繫'],['APPOINTED','進行中'],['WAITING_FORM','進行中'],['FORM_COMPLETED','進行中'],['COMPLETED','已完成']]){const x=await setup(browser,{width:1440,height:900},{status});check(await x.page.locator('.detail-identity .status-badge').innerText()===label,'identity state '+status);check(await x.page.locator('.detail-summary-card strong').first().innerText()===label,'card state after async refresh '+status);await x.context.close();}
+ for(const options of [{assign:false},{role:'MEDICAL_STAFF'},{role:'MEDICAL_STAFF',assign:false}]){const x=await setup(browser,{width:1440,height:900},options);check(await x.page.locator('.detail-assign-shortcut').count()===0,'role and permission gate '+JSON.stringify(options));check(!x.calls.some(c=>c.method!=='GET'),'no unauthorized writes');await x.context.close();}
+ for(const round of ['missing','null','error','zero']){const x=await setup(browser,{width:1440,height:900},{round});check(await x.page.locator('.detail-summary-card strong').nth(2).innerText()===(round==='zero'?'0 / 0':'未提供'),'no aggregate fallback '+round);await x.context.close();}
+ for(const viewport of [{width:1440,height:900},{width:390,height:844}]){const x=await setup(browser,viewport,{long:true});check(await x.page.locator('.detail-identity small').innerText()==='個案編號：'+x.f.record.caseCode,'unchanged long identifier');check(await x.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'long identity no overflow');check(await x.page.locator('.case-person .case-avatar').innerText()==='歐','surname avatar from name');check(x.errors.length===0,'long no errors');await x.page.setViewportSize({width:1280,height:720});await x.context.close();}
+ console.log(JSON.stringify({passed,viewports:['1440x900','1024x768','390x844'],database:'none'}));
+ }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
