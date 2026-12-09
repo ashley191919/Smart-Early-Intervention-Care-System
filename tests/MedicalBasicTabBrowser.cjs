@@ -1,0 +1,39 @@
+'use strict';
+const {chromium}=require(process.env.MEDICAL_PLAYWRIGHT_MODULE||'playwright'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path'),fixture=require('./MedicalBasicTabFixture.cjs');
+const root=path.resolve(__dirname,'../EarlyInterventionCare.Api/wwwroot'),origin='https://basic-tab.invalid',out=process.env.MEDICAL_BASIC_ARTIFACT_DIR||process.env.TEMP;
+let passed=0;const check=(v,label)=>{assert.ok(v,label);passed++;};
+async function setup(browser,viewport,options={}){
+ const context=await browser.newContext({viewport,timezoneId:options.timezone||'Asia/Taipei'}),page=await context.newPage(),f=fixture.create(options),errors=[],calls=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.route('**/*',async route=>{const req=route.request(),url=new URL(req.url());if(url.origin!==origin)return route.abort();if(url.pathname.startsWith('/api/')){calls.push({p:url.pathname,method:req.method()});const r=f.respond(url.pathname,req.method());return route.fulfill({status:r.status,contentType:'application/json',body:JSON.stringify(r.body)});}try{const file=path.resolve(root,'.'+url.pathname);assert.ok(file.startsWith(root+path.sep));return route.fulfill({body:await fs.readFile(file),contentType:{'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml'}[path.extname(file)]||'application/octet-stream'});}catch{return route.fulfill({status:404});}});
+ await page.goto(origin+'/case-detail.html?source=api&caseId='+f.record.caseId);await page.locator('.detail-summary-card strong').nth(2).filter({hasText:'1 / 2'}).waitFor();await page.waitForLoadState('networkidle');
+ return {context,page,f,errors,calls};
+}
+const field=(page,label)=>page.locator('#case-api-panel-0 .detail-basic-grid dl > div').filter({has:page.locator('dt',{hasText:new RegExp('^'+label+'$')})}).locator('dd');
+(async()=>{await fs.mkdir(out,{recursive:true});const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});try{
+ for(const viewport of [{width:1440,height:900},{width:1024,height:768},{width:390,height:844}]){
+  const x=await setup(browser,viewport),{page,f}=x;
+  check((await page.locator('.detail-basic-card h2').allTextContents()).join(',')==='兒童基本資料,家長／主要聯絡人','original card titles');
+  check((await page.locator('.detail-basic-card dt').allTextContents()).join(',')==='姓名,性別,出生日期,身分證字號,聯絡地址,聯絡人姓名,與兒童關係,手機號碼,電子郵件','field order');
+  check(await field(page,'出生日期').innerText()==='2020/05/12','pure birth date preserved');check(await field(page,'性別').innerText()==='未知','formal sex mapping');
+  for(const [label,value] of [['聯絡人姓名','王○美'],['與兒童關係','母親'],['手機號碼','0912***000'],['電子郵件','s***@example.invalid']])check((await field(page,label).innerText()).trim()===value,'contact maps '+label);
+  check(await page.locator('#detail-national-id').innerText()==='A12*******','national ID masked');check(await page.locator('#detail-address').innerText()==='新北市○○區○○路','address masked');
+  check(await page.locator('.detail-basic-card .detail-sensitive-toggle:disabled').count()===4,'four eyes disabled');check(await page.locator('.detail-basic-card use[href="#icon-eye"]').count()===4,'four original eye icons');
+  check(await page.locator('#detail-basic-sensitive-note').isVisible(),'visible authorization reason');
+  const html=await page.locator('html').evaluate(n=>n.outerHTML);for(const raw of [f.record.nationalId,f.record.address,f.record.primaryContact.phone,f.record.primaryContact.email])check(!html.includes(raw),'full raw sensitive value absent from DOM and attributes');
+  check(await page.locator('[data-demo-full]').count()===0,'no demo reveal attributes');
+  const before=x.calls.length;await page.locator('.detail-sensitive-toggle').evaluateAll(nodes=>nodes.forEach(n=>n.click()));check(x.calls.length===before,'disabled eyes never fetch');
+  check(await page.evaluate(()=>localStorage.length===0&&sessionStorage.length===0),'no front-end persistence');
+  const href=await page.locator('.detail-basic-actions a').getAttribute('href');check(href==='case-edit.html?source=api&caseId='+f.record.caseId,'correct edit route');
+  const b=await page.locator('.detail-basic-actions a').boundingBox(),card=await page.locator('.detail-basic-card').first().boundingBox();check(b.y+b.height<=card.y,'edit above cards');
+  check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'no horizontal overflow');
+  if(viewport.width===1440){await page.screenshot({path:path.join(out,'basic-tab-1440-top.png')});await page.locator('.detail-basic-actions').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(out,'basic-tab-1440.png')});}
+  check((await page.locator('.detail-summary-card p').allTextContents()).join(',')==='個案狀態,優先程度,表單完成進度','fourth batch card labels preserved');check(await page.locator('.detail-summary-card strong').nth(2).innerText()==='1 / 2','current round retained');
+  await page.getByRole('tab',{name:'基本資料',exact:true}).focus();await page.keyboard.press('ArrowRight');check(await page.getByRole('tab',{name:'追蹤紀錄',exact:true}).getAttribute('aria-selected')==='true','tab keyboard retained');await page.getByRole('tab',{name:'基本資料',exact:true}).click();
+  await page.locator('.detail-basic-actions a').click();await page.waitForURL('**/case-edit.html?source=api&caseId=*');check(new URL(page.url()).searchParams.get('caseId')===f.record.caseId,'actual edit navigation');check(x.errors.length===0,'no page errors '+x.errors);await page.setViewportSize({width:1280,height:720});await x.context.close();
+ }
+ for(const contact of ['contact-no-email','contact-none','omitted','contact-invalid']){const x=await setup(browser,{width:1440,height:900},{contact});if(contact==='contact-no-email'){check(await field(x.page,'聯絡人姓名').innerText()==='王○美','missing optional fields retain provided contact');check(await x.page.locator('#detail-email').innerText()==='未提供','missing email');check(await x.page.locator('#detail-national-id').innerText()==='未提供','nullable national ID');check(await x.page.locator('#detail-address').innerText()==='未提供','nullable address');}else for(const label of ['聯絡人姓名','與兒童關係','手機號碼','電子郵件'])check((await field(x.page,label).innerText()).trim()==='未提供','safe missing '+contact+' '+label);check(await x.page.locator('.detail-sensitive-toggle:disabled').count()===4,'missing retains disabled controls');await x.context.close();}
+ for(const options of [{edit:false},{role:'MEDICAL_STAFF'},{role:'MEDICAL_STAFF',edit:false}]){const x=await setup(browser,{width:1440,height:900},options);check(await x.page.locator('.detail-basic-actions').count()===0,'edit role/permission '+JSON.stringify(options));check(!x.calls.some(c=>c.method!=='GET'),'read-only no writes');await x.context.close();}
+ for(const timezone of ['America/Los_Angeles','Pacific/Kiritimati']){const x=await setup(browser,{width:1440,height:900},{timezone});check(await field(x.page,'出生日期').innerText()==='2020/05/12','no timezone shift '+timezone);await x.context.close();}
+ for(const viewport of [{width:1440,height:900},{width:390,height:844}]){const x=await setup(browser,viewport,{long:true});check(await x.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'long text no overflow');check((await field(x.page,'聯絡人姓名').innerText()).startsWith('測○'),'long contact mapped');check(!(await x.page.locator('html').evaluate(n=>n.outerHTML)).includes(x.f.record.primaryContact.email),'long raw email absent');check(x.errors.length===0,'long no JS errors');await x.page.setViewportSize({width:1280,height:720});await x.context.close();}
+ console.log(JSON.stringify({passed,viewports:['1440x900','1024x768','390x844'],database:'none'}));
+ }finally{await browser.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

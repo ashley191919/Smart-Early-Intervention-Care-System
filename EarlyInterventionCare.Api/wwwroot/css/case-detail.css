@@ -254,3 +254,11 @@
 [data-case-source="api"] .detail-summary-card p { margin: 0; color: var(--text-secondary); font-size: 12px; }
 [data-case-source="api"] .detail-summary-card small { display: block; margin-top: 4px; color: var(--text-secondary); font-size: 11px; }
 [data-case-source="api"] .detail-summary-card strong { display: block; margin-top: 2px; font-size: 18px; line-height: 1.5; }
+
+/* Official basic tab only: restore the two cards and masked-field controls. */
+[data-case-source="api"] #case-api-panel-0 .detail-basic-actions { justify-content: flex-end; }
+[data-case-source="api"] #case-api-panel-0 .detail-basic-card { min-width: 0; }
+[data-case-source="api"] #case-api-panel-0 .detail-sensitive-field { align-items: flex-start; }
+[data-case-source="api"] #case-api-panel-0 .detail-sensitive-value { overflow-wrap: anywhere; }
+[data-case-source="api"] #case-api-panel-0 .detail-sensitive-toggle { flex-shrink: 0; }
+[data-case-source="api"] #case-api-panel-0 .detail-basic-sensitive-note { margin: 12px 0 0; color: var(--text-secondary); font-size: 12px; line-height: 1.75; overflow-wrap: anywhere; }

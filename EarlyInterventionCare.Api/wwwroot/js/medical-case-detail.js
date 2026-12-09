@@ -99,11 +99,31 @@
             buttons.push(button); panels.push(content); tabs.append(button);
         });
         const basic = node("div", undefined, "detail-basic-grid");
-        basic.append(panel("兒童基本資料", [["姓名", value.name], ["性別", value.sex], ["出生日期", value.birthDate], ["身分證字號", value.nationalId], ["聯絡地址", value.address]]),
-            panel("家長／主要聯絡人", [["聯絡人姓名", value.contactName], ["與兒童關係", value.relationship], ["手機號碼", value.phone], ["電子郵件", value.email]]));
+        function basicCard(title, fields) {
+            const card=panel(title,fields.map(([label,content])=>[label,content]));
+            card.classList.add('detail-basic-card');
+            fields.forEach(([label,content,id,wide],index)=>{
+                const group=card.querySelector('dl').children[index];
+                if(wide)group.classList.add('detail-data-wide');
+                if(!id)return;
+                const field=group.querySelector('dd'),masked=node('span',content,'detail-sensitive-value');masked.id=id;
+                field.classList.add('detail-sensitive-field');field.replaceChildren(masked);
+                // No reveal contract: only the existing masked view model reaches this component.
+                const toggle=node('button',undefined,'detail-sensitive-toggle');toggle.type='button';toggle.disabled=true;
+                toggle.setAttribute('aria-label','查看'+label+'（目前不可用）');toggle.setAttribute('aria-pressed','false');
+                toggle.setAttribute('aria-controls',id);toggle.setAttribute('aria-describedby','detail-basic-sensitive-note');
+                toggle.title='目前未提供完整資料查閱授權';
+                const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),use=document.createElementNS('http://www.w3.org/2000/svg','use');svg.setAttribute('aria-hidden','true');use.setAttribute('href','#icon-eye');svg.append(use);toggle.append(svg);field.append(toggle);
+            });
+            return card;
+        }
+        basic.append(basicCard("兒童基本資料", [["姓名", value.name], ["性別", value.sex], ["出生日期", value.birthDate], ["身分證字號", value.nationalId,'detail-national-id'], ["聯絡地址", value.address,'detail-address',true]]),
+            basicCard("家長／主要聯絡人", [["聯絡人姓名", value.contactName], ["與兒童關係", value.relationship], ["手機號碼", value.phone,'detail-phone'], ["電子郵件", value.email,'detail-email']]));
         panels[0].append(basic);
+        const sensitiveNote=node('p','目前未提供完整資料查閱授權，敏感欄位僅顯示遮罩。','detail-basic-sensitive-note');sensitiveNote.id='detail-basic-sensitive-note';panels[0].append(sensitiveNote);
         if(window.StaffAuth?.getCurrentUser()?.role==='CASE_MANAGER'&&window.StaffAuth.hasPermission('case.update')){
-            const edit=node('a','編輯個案','primary-button');edit.href='case-edit.html?source=api&caseId='+encodeURIComponent(value.id);panels[0].prepend(edit);
+            const actions=node('div',undefined,'detail-basic-actions');
+            const edit=node('a','編輯個案','primary-button');edit.href='case-edit.html?source=api&caseId='+encodeURIComponent(value.id);actions.append(edit);panels[0].prepend(actions);
         }
         const bindingCard = window.MedicalParentBinding?.mount(panels[0]);
         if (window.MedicalParentBindingController && window.MedicalParentBindingCandidate) {
