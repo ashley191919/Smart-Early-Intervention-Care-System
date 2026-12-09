@@ -139,6 +139,7 @@
             row.append(content);
             list.append(row);
         });
+        empty.textContent = apiMode ? '目前無可顯示的通知' : '目前沒有待處理提醒';
         empty.hidden = items.length > 0;
         count.textContent = String(items.length);
         count.hidden = items.length === 0;
@@ -149,7 +150,20 @@
     }
 
     let active = null;
-    const userDescription = () => window.MedicalDemoAccess?.active ?
+    const dashboardSession = apiMode && !!document.querySelector('.dashboard-overview');
+    const sessionDescription = () => ({CASE_MANAGER:'個案管理師',MEDICAL_STAFF:'醫療人員'})[window.StaffAuth?.getCurrentUser()?.role] || '身分確認中';
+    if (dashboardSession) {
+        const updateIdentity = () => {
+            // Session currently supplies an account, not a person's display name.
+            user.querySelector('.staff-details strong').textContent = '醫療人員';
+            user.querySelector('.staff-details small').textContent = sessionDescription();
+            user.setAttribute('aria-label','開啟使用者選單：'+sessionDescription());
+        };
+        document.addEventListener('staff-authenticated', updateIdentity);
+        document.addEventListener('staff-permissions-changed', updateIdentity);
+        updateIdentity();
+    }
+    const userDescription = () => dashboardSession ? sessionDescription() : window.MedicalDemoAccess?.active ?
         [window.MedicalDemoAccess.actor?.name, window.MedicalDemoAccess.actor?.profession].filter(Boolean).join("，") : "醫療人員，個案管理師";
     function closePanels(restoreFocus = false) {
         const previous = active;

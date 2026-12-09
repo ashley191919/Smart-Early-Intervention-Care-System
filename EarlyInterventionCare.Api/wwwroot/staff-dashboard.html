@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="早療智慧動態照護系統醫療人員後台">
     <title>醫療人員後台｜早療智慧動態照護系統</title>
-    <link rel="stylesheet" href="css/staff-dashboard.css?v=20261025-tracking-restore1">
+    <link rel="stylesheet" href="css/staff-dashboard.css?v=20261209-dashboard-ui">
     <link rel="stylesheet" href="css/staff-header.css">
 <link rel="stylesheet" href="/css/system-interface.css?v=20261011-product1">
 </head>
@@ -87,10 +87,10 @@
                 <section class="dashboard-stats" aria-labelledby="dashboard-stats-title">
                     <h2 id="dashboard-stats-title">個案狀態統計</h2>
                     <dl class="dashboard-stats-list">
-                        <div class="dashboard-stat-item"><dt>個案總數</dt><dd class="dashboard-stat-value">24</dd></div>
-                        <div class="dashboard-stat-item"><dt>待聯繫</dt><dd class="dashboard-stat-value">5</dd></div>
-                        <div class="dashboard-stat-item"><dt>進行中</dt><dd class="dashboard-stat-value">8</dd></div>
-                        <div class="dashboard-stat-item"><dt>已完成</dt><dd class="dashboard-stat-value">11</dd></div>
+                        <div class="dashboard-stat-item"><dt>個案總數</dt><dd class="dashboard-stat-value">未提供</dd></div>
+                        <div class="dashboard-stat-item"><dt>待聯繫</dt><dd class="dashboard-stat-value">未提供</dd></div>
+                        <div class="dashboard-stat-item"><dt>進行中</dt><dd class="dashboard-stat-value">未提供</dd></div>
+                        <div class="dashboard-stat-item"><dt>已完成</dt><dd class="dashboard-stat-value">未提供</dd></div>
                     </dl>
                 </section>
                 </div>
@@ -107,103 +107,11 @@
                         </div>
 
                         <div class="todo-filter-info">
-                            <p class="todo-filter-hint">優先項目在前，再依最近更新時間排列。</p>
+                            <p class="todo-filter-hint">依最近更新時間排列。</p>
                             <p class="todo-result-count" role="status" aria-live="polite" aria-atomic="true"></p>
                         </div>
                         <!-- Todo type/status/priority/due date are independent of case status and case updatedAt. -->
                         <ul id="todo-list" class="todo-list" aria-label="近期追蹤與提醒">
-                            <li class="todo-item" data-case-priority="normal" data-updated-at="2026-10-06" data-todo-id="TODO-001" data-case-status="pending-contact" data-assessment-date="" data-case-id="DEMO-024" data-todo-type="contact" data-todo-status="pending" data-priority="normal" data-due-date="2026-10-07">
-                                <div class="case-person"><span class="case-avatar" aria-hidden="true">林</span><span><strong>林○樂</strong><small class="todo-case-code">DEMO-024</small></span></div>
-                                <div class="todo-details">
-                                    <h3>首次聯絡家長</h3>
-                                    <div class="todo-tracking-dates"><p class="todo-meta todo-update">最近更新：<time class="todo-updated-at"></time></p>
-                                    <p class="todo-meta todo-assessment" hidden>評估日期：<time class="todo-assessment-date"></time></p></div>
-                                </div>
-                                <div class="todo-actions">
-                                    <div class="todo-badges has-reminder-badge"><span class="todo-case-status"></span><span class="todo-priority" hidden>優先</span><span class="todo-normal-priority" aria-label="優先程度：一般" hidden>—</span><span class="todo-reminder-value">初次通知</span></div>
-                                    <a class="text-button" href="case-detail-empty.html" aria-label="查看個案：林○樂 DEMO-024">查看個案 →</a>
-                                </div>
-                            </li>
-                            <li class="todo-item" data-case-priority="high" data-updated-at="2026-10-06" data-todo-id="TODO-002" data-case-status="in-progress" data-assessment-date="2026-10-15" data-case-id="DEMO-001" data-todo-type="appointment" data-todo-status="pending" data-priority="high" data-due-date="2026-10-12">
-                                <div class="case-person"><span class="case-avatar" aria-hidden="true">王</span><span><strong>王○安</strong><small class="todo-case-code">DEMO-001</small></span></div>
-                                <div class="todo-details">
-                                    <h3>確認早療評估安排</h3>
-                                    <div class="todo-tracking-dates"><p class="todo-meta todo-update">最近更新：<time class="todo-updated-at"></time></p>
-                                    <p class="todo-meta todo-assessment" hidden>評估日期：<time class="todo-assessment-date"></time></p></div>
-                                </div>
-                                <div class="todo-actions">
-                                    <div class="todo-badges has-reminder-badge"><span class="todo-case-status"></span><span class="todo-priority" hidden>優先</span><span class="todo-normal-priority" aria-label="優先程度：一般" hidden>—</span><span class="todo-reminder-value">評估前一週</span></div>
-                                    <a class="text-button" href="case-detail.html" aria-label="查看個案：王○安 DEMO-001">查看個案 →</a>
-                                </div>
-                            </li>
-                            <li class="todo-item" data-case-priority="normal" data-updated-at="2026-10-05" data-todo-id="TODO-003" data-case-status="in-progress" data-assessment-date="2026-11-06" data-case-id="DEMO-002" data-todo-type="contact" data-todo-status="pending" data-priority="normal" data-due-date="2026-10-06">
-                                <div class="case-person"><span class="case-avatar" aria-hidden="true">陳</span><span><strong>陳○恩</strong><small class="todo-case-code">DEMO-002</small></span></div>
-                                <div class="todo-details">
-                                    <h3>再次聯絡家長</h3>
-                                    <div class="todo-tracking-dates"><p class="todo-meta todo-update">最近更新：<time class="todo-updated-at"></time></p>
-                                    <p class="todo-meta todo-assessment" hidden>評估日期：<time class="todo-assessment-date"></time></p></div>
-                                </div>
-                                <div class="todo-actions">
-                                    <div class="todo-badges has-reminder-badge"><span class="todo-case-status"></span><span class="todo-priority" hidden>優先</span><span class="todo-normal-priority" aria-label="優先程度：一般" hidden>—</span><span class="todo-reminder-value">評估前一個月</span></div>
-                                    <button class="text-button" type="button" disabled aria-label="此個案目前無可查看的詳細資料">查看個案</button>
-                                </div>
-                            </li>
-                            <li class="todo-item" data-case-priority="high" data-updated-at="2026-10-03" data-todo-id="TODO-004" data-case-status="in-progress" data-assessment-date="2026-10-13" data-case-id="DEMO-004" data-todo-type="appointment" data-todo-status="pending" data-priority="high" data-due-date="2026-10-12">
-                                <div class="case-person"><span class="case-avatar" aria-hidden="true">張</span><span><strong>張○庭</strong><small class="todo-case-code">DEMO-004</small></span></div>
-                                <div class="todo-details">
-                                    <h3>確認後續預約安排</h3>
-                                    <div class="todo-tracking-dates"><p class="todo-meta todo-update">最近更新：<time class="todo-updated-at"></time></p>
-                                    <p class="todo-meta todo-assessment" hidden>評估日期：<time class="todo-assessment-date"></time></p></div>
-                                </div>
-                                <div class="todo-actions">
-                                    <div class="todo-badges has-reminder-badge"><span class="todo-case-status"></span><span class="todo-priority" hidden>優先</span><span class="todo-normal-priority" aria-label="優先程度：一般" hidden>—</span><span class="todo-reminder-value">評估前一天</span></div>
-                                    <button class="text-button" type="button" disabled aria-label="此個案目前無可查看的詳細資料">查看個案</button>
-                                </div>
-                            </li>
-                            <li class="todo-item" data-case-priority="high" data-updated-at="2026-10-06" data-todo-id="TODO-005" data-case-status="in-progress" data-assessment-date="2026-10-15" data-case-id="DEMO-001" data-todo-type="form" data-todo-status="pending" data-priority="normal" data-due-date="2026-10-14">
-                                <div class="case-person"><span class="case-avatar" aria-hidden="true">王</span><span><strong>王○安</strong><small class="todo-case-code">DEMO-001</small></span></div>
-                                <div class="todo-details">
-                                    <h3>提醒家長完成表單</h3>
-                                    <div class="todo-tracking-dates"><p class="todo-meta todo-update">最近更新：<time class="todo-updated-at"></time></p>
-                                    <p class="todo-meta todo-assessment" hidden>評估日期：<time class="todo-assessment-date"></time></p></div>
-                                </div>
-                                <div class="todo-actions">
-                                    <div class="todo-badges has-reminder-badge"><span class="todo-case-status"></span><span class="todo-priority" hidden>優先</span><span class="todo-normal-priority" aria-label="優先程度：一般" hidden>—</span><span class="todo-reminder-value">評估日</span></div>
-                                    <a class="text-button" href="case-detail.html" aria-label="查看個案：王○安 DEMO-001">查看個案 →</a>
-                                </div>
-                            </li>
-                            <li class="todo-item" data-case-priority="normal" data-updated-at="2026-10-04" data-todo-id="TODO-006" data-case-status="pending-contact" data-assessment-date="" data-case-id="DEMO-003" data-todo-type="contact" data-todo-status="pending" data-priority="normal" data-due-date="2026-10-08">
-                                <div class="case-person"><span class="case-avatar" aria-hidden="true">林</span><span><strong>林○宇</strong><small class="todo-case-code">DEMO-003</small></span></div>
-                                <div class="todo-details">
-                                    <h3>首次聯絡家長</h3>
-                                    <div class="todo-tracking-dates"><p class="todo-meta todo-update">最近更新：<time class="todo-updated-at"></time></p>
-                                    <p class="todo-meta todo-assessment" hidden>評估日期：<time class="todo-assessment-date"></time></p></div>
-                                </div>
-                                <div class="todo-actions">
-                                    <div class="todo-badges"><span class="todo-case-status"></span><span class="todo-priority" hidden>優先</span><span class="todo-normal-priority" aria-label="優先程度：一般" hidden>—</span><span hidden class="todo-reminder-value">未提供</span></div>
-                                    <button class="text-button" type="button" disabled aria-label="此個案目前無可查看的詳細資料">查看個案</button>
-                                </div>
-                            </li>
-                            <!-- Additional synthetic completed Case, matching the existing Case Demo list. -->
-                            <li class="todo-item" data-case-priority="normal" data-updated-at="2026-10-02" data-todo-id="TODO-007" data-case-id="DEMO-005" data-case-status="completed" data-assessment-date="" data-todo-type="contact" data-todo-status="completed" data-priority="normal" data-due-date="">
-                                <div class="case-person"><span class="case-avatar" aria-hidden="true">李</span><span><strong>李○安</strong><small class="todo-case-code">DEMO-005</small></span></div>
-                                <div class="todo-details">
-                                    <h3>追蹤紀錄確認</h3>
-                                    <div class="todo-tracking-dates"><p class="todo-meta todo-update">最近更新：<time class="todo-updated-at"></time></p>
-                                    <p class="todo-meta todo-assessment" hidden>評估日期：<time class="todo-assessment-date"></time></p></div>
-                                </div>
-                                <div class="todo-actions"><div class="todo-badges"><span class="todo-case-status"></span><span class="todo-priority" hidden>優先</span><span class="todo-normal-priority" aria-label="優先程度：一般" hidden>—</span><span hidden class="todo-reminder-value">未提供</span></div><button class="text-button" type="button" disabled aria-label="此個案目前無可查看的詳細資料">查看個案</button></div>
-                            </li>
-                            <!-- Restored from the original follow-up Case list; not a new Case or notification. -->
-                            <li class="todo-item" data-case-priority="normal" data-updated-at="2026-10-01" data-todo-id="TODO-008" data-case-id="DEMO-006" data-case-status="in-progress" data-assessment-date="" data-todo-type="contact" data-todo-status="pending" data-priority="normal" data-due-date="">
-                                <div class="case-person"><span class="case-avatar" aria-hidden="true">黃</span><span><strong>黃○恩</strong><small class="todo-case-code">DEMO-006</small></span></div>
-                                <div class="todo-details">
-                                    <h3>個案追蹤</h3>
-                                    <div class="todo-tracking-dates"><p class="todo-meta todo-update">最近更新：<time class="todo-updated-at"></time></p>
-                                    <p class="todo-meta todo-assessment" hidden>評估日期：<time class="todo-assessment-date"></time></p></div>
-                                </div>
-                                <div class="todo-actions"><div class="todo-badges"><span class="todo-case-status"></span><span class="todo-priority" hidden>優先</span><span class="todo-normal-priority" aria-label="優先程度：一般" hidden>—</span><span hidden class="todo-reminder-value">未提供</span></div><button class="text-button" type="button" disabled aria-label="此個案目前無可查看的詳細資料">查看個案</button></div>
-                            </li>
                         </ul>
                         <p class="todo-empty" role="status" hidden>目前沒有符合條件的提醒。</p>
                         <noscript><p class="todo-demo-note">請啟用 JavaScript，以使用狀態篩選。</p></noscript>
@@ -215,10 +123,10 @@
     </div>
     <script src="js/medical-config.js?v=20261024-client1" defer></script>
     <script src="js/medical-api.js?v=20261024-case-contract1" defer></script>
-    <script src="js/staff-auth.js?v=20261207-dashboard" defer></script>
-    <script src="js/medical-case-operation-core.js?v=20261207-dashboard" defer></script>
-    <script src="js/medical-dashboard-data.js?v=20261207-dashboard" defer></script>
-    <script src="js/staff-dashboard.js?v=20261207-dashboard" defer></script>
-    <script src="js/staff-header.js?v=20261011-product1" defer></script>
+    <script src="js/staff-auth.js?v=20261209-dashboard-ui" defer></script>
+    <script src="js/medical-case-operation-core.js?v=20261209-dashboard-ui" defer></script>
+    <script src="js/medical-dashboard-data.js?v=20261209-dashboard-ui" defer></script>
+    <script src="js/staff-dashboard.js?v=20261209-dashboard-ui" defer></script>
+    <script src="js/staff-header.js?v=20261209-dashboard-ui" defer></script>
 </body>
 </html>

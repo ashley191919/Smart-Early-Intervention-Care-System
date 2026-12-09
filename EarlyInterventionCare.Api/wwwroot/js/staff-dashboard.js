@@ -28,7 +28,7 @@
         panel.querySelector("#todo-list").replaceChildren();
         panel.querySelectorAll(".todo-filter").forEach(button => { button.disabled = true; });
         panel.querySelector(".todo-result-count").textContent = "未提供";
-        panel.querySelector(".todo-filter-hint").textContent = "";
+        panel.querySelector(".todo-filter-hint").textContent = "依最近更新時間排列。";
         const empty = panel.querySelector(".todo-empty");
         empty.textContent = "正在確認儀表板權限…"; empty.hidden = false;
         if(!window.MedicalDashboardData)return;

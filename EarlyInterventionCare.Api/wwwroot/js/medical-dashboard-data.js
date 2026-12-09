@@ -26,15 +26,36 @@
  function attach(doc,{client,getContext,enabled=false}={}){if(!enabled)return {dispose(){}};
   const panel=doc.querySelector('.todo-panel'),list=doc.getElementById('todo-list'),empty=panel.querySelector('.todo-empty'),result=panel.querySelector('.todo-result-count'),buttons=[...panel.querySelectorAll('[data-filter-case-status]')],stats=[...doc.querySelectorAll('.dashboard-stat-value')];
   let epoch=0,filter='all',nextCursor=null,snapshot=null,disposed=false,busy=false;
-  const controls=doc.createElement('div');controls.style.display='flex';controls.style.gap='12px';controls.style.flexWrap='wrap';list.before(controls);
+  const controls=doc.createElement('div');controls.className='todo-pagination';panel.querySelector('.todo-filters').after(controls);
+  const hint=panel.querySelector('.todo-filter-hint');hint.textContent='依最近更新時間排列。';
   const node=(tag,text,cls)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
   const reload=node('button','重新查詢','text-button'),next=node('button','下一頁','text-button');reload.type=next.type='button';controls.append(reload,next);
   const key=()=>{const c=getContext();return c&&typeof c.sessionKey==='string'&&c.sessionKey&&c.canReadDashboard===true?c.sessionKey:'';};
   function clear(){epoch++;busy=false;nextCursor=null;snapshot=null;stats.forEach(n=>n.textContent='未提供');list.replaceChildren();empty.hidden=false;empty.textContent='提醒資料尚未提供';result.textContent='未提供';next.disabled=true;reload.disabled=!key();buttons.forEach(b=>b.disabled=!key());}
   async function load(cursor=null,recovering=false,replace=false){if(disposed||busy&&!replace)return;if(!key()){clear();return;}const e=++epoch,k=key(),selectedFilter=filter;busy=true;if(cursor===null){nextCursor=null;snapshot=null;}next.disabled=reload.disabled=true;buttons.forEach(b=>b.disabled=!key());stats.forEach(n=>n.textContent='未提供');list.replaceChildren();empty.hidden=false;empty.textContent='正在載入…';result.textContent='未提供';
    try{const data=await client.read(selectedFilter,cursor);if(disposed||e!==epoch||k!==key())return;if(cursor!==null&&snapshot&&(data.summary.snapshotId!==snapshot.snapshotId||data.summary.generatedAtUtc!==snapshot.generatedAtUtc))core.invalid();if(data.reminders.nextCursor!==null&&(data.reminders.nextCursor===cursor||!data.reminders.items.length))core.invalid();snapshot=data.summary;nextCursor=data.reminders.nextCursor;['total','pendingContact','inProgress','completed'].forEach((name,i)=>stats[i].textContent=String(data.summary[name]));
-    for(const r of data.reminders.items){const li=node('li',undefined,'todo-item'),person=node('div',undefined,'case-person'),identity=node('span');identity.append(node('strong',r.displayName),node('small',r.caseCode,'todo-case-code'));person.append(identity);const details=node('div',undefined,'todo-details');details.append(node('h3',r.title),node('p','最近更新：'+new Date(r.updatedAtUtc).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}),'todo-meta'));if(r.assessmentDate)details.append(node('p','評估日期：'+r.assessmentDate,'todo-meta'));
-     const actions=node('div',undefined,'todo-actions'),badges=node('div',undefined,'todo-badges');badges.append(node('span',({'pending-contact':'待聯繫','in-progress':'進行中',completed:'已完成'})[category(r.caseStatus)],'todo-case-status'));const priority=node('span','—','todo-normal-priority');priority.setAttribute('aria-label','優先程度：一般');badges.append(priority);const link=node('a','查看個案 →','text-button');link.href='case-detail.html?source=api&caseId='+r.caseId;actions.append(badges,link);li.append(person,details,actions);li.style.overflowWrap='anywhere';list.append(li);}
+    for(const r of data.reminders.items){
+     const li=node('li',undefined,'todo-item'),person=node('div',undefined,'case-person'),identity=node('span',undefined,'case-identity');
+     // The current producer repeats caseCode as displayName. Never turn an identifier into a name.
+     const suppliedName=r.displayName.trim(),hasName=suppliedName!==r.caseCode.trim()&&!/^CASE(?:[-_\s]|$)/i.test(suppliedName)&&!core.uuid(suppliedName);
+     const letters=Array.from(suppliedName),name=/[○〇ＯO＊*]/.test(suppliedName)?suppliedName:letters[0]+'○'+(letters.length>2?letters.at(-1):'');
+     const avatar=node('span',undefined,'case-avatar');avatar.setAttribute('aria-hidden','true');
+     if(hasName&&/^[\p{Script=Han}]/u.test(name))avatar.textContent=Array.from(name)[0];
+     else{const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg'),use=doc.createElementNS('http://www.w3.org/2000/svg','use');use.setAttribute('href','#icon-person');svg.append(use);avatar.append(svg);}
+     identity.append(node('strong',hasName?name:'姓名未提供'),node('small',r.caseCode,'todo-case-code'));person.append(avatar,identity);
+     const details=node('div',undefined,'todo-details'),dates=node('div',undefined,'todo-tracking-dates');
+     const updated=node('time',new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(r.updatedAtUtc)).replaceAll('-','/'),'todo-updated-at');updated.setAttribute('datetime',r.updatedAtUtc);
+     const update=node('p','最近更新：','todo-meta todo-update');update.append(updated);dates.append(update);
+     if(r.assessmentDate){const assessment=node('p','評估日期：','todo-meta todo-assessment'),date=node('time',r.assessmentDate.replaceAll('-','/'),'todo-assessment-date');date.setAttribute('datetime',r.assessmentDate);assessment.append(date);dates.append(assessment);}
+     details.append(node('h3',r.title),dates);
+     const actions=node('div',undefined,'todo-actions'),badges=node('div',undefined,'todo-badges has-reminder-badge');
+     badges.append(node('span',({'pending-contact':'待聯繫','in-progress':'進行中',completed:'已完成'})[category(r.caseStatus)],'todo-case-status'));
+     const priority=node('span','—','todo-normal-priority');priority.setAttribute('aria-label','優先程度：一般');badges.append(priority);
+     // No deadline exists in v1. Do not derive one from assessmentDate or updatedAtUtc.
+     const deadline=node('span','—','todo-deadline-unavailable');deadline.setAttribute('aria-label','期限未提供');badges.append(deadline);
+     const link=node('a','查看個案','text-button');link.href='case-detail.html?source=api&caseId='+r.caseId;link.setAttribute('aria-label','查看個案：'+(hasName?name+' ':'')+r.caseCode);
+     actions.append(badges,link);li.append(person,details,actions);list.append(li);
+    }
     result.textContent='本頁 '+data.reminders.items.length+' 筆，共 '+data.reminders.totalCount+' 筆提醒';empty.hidden=data.reminders.items.length>0;empty.textContent='目前沒有符合條件的提醒。';
    }catch(error){if(!disposed&&e===epoch&&k===key()){if(cursor!==null&&!recovering&&error.status===409&&error.code==='CURSOR_EXPIRED'){nextCursor=null;snapshot=null;return await load(null,true,true);}nextCursor=null;stats.forEach(n=>n.textContent='未提供');list.replaceChildren();empty.textContent=error instanceof core.OperationError?error.message:'無法載入資料，請重新查詢。';}}
    finally{if(e===epoch&&!disposed){busy=false;reload.disabled=!key();next.disabled=!nextCursor;buttons.forEach(b=>{b.disabled=!key();b.classList.toggle('is-selected',b.dataset.filterCaseStatus===filter);b.setAttribute('aria-pressed',String(b.dataset.filterCaseStatus===filter));});}}

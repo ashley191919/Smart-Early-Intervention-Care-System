@@ -305,3 +305,20 @@ tbody tr:last-child td { border-bottom: 0; }
 @media (max-width: 520px) {
     .dashboard-overview { margin-bottom: 16px; }
 }
+
+/* Official Dashboard restoration; case pages use their own stylesheet. */
+.todo-panel { position: relative; }
+.todo-pagination { display: flex; justify-content: flex-end; align-items: center; gap: 16px; margin-top: -34px; min-height: 34px; pointer-events: none; }
+.todo-pagination button { pointer-events: auto; font-size: 12px; }
+.todo-pagination button:disabled { color: var(--text-secondary); }
+.case-identity { min-width: 0; overflow-wrap: anywhere; }
+.case-person .case-avatar { display: grid; }
+.case-avatar svg { width: 19px; height: 19px; }
+.todo-deadline-unavailable { color: var(--text-secondary); min-width: 54px; text-align: center; }
+.todo-meta { gap: 4px 8px; }
+.todo-tracking-dates { gap: 4px 16px; }
+.todo-item { grid-template-columns: minmax(150px, 1fr) minmax(0, 1.8fr) 200px; }
+@media (max-width: 850px) {
+    .todo-pagination { margin-top: 8px; justify-content: flex-start; }
+    .todo-item { grid-template-columns: minmax(0, 1fr); }
+}
