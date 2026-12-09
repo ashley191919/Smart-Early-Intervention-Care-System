@@ -31,7 +31,7 @@ using Microsoft.IdentityModel.Tokens;
 
 internal static class TrackingApiChecks
 {
-    internal static async Task RunAsync(DbContextOptions<ApplicationDbContext> options, Action<bool, string> check, bool caseEditOnly = false, bool resultsOnly = false, bool assignmentOnly = false, bool scopeOnly = false, bool dashboardOnly = false, bool wiringOnly = false)
+    internal static async Task RunAsync(DbContextOptions<ApplicationDbContext> options, Action<bool, string> check, bool caseEditOnly = false, bool resultsOnly = false, bool assignmentOnly = false, bool scopeOnly = false, bool dashboardOnly = false, bool wiringOnly = false, bool searchOnly = false)
     {
         await using var db = new ApplicationDbContext(options);
         if ((await db.Database.GetAppliedMigrationsAsync()).Any())
@@ -81,7 +81,7 @@ if (assignmentOnly)
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddScoped<CaseAccessService>();
         builder.Services.AddScoped<CaseGuardianService>();
-        if (assignmentOnly || scopeOnly || dashboardOnly) builder.Services.AddStaffAssignments();
+        if (assignmentOnly || scopeOnly || dashboardOnly || searchOnly) builder.Services.AddStaffAssignments();
         else
         {
             builder.Services.AddScoped<ICaseRelationshipSource, EfAssessmentCaseRelationshipSource>();
@@ -157,6 +157,13 @@ if (assignmentOnly)
         }
 
         var root = $"/api/cases/{caseId}";
+        if (searchOnly)
+        {
+            await MedicalCaseSearchChecks.RunAsync(db, current, other, caseId, foreignId,
+                manager, staff, managerRole, medicalRole, check);
+            return;
+        }
+
         if (dashboardOnly)
         {
             await MedicalDashboardApiChecks.RunAsync(db, current, other, anonymous, caseId, foreignId,

@@ -1,3 +1,4 @@
+using System.Data;
 using System.Net.Mail;
 using EarlyInterventionCare.Api.Data;
 using EarlyInterventionCare.Api.Data.Entities;
@@ -27,9 +28,47 @@ public sealed class CaseGuardianService(ApplicationDbContext db, CaseAccessServi
     }
     public async Task<IReadOnlyList<CaseDto>> ListAsync(MedicalCaseReadScope scope, int page = 1, int size = 20, CancellationToken ct = default)
     {
-        if (page < 1 || page > 100000 || size < 1 || size > 100) throw new CaseAccessException("INVALID_PAGE", 400, "請確認頁碼。");
+        ValidatePage(page, size);
         var rows = await scope.Cases.OrderByDescending(c => c.CreatedAtUtc).ThenBy(c => c.CaseId).Skip((page - 1) * size).Take(size).ToListAsync(ct);
         return rows.Select(Dto).ToArray();
+    }
+
+    public async Task<CaseSearchPage> SearchAsync(MedicalCaseReadScope scope, CaseSearchQuery request, CancellationToken ct)
+    {
+        ValidatePage(request.Page, request.PageSize);
+        if (!CaseListFilter.IsValid(request.Filter))
+            throw new CaseAccessException("INVALID_FILTER", 400, "請確認個案篩選條件。");
+
+        var cases = CaseListFilter.Apply(scope.Cases, request.Filter);
+        if (request.Search?.Trim().ToLowerInvariant() is { Length: > 0 } term)
+        {
+            // Match the displayed name mask used by medical-api.js. Hidden name characters are not searchable.
+            cases = cases.Select(c => new { Case = c, Name = c.ChildName.Trim() })
+                .Select(x => new
+                {
+                    x.Case,
+                    MaskedName = x.Name.Length < 2 ? "○" :
+                        x.Name.Substring(0, 1) + (x.Name.Length == 2 ? "○" :
+                            ApplicationDbContext.RepeatText("○", x.Name.Length - 2) +
+                            x.Name.Substring(x.Name.Length - 1, 1))
+                })
+                .Where(x => EF.Functions.Collate(x.Case.CaseCode.ToLower(), "utf8mb4_bin").Contains(term) ||
+                    EF.Functions.Collate(x.MaskedName.ToLower(), "utf8mb4_bin").Contains(term))
+                .Select(x => x.Case);
+        }
+
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
+        var totalCount = await cases.CountAsync(ct);
+        var rows = await cases.OrderByDescending(c => c.UpdatedAtUtc).ThenBy(c => c.CaseId)
+            .Skip((request.Page - 1) * request.PageSize).Take(request.PageSize).ToListAsync(ct);
+        await transaction.CommitAsync(ct);
+        return new(rows.Select(Dto).ToArray(), totalCount, request.Page, request.PageSize);
+    }
+
+    private static void ValidatePage(int page, int size)
+    {
+        if (page is < 1 or > 100000 || size is < 1 or > 100)
+            throw new CaseAccessException("INVALID_PAGE", 400, "請確認頁碼。");
     }
     public async Task<IReadOnlyList<GuardianDirectoryDto>> ContactListAsync(
         CaseActor actor, int page, int pageSize, CancellationToken ct = default)

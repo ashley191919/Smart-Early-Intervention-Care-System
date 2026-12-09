@@ -27,7 +27,7 @@ public sealed class MedicalDashboardService(ApplicationDbContext db, CaseOperati
 
     public async Task<DashboardSnapshot> ReadAsync(string filter, int pageSize, string? cursor, CancellationToken ct)
     {
-        if (filter is not ("all" or "pending-contact" or "in-progress" or "completed") || pageSize is < 1 or > 20)
+        if (!CaseListFilter.IsValid(filter) || pageSize is < 1 or > 20)
             throw Invalid();
 
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
@@ -53,14 +53,7 @@ public sealed class MedicalDashboardService(ApplicationDbContext db, CaseOperati
             counts[row.Status]++;
         }
 
-        var selectedCases = filter switch
-        {
-            "pending-contact" => cases.Where(c => c.CaseStatus == "NEW" || c.CaseStatus == "TO_CONTACT"),
-            "in-progress" => cases.Where(c => c.CaseStatus == "APPOINTED" || c.CaseStatus == "WAITING_FORM" ||
-                c.CaseStatus == "FORM_COMPLETED"),
-            "completed" => cases.Where(c => c.CaseStatus == "COMPLETED"),
-            _ => cases
-        };
+        var selectedCases = CaseListFilter.Apply(cases, filter);
         var rows = await ReadSourcesAsync(selectedCases, TimeZoneInfo.ConvertTimeFromUtc(now, Taipei), ct);
         var reminders = rows.Select(row => new DashboardReminder($"{row.Kind}:{row.SourceId:D}", row.CaseId,
                 row.CaseCode, row.CaseCode, row.CaseStatus, "NORMAL", row.Kind, row.Title,

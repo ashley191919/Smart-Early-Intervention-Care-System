@@ -28,6 +28,11 @@ public sealed class CasesController(CaseAccessService access, CaseGuardianServic
         int page = 1, int pageSize = 20, CancellationToken ct = default)
         => Ok(await service.ListAsync(await authorizer.AuthorizeReadScopeAsync("case.read", ct), page, pageSize, ct));
 
+    [HttpGet("api/cases/search")]
+    public async Task<IActionResult> Search([FromServices] CaseOperationAuthorizer authorizer,
+        [FromQuery] CaseSearchQuery query, CancellationToken ct)
+        => Ok(await service.SearchAsync(await authorizer.AuthorizeReadScopeAsync("case.read", ct), query, ct));
+
     [HttpGet("api/cases/{caseId:guid}")]
     public async Task<IActionResult> Detail(Guid caseId, [FromServices] CaseOperationAuthorizer authorizer, CancellationToken ct)
         => Ok(await service.DetailAsync(await authorizer.AuthorizeReadScopeAsync("case.read", ct), caseId, ct));

@@ -7,6 +7,9 @@ namespace EarlyInterventionCare.Api.Data;
 
 public sealed class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : DbContext(options)
 {
+    [DbFunction("REPEAT", IsBuiltIn = true)]
+    internal static string RepeatText(string value, int count) => throw new NotSupportedException();
+
     public DbSet<CaseRecord> Cases => Set<CaseRecord>();
     public DbSet<GuardianContact> Guardians => Set<GuardianContact>();
     public DbSet<ParentBindingInvitation> ParentBindingInvitations => Set<ParentBindingInvitation>();

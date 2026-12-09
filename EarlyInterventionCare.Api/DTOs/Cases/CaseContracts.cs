@@ -31,6 +31,17 @@ public sealed class PrimaryContactInput
 }
 public sealed record CaseDto(Guid CaseId, string CaseCode, string ChildName, DateOnly BirthDate, string Sex, string? NationalId, string? Address, string CaseStatus, uint Revision, DateTime CreatedAtUtc, DateTime UpdatedAtUtc,
     GuardianDto? PrimaryContact = null);
+
+public sealed class CaseSearchQuery
+{
+    [DisplayFormat(ConvertEmptyStringToNull = false)]
+    public string Filter { get; init; } = "all";
+    public string? Search { get; init; }
+    public int Page { get; init; } = 1;
+    public int PageSize { get; init; } = 20;
+}
+
+public sealed record CaseSearchPage(IReadOnlyList<CaseDto> Items, int TotalCount, int Page, int PageSize);
 public sealed record GuardianDto(Guid GuardianId, string DisplayName, string Phone, string? Email, string Relationship, bool IsPrimaryContact, string LinkStatus, uint Revision);
 
 public sealed record GuardianDirectoryDto(Guid GuardianId, string DisplayName, string Phone, string? Email, uint Revision);
