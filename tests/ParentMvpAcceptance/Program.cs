@@ -33,6 +33,12 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 using MySqlConnector;
 
+if (args is ["--teacher-private-ingress-only"])
+{
+    TeacherPrivateIngressChecks.Run();
+    return;
+}
+
 if (args.Length == 1 && args[0] == "--verify-controller-di-offline")
 {
     VerifyControllerDependenciesOffline();

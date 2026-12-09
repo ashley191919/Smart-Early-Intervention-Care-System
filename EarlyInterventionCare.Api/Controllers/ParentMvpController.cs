@@ -40,7 +40,8 @@ public sealed record ParentBindingInput(string? InvitationCode);
 
 [ApiController, Authorize, ParentMvpErrors, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class ParentMvpController(ApplicationDbContext db, IOptions<ParentMvpOptions> options,
-    ParentTaskWorkflow tasks, ParentTeacherService teacher, ParentConsentService consent, ParentBindingService bindings, CaseAccessService medical) : ControllerBase
+    ParentTaskWorkflow tasks, ParentTeacherService teacher, ParentConsentService consent, ParentBindingService bindings, CaseAccessService medical,
+    TeacherPrivateIngress? teacherPrivateIngress = null) : ControllerBase
 {
     [HttpPost("api/parent/bindings"), EnableRateLimiting("parent-binding")]
     public async Task<IActionResult> Bind(ParentBindingInput input, CancellationToken ct)
@@ -79,7 +80,8 @@ public sealed class ParentMvpController(ApplicationDbContext db, IOptions<Parent
 
     [HttpPost("api/parent/cases/{caseId:guid}/teacher-invitation"), EnableRateLimiting("parent-binding")]
     public async Task<IActionResult> TeacherInvitation(Guid caseId, CancellationToken ct)
-    { RequireEnabled(); return Ok(await teacher.IssueAsync(User, caseId, $"{Request.Scheme}://{Request.Host}", ct)); }
+    { RequireEnabled(); return Ok(await teacher.IssueAsync(User, caseId,
+        teacherPrivateIngress?.InvitationOrigin(Request) ?? $"{Request.Scheme}://{Request.Host}", ct)); }
 
     [HttpGet("api/parent/cases")]
     public async Task<IActionResult> Cases(int page = 1, int pageSize = 20, CancellationToken ct = default)

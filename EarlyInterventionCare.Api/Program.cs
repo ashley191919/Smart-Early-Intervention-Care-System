@@ -50,6 +50,8 @@ if (args.Contains("--verify-db-read") && args.Contains("--create-dev-user"))
     return;
 }
 var builder = WebApplication.CreateBuilder(args.Where(arg => arg != "--verify-db-read" && arg != "--create-dev-user").ToArray());
+var teacherPrivateIngress = TeacherPrivateIngress.Load(builder.Configuration, builder.Environment);
+builder.Services.AddSingleton(teacherPrivateIngress);
 var casePhase1Local = builder.Environment.IsEnvironment("CasePhase1Local");
 var sharedStaging = builder.Environment.IsEnvironment(SharedStagingOptions.EnvironmentName);
 string? sharedStagingConnectionString = null;
@@ -288,6 +290,13 @@ if (!casePhase1Local && !sharedStaging)
     app.UseHttpsRedirection();
 
 // Serve the login prototype and its local assets from wwwroot.
+app.Use((context, next) =>
+{
+    if (teacherPrivateIngress.Allows(context.Request))
+        return next(context);
+    context.Response.StatusCode = StatusCodes.Status404NotFound;
+    return Task.CompletedTask;
+});
 app.UseDefaultFiles();
 app.UseStaticFiles(new StaticFileOptions
 {
