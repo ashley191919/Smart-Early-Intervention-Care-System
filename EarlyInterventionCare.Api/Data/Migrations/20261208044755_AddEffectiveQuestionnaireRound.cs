@@ -46,7 +46,7 @@ namespace EarlyInterventionCare.Api.Data.Migrations
                 WHERE NOT EXISTS (
                     SELECT 1 FROM case_questionnaires AS t
                     WHERE t.case_id = c.case_id AND t.assignment_round <> 1
-                )
+                );
                 """);
 
             migrationBuilder.CreateIndex(

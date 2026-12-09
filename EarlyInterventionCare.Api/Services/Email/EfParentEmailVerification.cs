@@ -105,6 +105,10 @@ public sealed class EfParentEmailVerification(ApplicationDbContext db, IOptions<
             {
                 if (await db.ParentEmailOtpChallenges.AnyAsync(x => x.NormalizedEmail == normalized &&
                     x.CreatedAtUtc > now.AddMinutes(-1).UtcDateTime, ct)) throw Error("OTP_RATE_LIMITED", 429);
+                var previous = await db.ParentEmailOtpChallenges.Where(x => x.NormalizedEmail == normalized &&
+                    x.ConsumedAtUtc == null && x.ExpiresAtUtc > now.UtcDateTime).ToListAsync(ct);
+                foreach (var active in previous)
+                    active.ConsumedAtUtc = now.UtcDateTime;
                 db.Add(row);
                 await db.SaveChangesAsync(ct);
                 await transaction.CommitAsync(ct);

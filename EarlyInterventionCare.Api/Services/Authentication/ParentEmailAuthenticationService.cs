@@ -36,10 +36,13 @@ public sealed class ParentEmailAuthenticationService(ApplicationDbContext db, IP
         var changed = await db.Users.Where(u => u.Id == account.Id && u.Email == account.Email && u.NormalizedEmail == key && u.Status == "ACTIVE"
             && db.Organizations.Any(o => o.Id == u.OrganizationId && o.Status == "ACTIVE")
             && db.Roles.Any(r => r.Id == u.RoleId && r.Name == "PARENT"))
-            .ExecuteUpdateAsync(s => s.SetProperty(u => u.EmailVerifiedAtUtc, now)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.EmailVerifiedAtUtc, u => u.EmailVerifiedAtUtc ?? now)
                 .SetProperty(u => u.LastLoginAtUtc, now).SetProperty(u => u.UpdatedAtUtc, now), ct);
         if (changed != 1) throw new CaseAccessException("UNAUTHENTICATED", 401, "請重新登入。");
-        var token = tokens.CreateParentOtpToken(account.Id, account.Username);
+        var verifiedAt = await db.Users.Where(u => u.Id == account.Id && u.NormalizedEmail == key)
+            .Select(u => u.EmailVerifiedAtUtc).SingleOrDefaultAsync(ct);
+        if (!verifiedAt.HasValue) throw new CaseAccessException("UNAUTHENTICATED", 401, "請重新登入。");
+        var token = tokens.CreateParentOtpToken(account.Id, account.Username, verifiedAt);
         return new(account.Id, "PARENT", token.AccessToken, token.ExpiresAt);
     }
 

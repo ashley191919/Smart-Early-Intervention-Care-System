@@ -75,6 +75,15 @@ var manifestPath = v2 ? v2Target.Manifest! : Environment.GetEnvironmentVariable(
     ?? throw new InvalidOperationException("A test-only manifest path is required.");
 var evidence = new List<object>(); var passed = 0; var failed = 0;
 void Check(bool ok, string label) { evidence.Add(new { label, result = ok ? "PASS" : "FAIL" }); if (ok) passed++; else { failed++; Console.WriteLine("FAIL: " + label); } }
+if (args.Contains("--hybrid-email-only"))
+{
+    if (v2 || mysqlPort != 33376 || File.Exists(manifestPath))
+        throw new InvalidOperationException("Hybrid email checks require an unused isolated target.");
+    await HybridEmailChecks.RunAsync(modelOptions, Check);
+    Finish();
+    return;
+}
+
 if (args.Contains("--synthetic-staff-only"))
 {
     if (v2 || File.Exists(manifestPath))
@@ -294,7 +303,7 @@ if (realMail)
 {
     // Read existing local User Secrets without copying credentials into files or logs.
     builder.Configuration.AddUserSecrets(typeof(ParentMvpOptions).Assembly, optional: true);
-    builder.Services.AddParentOtpDelivery(builder.Configuration);
+    builder.Services.AddParentOtpDelivery(builder.Configuration, builder.Environment);
 }
 else builder.Services.AddSingleton<IParentOtpDelivery>(delivery);
 AddAcceptanceControllerDependencies(builder.Services);

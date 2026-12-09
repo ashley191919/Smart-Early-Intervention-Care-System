@@ -6,8 +6,17 @@ namespace EarlyInterventionCare.Api.Services.Email;
 // Explicit opt-in for real mail; never relax the fixture or auto-register an account.
 public static class ParentOtpDeliveryPolicy
 {
+    internal const string Hybrid = "SyntheticAcceptanceHybrid";
+    internal const string Synthetic07 = "parent-07@example.invalid";
+    internal const string Synthetic11 = "parent-11@example.invalid";
+    internal const string Smtp11 = "fjumiiafhir@gmail.com";
+
     internal static bool IsAllowed(ParentMvpOptions options, string normalizedEmail)
     {
+        if (options.DeliveryMode == Hybrid)
+            return options.Enabled &&
+                ((normalizedEmail == Synthetic07 && options.SyntheticEmails.Contains(Synthetic07, StringComparer.Ordinal)) ||
+                 (normalizedEmail == Smtp11 && options.ApprovedEmail == Smtp11));
         if (options.DeliveryMode == "Synthetic" && options.SyntheticEmails.Length > 0)
             return options.Enabled && options.SyntheticEmails.Contains(normalizedEmail, StringComparer.Ordinal);
 
@@ -41,11 +50,26 @@ public sealed class SmtpParentOtpDelivery(IOptions<ParentMvpOptions> options, IP
     public Task DeliverAsync(string email, string code, CancellationToken ct)
     {
         var o = options.Value;
-        if (o.DeliveryMode != "Smtp" ||
-            !string.Equals(EmailAddressIdentity.LookupKey(email), ParentOtpDeliveryPolicy.AllowedEmail(o), StringComparison.Ordinal))
+        var normalized = EmailAddressIdentity.LookupKey(email);
+        if ((o.DeliveryMode != "Smtp" && !(o.DeliveryMode == ParentOtpDeliveryPolicy.Hybrid &&
+             normalized == ParentOtpDeliveryPolicy.Smtp11)) || !ParentOtpDeliveryPolicy.IsAllowed(o, normalized))
             throw ParentOtpDeliveryPolicy.Unavailable();
         return sender.SendCodeAsync(email, code, 5, ct);
     }
+}
+
+internal sealed class HybridParentOtpDelivery(SyntheticParentOtpDelivery synthetic, SmtpParentOtpDelivery smtp) : IParentOtpDelivery
+{
+    public Task DeliverAsync(string email, string code, CancellationToken ct) =>
+        throw ParentOtpDeliveryPolicy.Unavailable();
+
+    public Task DeliverChallengeAsync(string email, string code, string challengeId, DateTimeOffset expiresAt,
+        CancellationToken ct) => EmailAddressIdentity.LookupKey(email) switch
+        {
+            ParentOtpDeliveryPolicy.Synthetic07 => synthetic.DeliverChallengeAsync(email, code, challengeId, expiresAt, ct),
+            ParentOtpDeliveryPolicy.Smtp11 => smtp.DeliverAsync(email, code, ct),
+            _ => throw ParentOtpDeliveryPolicy.Unavailable()
+        };
 }
 
 public static class ParentOtpDeliveryRegistration
@@ -59,11 +83,13 @@ public static class ParentOtpDeliveryRegistration
         services.AddSingleton<IParentEmailSender, ParentEmailSender>();
         services.AddSingleton(new SyntheticParentOtpDelivery(mailbox));
         services.AddSingleton<SmtpParentOtpDelivery>();
+        services.AddSingleton<HybridParentOtpDelivery>();
         services.AddSingleton<IParentOtpDelivery>(sp =>
             sp.GetRequiredService<IOptions<ParentMvpOptions>>().Value.DeliveryMode switch
             {
                 "Synthetic" => sp.GetRequiredService<SyntheticParentOtpDelivery>(),
                 "Smtp" => sp.GetRequiredService<SmtpParentOtpDelivery>(),
+                ParentOtpDeliveryPolicy.Hybrid when mailbox is not null => sp.GetRequiredService<HybridParentOtpDelivery>(),
                 _ => throw ParentOtpDeliveryPolicy.Unavailable()
             });
         return services;

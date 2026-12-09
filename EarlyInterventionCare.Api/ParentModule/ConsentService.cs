@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using EarlyInterventionCare.Api.Data;
 using EarlyInterventionCare.Api.Data.Entities;
+using EarlyInterventionCare.Api.Services.Authentication;
 using EarlyInterventionCare.Api.Services.Cases;
 using EarlyInterventionCare.Api.Services.Email;
 using Microsoft.EntityFrameworkCore;
@@ -29,7 +30,7 @@ public interface IParentActorProvider
 {
     Task<CaseActor> ResolveAsync(ClaimsPrincipal principal, CancellationToken ct = default);
 }
-public sealed class ParentActorProvider(ApplicationDbContext db) : IParentActorProvider
+public sealed class ParentActorProvider(ApplicationDbContext db, IOptions<ParentMvpOptions>? otpSettings = null) : IParentActorProvider
 {
     public async Task<CaseActor> ResolveAsync(ClaimsPrincipal principal, CancellationToken ct = default)
     {
@@ -45,12 +46,18 @@ public sealed class ParentActorProvider(ApplicationDbContext db) : IParentActorP
                            where user.Id == id && user.Status == "ACTIVE" && role.Name == "PARENT" &&
                                  org.Status == "ACTIVE" && user.EmailVerifiedAtUtc != null &&
                                  user.Email != null && user.NormalizedEmail != null
-                           select new { user.Id, user.OrganizationId, Role = role.Name, user.Email, user.NormalizedEmail }).SingleOrDefaultAsync(ct);
+                           select new { user.Id, user.OrganizationId, Role = role.Name, user.Email, user.NormalizedEmail,
+                               user.EmailVerifiedAtUtc }).SingleOrDefaultAsync(ct);
         if (actor != null)
         {
             try
             {
-                if (EmailAddressIdentity.LookupKey(actor.Email) == actor.NormalizedEmail)
+                var options = otpSettings?.Value;
+                if (EmailAddressIdentity.LookupKey(actor.Email) == actor.NormalizedEmail &&
+                    (options?.DeliveryMode != ParentOtpDeliveryPolicy.Hybrid ||
+                     (ParentOtpDeliveryPolicy.IsAllowed(options, actor.NormalizedEmail) &&
+                      principal.HasClaim(JwtTokenService.ParentVerificationClaim,
+                          JwtTokenService.VerificationStamp(actor.EmailVerifiedAtUtc!.Value)))))
                     return new(actor.Id, actor.OrganizationId, actor.Role);
             }
             catch (CaseAccessException) { }

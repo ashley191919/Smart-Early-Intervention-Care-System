@@ -32,6 +32,12 @@ if (args.Contains(SyntheticStaffProvisioning.Command))
     return;
 }
 
+if (args.Contains(SyntheticParentEmailSwitch.Command))
+{
+    Environment.ExitCode = await SyntheticParentEmailSwitch.RunAsync(args);
+    return;
+}
+
 if (args.Contains(EarlyInterventionCare.Api.Services.Questionnaires.SyntheticQuestionnaireImport.Command))
 {
     Environment.ExitCode = await EarlyInterventionCare.Api.Services.Questionnaires.SyntheticQuestionnaireImport.RunAsync(args);
@@ -185,11 +191,24 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 }
                 return Task.CompletedTask;
             },
-            OnTokenValidated = context =>
+            OnTokenValidated = async context =>
             {
                 if (context.HttpContext.Request.Headers.ContainsKey("Authorization"))
                     StaffAuthenticationSource.Set(context.HttpContext, StaffAuthenticationSource.BearerHeader);
-                return Task.CompletedTask;
+                if (context.Principal?.IsInRole("PARENT") == true &&
+                    context.HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Options.IOptions<ParentMvpOptions>>().Value.DeliveryMode ==
+                        ParentOtpDeliveryPolicy.Hybrid)
+                {
+                    try
+                    {
+                        await context.HttpContext.RequestServices.GetRequiredService<ParentActorProvider>()
+                            .ResolveAsync(context.Principal, context.HttpContext.RequestAborted);
+                    }
+                    catch (CaseAccessException)
+                    {
+                        context.Fail("Parent email session is no longer valid.");
+                    }
+                }
             }
         };
     });
@@ -279,6 +298,7 @@ app.UseStaticFiles(new StaticFileOptions
     }
 });
 
+app.UseMiddleware<ParentOtpHttpTrace>();
 app.UseMiddleware<PermissionLookupExceptionMiddleware>();
 app.UseAuthentication();
 app.UseMiddleware<StaffCookieCsrfMiddleware>();

@@ -14,16 +14,22 @@ internal sealed class SyntheticOtpMailbox(string directory, IReadOnlySet<string>
     internal static SyntheticOtpMailbox? Configure(IConfiguration configuration, IHostEnvironment environment)
     {
         var options = configuration.GetSection("ParentMvp").Get<ParentMvpOptions>() ?? new();
-        if (options.SyntheticEmails.Length == 0 && options.SyntheticMailboxDirectory.Length == 0)
+        var hybrid = options.DeliveryMode == ParentOtpDeliveryPolicy.Hybrid;
+        if (!hybrid && options.SyntheticEmails.Length == 0 && options.SyntheticMailboxDirectory.Length == 0)
             return null;
 
         if (!OperatingSystem.IsWindows() || !environment.IsEnvironment("SyntheticAcceptance") ||
-            !options.Enabled || options.DeliveryMode != "Synthetic" || options.ApprovedEmail.Length != 0)
+            !options.Enabled || (hybrid ? options.ApprovedEmail != ParentOtpDeliveryPolicy.Smtp11 :
+                options.DeliveryMode != "Synthetic" || options.ApprovedEmail.Length != 0))
             throw new InvalidOperationException("SYNTHETIC_OTP_ENVIRONMENT_REJECTED");
+        if (hybrid && (configuration["urls"] != "https://127.0.0.1:5191" ||
+            configuration.GetSection("Kestrel:Endpoints").GetChildren().Any() ||
+            !(configuration.GetSection("StaffSession:TrustedOrigins").Get<string[]>() ?? [])
+                .SequenceEqual(["https://localhost:5191"])))
+            throw new InvalidOperationException("SYNTHETIC_OTP_LISTENER_REJECTED");
 
-        var connection = new MySqlConnectionStringBuilder(configuration.GetConnectionString("DefaultConnection"));
-        if (connection.Port != 33377 || !Questionnaires.SyntheticQuestionnaireImport.IsApprovedTarget(connection) ||
-            connection.Database != "earlycare_parent_acceptance_d7965899" || connection.UserID != "synthetic_preview_app")
+        var connection = new MySqlConnectionStringBuilder(configuration.GetConnectionString("DefaultConnection") ?? "");
+        if (!IsAcceptanceDatabase(connection))
             throw new InvalidOperationException("SYNTHETIC_OTP_DATABASE_REJECTED");
 
         var emails = new HashSet<string>(StringComparer.Ordinal);
@@ -40,7 +46,9 @@ internal sealed class SyntheticOtpMailbox(string directory, IReadOnlySet<string>
             throw new InvalidOperationException("SYNTHETIC_OTP_ALLOWLIST_REJECTED");
         }
 
-        if (!emails.SetEquals(["parent-07@example.invalid", "parent-11@example.invalid"]) ||
+        string[] expected = hybrid ? [ParentOtpDeliveryPolicy.Synthetic07] :
+            [ParentOtpDeliveryPolicy.Synthetic07, ParentOtpDeliveryPolicy.Synthetic11];
+        if (!emails.SetEquals(expected) ||
             !Path.IsPathFullyQualified(options.SyntheticMailboxDirectory))
             throw new InvalidOperationException("SYNTHETIC_OTP_MAILBOX_CONFIGURATION_REJECTED");
 
@@ -51,6 +59,10 @@ internal sealed class SyntheticOtpMailbox(string directory, IReadOnlySet<string>
 
         return new(directory.FullName, emails);
     }
+
+    internal static bool IsAcceptanceDatabase(MySqlConnectionStringBuilder connection) =>
+        connection.Port == 33377 && Questionnaires.SyntheticQuestionnaireImport.IsApprovedTarget(connection) &&
+        connection.Database == "earlycare_parent_acceptance_d7965899" && connection.UserID == "synthetic_preview_app";
 
     internal async Task DeliverAsync(string email, string code, string challengeId, DateTimeOffset expiresAt, CancellationToken ct)
     {
