@@ -179,6 +179,16 @@
                 if (!Array.isArray(values) || values.length > pageSize) invalid();
                 return unique(values.map(caseDto), "caseId");
             },
+            async searchCases({filter='all',search='',page=1,pageSize=20}={},signal) {
+                if(!['all','pending-contact','in-progress','completed'].includes(filter)||typeof search!=='string'||
+                    !Number.isSafeInteger(page)||page<1||page>casePageLimit||!Number.isSafeInteger(pageSize)||pageSize<1||pageSize>100)
+                    throw new MedicalApiError(400,'INVALID_INPUT');
+                const query=new URLSearchParams({filter,page:String(page),pageSize:String(pageSize)});if(search)query.set('search',search);
+                const value=await get('/api/cases/search?'+query,signal);
+                if(!value||value.page!==page||value.pageSize!==pageSize||!Number.isInteger(value.totalCount)||value.totalCount<0||value.totalCount>2147483647||
+                    !Array.isArray(value.items)||value.items.length!==Math.min(pageSize,Math.max(0,value.totalCount-(page-1)*pageSize)))invalid();
+                return {items:unique(value.items.map(caseDto),'caseId'),totalCount:value.totalCount,page: value.page,pageSize:value.pageSize};
+            },
             async caseDetail(caseId, signal) {
                 const value = await get(`/api/cases/${id(caseId)}`, signal);
                 const result = caseDto(value);

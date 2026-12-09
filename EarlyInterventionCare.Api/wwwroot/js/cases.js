@@ -12,26 +12,28 @@
     const range = panel.querySelector("#cases-range");
     const pagination = panel.querySelector("#cases-pagination");
     const feedback = panel.querySelector("#cases-feedback");
-    let store;
+    let store,searchTimer=null;
+    const cancelSearch=()=>{if(searchTimer!==null){window.clearTimeout(searchTimer);searchTimer=null;}};
+    const queryApi=(page=1)=>{cancelSearch();return store.search({filter:state.status,search:state.search,page,pageSize});};
     const node = (tag, text, className) => {
         const element = document.createElement(tag);
         if (text !== undefined) element.textContent = text;
         if (className) element.className = className;
         return element;
     };
-    const labels = apiMode ? { all: "全部", ...model.labels } :
-        { all: "全部", "pending-contact": "待聯繫", "in-progress": "進行中", completed: "已完成" };
+    const labels = model.filterLabels;
     filters.replaceChildren();
     for (const [value, label] of Object.entries(labels)) {
         const button = node("button", label, "cases-filter"); button.type = "button";
         button.dataset.filterStatus = value; button.setAttribute("aria-controls", "cases-list");
-        button.addEventListener("click", () => { state.status = value; state.page = 1; render(); });
+        button.addEventListener("click", () => { state.status = value; state.page = 1;if(apiMode)void queryApi(1);else render(); });
         filters.append(button);
     }
     if (apiMode) {
-        search.placeholder = "搜尋本頁姓名或個案編號";
+        search.placeholder = "搜尋遮罩姓名或個案編號";
         panel.querySelector('label[for="cases-search-input"]').textContent = search.placeholder;
         panel.querySelector("#cases-scope").hidden = false;
+        panel.querySelector('label[for="cases-sort"]').textContent="本頁排序";
         sort.options[0].textContent = "最近更新（新到舊）";
         sort.querySelector('option[value="newest"]').remove();
     }
@@ -66,7 +68,7 @@
         button.setAttribute("aria-label", label === "‹" ? "上一頁" : label === "›" ? "下一頁" : "第 " + page + " 頁");
         if (current) { button.setAttribute("aria-current", "page"); button.classList.add("is-current"); }
         button.addEventListener("click", () => {
-            if (apiMode) void store.list(page, pageSize);
+            if (apiMode) void queryApi(page);
             else { state.page = page; render(); }
         });
         return button;
@@ -85,29 +87,37 @@
             feedback.textContent = data.phase === "error" ? message : "";
             pagination.hidden = true; return;
         }
-        const rows = model.selectRows(data.rows, { ...state, mode: route.mode });
-        const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
-        state.page = Math.min(state.page, pageCount);
+        const rows = apiMode ? model.selectRows(data.rows,{sort:state.sort,mode:"api"}) : model.selectRows(data.rows, { ...state, mode: route.mode });
+        const pageCount = Math.max(1, Math.ceil(apiMode?data.totalCount/data.pageSize:rows.length/pageSize));
+        state.page = apiMode?data.page:Math.min(state.page, pageCount);
         const start = apiMode ? 0 : (state.page - 1) * pageSize;
         const visible = apiMode ? rows : rows.slice(start, start + pageSize);
         if (!visible.length) {
-            const tr = node("tr"), td = cell(data.rows.length ? "本頁找不到符合條件的個案" : "目前沒有可顯示的個案");
+            const tr = node("tr"), td = cell(apiMode ? (data.totalCount?"此頁已超出結果範圍，請重新查詢。":"目前沒有符合條件的個案") : (data.rows.length ? "找不到符合條件的個案" : "目前沒有可顯示的個案"));
             td.colSpan = 7; td.className = "cases-empty"; tr.append(td); list.append(tr);
         } else visible.forEach(item => list.append(row(item)));
-        range.textContent = apiMode ? "第 " + data.page + " 頁 · 本頁取得 " + data.rows.length + " 筆，篩選後 " + rows.length + " 筆" :
+        range.textContent = apiMode ? (data.totalCount?`顯示第 ${(data.page-1)*data.pageSize+1}–${(data.page-1)*data.pageSize+visible.length} 筆，共 ${data.totalCount} 筆 · 第 ${data.page} / ${pageCount} 頁`:"共 0 筆") :
             rows.length ? "顯示第 " + (start + 1) + "–" + (start + visible.length) + " 筆，共 " + rows.length + " 筆" : "共 0 筆";
         pagination.hidden = false;
         const current = apiMode ? data.page : state.page;
         pagination.append(pageButton("‹", current - 1, current === 1));
-        if (apiMode) pagination.append(pageButton(String(current), current, true, true));
+        if (apiMode){
+            const last=Math.min(pageCount,window.MedicalApi.casePageLimit),pages=[...new Set([1,...Array.from({length:5},(_,i)=>current+i-2).filter(p=>p>=1&&p<=last),last])].sort((a,b)=>a-b);
+            pages.forEach((page,i)=>{if(i&&page-pages[i-1]>1)pagination.append(node('span','…'));pagination.append(pageButton(String(page),page,page===current,page===current));});
+        }
         else for (let page = 1; page <= pageCount; page++) pagination.append(pageButton(String(page), page, false, page === current));
-        pagination.append(pageButton("›", current + 1, apiMode ? !data.hasNext : current === pageCount));
+        pagination.append(pageButton("›", current + 1, apiMode ? current>=pageCount||current>=window.MedicalApi.casePageLimit : current === pageCount));
     }
-    search.addEventListener("input", () => { state.search = search.value; state.page = 1; render(); });
+    function searchChanged(){
+        cancelSearch();state.search=search.value;state.page=1;
+        if(apiMode){store.invalidate();searchTimer=window.setTimeout(()=>{searchTimer=null;void queryApi(1);},250);}else render();
+    }
+    search.addEventListener('input',event=>{if(!event.isComposing)searchChanged();});
+    search.addEventListener('compositionend',searchChanged);
     sort.addEventListener("change", () => { state.sort = sort.value; state.page = 1; render(); });
     panel.querySelector("#cases-reload").addEventListener("click", () => {
         if (apiMode && !window.StaffAuth?.getCurrentUser()) void window.StaffAuth.requireStaffSession();
-        else if (store) void store.list(apiMode ? store.snapshot().page : 1, pageSize);
+        else if (store) {if(apiMode)void queryApi(store.snapshot().page);else void store.list(1,pageSize);}
     });
     function start(adapter) {
         store = model.createStore(adapter, { onChange: render, canRead: () => !apiMode || Boolean(window.StaffAuth?.getCurrentUser()) });
@@ -115,7 +125,10 @@
         if (!apiMode || window.StaffAuth?.getCurrentUser()) void store.list();
         else render();
     }
-    if (apiMode) start(model.createApiAdapter(window.MedicalApi.createClient()));
+    if (apiMode){
+        store=model.createSearchStore(window.MedicalApi.createClient(),{onChange:render,canRead:()=>window.StaffAuth?.hasPermission('case.read')===true});
+        if(route.invalid)store.fail({status:404});else if(window.StaffAuth?.getCurrentUser())void queryApi(1);else render();
+    }
     else {
         // Demo data is loaded only on this explicit path, never as an API error fallback.
         const script = document.createElement("script"); script.src = "js/case-demo-data.js?v=20261024-case-read1";
@@ -123,10 +136,13 @@
         script.onerror = () => { start(model.createDemoAdapter([])); store.fail({ status: 503 }); };
         document.head.append(script); render();
     }
-    document.addEventListener("staff-authenticated", () => { if (apiMode && store && !route.invalid) void store.list(store.snapshot().page); });
+    document.addEventListener("staff-authenticated", () => { if (apiMode && store && !route.invalid) void queryApi(store.snapshot().page); });
     document.addEventListener("staff-permissions-changed", () => {
-        if (apiMode && store && !window.StaffAuth?.getCurrentUser()) store.clearData();
+        if(apiMode&&store&&!window.StaffAuth?.getCurrentUser()){
+            cancelSearch();const phase=window.StaffAuth?.getPermissionState();
+            if(phase==='pending')store.clearData();else store.fail({status:phase==='forbidden'?403:phase==='expired'?401:503});
+        }
     });
-    window.addEventListener("pagehide", () => store?.invalidate());
+    window.addEventListener("pagehide", () => {cancelSearch();store?.invalidate();});
     window.addEventListener("pageshow", event => { if (event.persisted && !apiMode && store) void store.list(); });
 })();

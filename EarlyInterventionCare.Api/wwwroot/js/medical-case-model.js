@@ -7,6 +7,8 @@
     "use strict";
     const labels = { NEW: "新建", TO_CONTACT: "待聯繫", APPOINTED: "已預約", WAITING_FORM: "待填表",
         FORM_COMPLETED: "表單已完成", COMPLETED: "已結案" };
+    const filterLabels=Object.freeze({all:'全部','pending-contact':'待聯繫','in-progress':'進行中',completed:'已完成'});
+    const category=status=>['NEW','TO_CONTACT'].includes(status)?'pending-contact':['APPOINTED','WAITING_FORM','FORM_COMPLETED'].includes(status)?'in-progress':status==='COMPLETED'?'completed':['pending-contact','in-progress','completed'].includes(status)?status:null;
     const missing = "未提供";
     const relationshipLabels = Object.freeze({ FATHER: "父親", MOTHER: "母親", GRANDPARENT: "祖父母", RELATIVE: "其他親屬", GUARDIAN: "監護人", CAREGIVER: "照顧者", OTHER: "其他" });
     const own = (object, key) => Object.hasOwn(object, key);
@@ -72,7 +74,7 @@
     function selectRows(rows, { search = "", status = "all", sort = "default", mode = "demo" } = {}) {
         const query = search.trim().toLocaleLowerCase();
         return rows.filter(row => row.name.toLocaleLowerCase().includes(query) || (row.code || row.id).toLocaleLowerCase().includes(query))
-            .filter(row => status === "all" || row.status === status)
+            .filter(row => status === "all" || (Object.hasOwn(filterLabels,status)?category(row.status)===status:row.status===status))
             .sort((a, b) => {
                 if (sort === "code") return (a.code || a.id).localeCompare(b.code || b.id);
                 if (mode === "demo" && sort === "default" && status !== "completed") {
@@ -81,6 +83,35 @@
                 }
                 return sort === "oldest" ? a.updatedAt.localeCompare(b.updatedAt) : b.updatedAt.localeCompare(a.updatedAt);
             });
+    }
+    function createSearchStore(client,{onChange=()=>{},canRead=()=>true}={}) {
+        let epoch=0,pendingKey=null,state={phase:'loading',rows:[],totalCount:0,page:1,pageSize:20,filter:'all',search:'',error:null};
+        const snapshot=()=>({...state,rows:state.rows.map(row=>({...row}))});
+        const publish=patch=>{state={...state,...patch};onChange(snapshot());};
+        const clearData=()=>{epoch++;pendingKey=null;publish({phase:'loading',rows:[],totalCount:0,error:null});};
+        function fail(error){epoch++;pendingKey=null;publish({phase:'error',rows:[],totalCount:0,error:errorView(error)});}
+        async function search(query={}) {
+            const q={filter:'all',search:'',page:1,pageSize:20,...query},key=JSON.stringify(q);
+            if(pendingKey===key&&state.phase==='loading')return snapshot();
+            const request=++epoch;pendingKey=key;publish({...q,phase:'loading',rows:[],totalCount:0,error:null});
+            try{
+                if(!canRead())throw new api.MedicalApiError(403,'FORBIDDEN');
+                let result=await client.searchCases(q);
+                if(request!==epoch)return snapshot();
+                // A shrinking result can invalidate the selected page. Requery once, without changing the conditions.
+                const last=Math.max(1,Math.ceil(result.totalCount/result.pageSize));
+                if(result.page>last){
+                    if(!canRead())throw new api.MedicalApiError(403,'FORBIDDEN');
+                    result=await client.searchCases({...q,page:last});if(request!==epoch)return snapshot();
+                }
+                if(!canRead())throw new api.MedicalApiError(403,'FORBIDDEN');
+                const rows=result.items.map(toViewModel);
+                publish({phase:rows.length?'ready':'empty',rows,totalCount:result.totalCount,page:result.page,pageSize:result.pageSize});
+            }catch(error){if(request===epoch)publish({phase:'error',rows:[],totalCount:0,error:errorView(error)});}
+            finally{if(request===epoch)pendingKey=null;}
+            return snapshot();
+        }
+        return {snapshot,search,clearData,invalidate:clearData,fail};
     }
     function createStore(adapter, { onChange = () => {}, canRead = () => true } = {}) {
         let revision = 0;
@@ -118,5 +149,5 @@
         }
         return { snapshot, clearData, invalidate, fail, list: (page = 1, pageSize = defaultPageSize) => load("list", page, pageSize), detail: id => load("detail", id) };
     }
-    return { route, labels, missing, primaryContactView, toViewModel, createApiAdapter, createDemoAdapter, selectRows, createStore };
+    return { route, labels, filterLabels, category, createSearchStore, missing, primaryContactView, toViewModel, createApiAdapter, createDemoAdapter, selectRows, createStore };
 });
