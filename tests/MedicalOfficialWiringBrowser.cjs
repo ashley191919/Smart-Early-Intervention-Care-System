@@ -74,9 +74,9 @@ async function bounds(page,dialog){
   check(!calls.some(c=>c.p.endsWith('/invitations')),'no automatic invitation');
   await page.getByRole('button',{name:'產生邀請碼',exact:true}).click();await page.getByText('ABCDEF0123456789ABCDEF0123456789',{exact:true}).waitFor();
   check(await page.getByText('尚未綁定',{exact:true}).isVisible(),'issue never implies bound');
-  f.setBinding('BOUND');await page.getByRole('button',{name:'重新查詢綁定狀態'}).click();await page.getByText('已綁定',{exact:true}).waitFor();
+  f.setBinding('BOUND');await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await page.getByText('已綁定',{exact:true}).waitFor();
   check(!(await page.content()).includes('ABCDEF0123456789ABCDEF0123456789'),'bound clears code');
-  f.setBinding('NO_PRIMARY_CONTACT');await page.getByRole('button',{name:'重新查詢綁定狀態'}).click();await page.getByText('無主要聯絡人',{exact:true}).waitFor();
+  f.setBinding('NO_PRIMARY_CONTACT');await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await page.getByText('無主要聯絡人',{exact:true}).waitFor();
   await page.getByRole('tab',{name:'追蹤紀錄'}).click();await page.getByRole('button',{name:'新增聯絡紀錄',exact:true}).click();await bounds(page,'#contact-modal');
   await page.locator('#contactDate').fill('2026-12-07');await page.locator('#contactTime').fill('10:30');await page.locator('#contactMethod').selectOption('phone');await page.locator('#contactTarget').selectOption('primary-contact');await page.locator('#contactResult').selectOption('no-answer');await page.locator('#contactNote').fill('隔離測試聯絡紀錄');await page.locator('#contact-form [type=submit]').click();
   await page.getByText('隔離測試聯絡紀錄',{exact:true}).waitFor();

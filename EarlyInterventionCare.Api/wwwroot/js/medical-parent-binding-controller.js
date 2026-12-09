@@ -5,7 +5,7 @@
     if (common) module.exports = value; else root.MedicalParentBindingController = value;
 })(typeof window === "object" ? window : globalThis, function (binding, candidate) {
     "use strict";
-    // Explicit isolated mounting only. Product pages do not import or enable this controller.
+    // Authenticated case detail mounts this controller with the shared Cookie/CSRF client.
     function attach(card, { client, getContext, enabled = false, now = Date.now,
         events = card.ownerDocument, intervalMs = 1000 } = {}) {
         if (!enabled) return Object.freeze({ refresh() {}, dispose() {} });
@@ -16,18 +16,18 @@
         const doc = card.ownerDocument, row = doc.createElement("div"), label = doc.createElement("dt"), expiry = doc.createElement("dd");
         label.textContent = "有效期限"; row.append(label, expiry); card.querySelector("dl").append(row);
         const message = card.querySelector(".parent-binding-feedback");
-        let disposed = false, copying = false, bindingStatus = null, loadingStatus = false, statusError = '', epoch = 0;
+        let disposed = false, copying = false, bindingStatus = null, loadingStatus = false, statusError = '', epoch = 0, queuedStatus = false, checkedExpiry = null;
         const statusKey=()=>JSON.stringify(getContext());
-        const reload=doc.createElement('button');reload.type='button';reload.className='contact-secondary-button';reload.textContent='重新查詢綁定狀態';generate.parentElement.append(reload);
         async function loadStatus(){
-            if(!client.status||loadingStatus||disposed)return;
+            if(!client.status||disposed)return;
+            if(loadingStatus){queuedStatus=true;return;}
             const c=getContext(),k=statusKey(),e=++epoch;bindingStatus=null;statusError='';
             if(!c){statusError='您沒有查閱綁定狀態的權限。';render();return;}
             loadingStatus=true;render();
             try{const v=await client.status(c.caseId);if(!disposed&&e===epoch&&k===statusKey()){
                 bindingStatus=v;if(v.bindingStatus!=='UNBOUND'||v.primaryGuardianId!==c.guardianId)flow.clear();
             }}catch(error){if(e===epoch&&k===statusKey())statusError='無法查詢綁定狀態，請重新查詢。';}
-            finally{if(e===epoch){loadingStatus=false;render();}}
+            finally{if(e===epoch){loadingStatus=false;render();if(queuedStatus){queuedStatus=false;void loadStatus();}}}
         }
         function render() {
             if (disposed) return;
@@ -39,16 +39,19 @@
             if(client.status){
                 status.textContent=loadingStatus?'正在查詢…':bindingStatus?({BOUND:'已綁定',UNBOUND:'尚未綁定',NO_PRIMARY_CONTACT:'無主要聯絡人'}[bindingStatus.bindingStatus]):'未提供';
                 generate.disabled ||= loadingStatus||bindingStatus?.bindingStatus!=='UNBOUND'||bindingStatus?.primaryGuardianId!==getContext()?.guardianId;
-                reload.disabled=loadingStatus||state.phase==='loading';
             }
             copy.disabled = copying || !view.code;
             message.textContent = state.phase === "idle" ? "邀請碼僅於核發時顯示；若曾核發，請先查核原結果，勿重複核發。" :
                 state.phase === "error" ? state.message : view.message;
             if(statusError)message.textContent=statusError;
+            const invite=state.invitation;
+            if(invite?.expiresAt&&Date.parse(invite.expiresAt)<=now()&&checkedExpiry!==invite.invitationId){
+                checkedExpiry=invite.invitationId;void loadStatus();
+            }
         }
         async function issue() {
             if (generate.disabled || disposed) return;
-            const pending = flow.issue(); render(); await pending; render();
+            const pending = flow.issue(); render(); await pending; render();await loadStatus();
         }
         async function copyInvitation() {
             if (copy.disabled || disposed) return;
@@ -58,10 +61,12 @@
             copying = false; render();
             if (!disposed && original && flow.snapshot().invitation?.invitationId === original) message.textContent = feedback;
         }
-        function clear() { epoch++;loadingStatus=false;bindingStatus=null;statusError='';flow.clear(); code.textContent = "目前無可顯示的邀請碼"; render(); }
+        function clear() { epoch++;loadingStatus=false;bindingStatus=null;statusError='';queuedStatus=false;checkedExpiry=null;flow.clear(); code.textContent = "目前無可顯示的邀請碼"; render(); }
         generate.addEventListener("click", issue); copy.addEventListener("click", copyInvitation);
         const refresh = () => { clear();void loadStatus(); };
-        reload.addEventListener("click",loadStatus);
+        // Same-scope recovery preserves one-time codes and uncertain-POST guards.
+        const recover = () => { void loadStatus(); };
+        viewWindow.addEventListener('focus',recover);viewWindow.addEventListener('online',recover);
         for (const name of ["staff-authenticated", "staff-permissions-changed", "medical-case-context-changed"])
             targets.forEach(target => target.addEventListener(name, refresh));
         viewWindow.addEventListener("pagehide", clear);
@@ -69,9 +74,10 @@
         return Object.freeze({ refresh, dispose() {
             clear(); disposed = true; generate.disabled = copy.disabled = true;
             viewWindow.clearInterval(timer); viewWindow.removeEventListener("pagehide", clear);
+            viewWindow.removeEventListener('focus',recover);viewWindow.removeEventListener('online',recover);
             for (const name of ["staff-authenticated", "staff-permissions-changed", "medical-case-context-changed"])
                 targets.forEach(target => target.removeEventListener(name, refresh));
-            generate.removeEventListener("click", issue); copy.removeEventListener("click", copyInvitation); row.remove();reload.remove();
+            generate.removeEventListener("click", issue); copy.removeEventListener("click", copyInvitation); row.remove();
         } });
     }
     return Object.freeze({ attach });
