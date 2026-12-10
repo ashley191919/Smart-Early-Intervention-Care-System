@@ -1,8 +1,8 @@
 (function (root, factory) {
     const common = typeof module === "object" && module.exports;
-    const value = factory(common ? require("./medical-api.js") : root.MedicalApi);
+    const value = factory(common ? require("./medical-api.js") : root.MedicalApi, common ? require("./medical-case-model.js") : root.MedicalCases);
     if (common) module.exports = value; else root.MedicalCaseEditCandidate = value;
-})(typeof window === "object" ? window : globalThis, function (api) {
+})(typeof window === "object" ? window : globalThis, function (api, model) {
     "use strict";
     // PUT sends editable case fields only. Address may be null.
     const fields = ["childName", "birthDate", "sex", "address", "revision"];
@@ -31,7 +31,7 @@
             this.status = status; this.uncertain = uncertain;
         }
     }
-    function createClient({ cookieFetch, allowCandidateRequests = false } = {}) {
+    function createClient({ cookieFetch, allowCandidateRequests = false, onConfirmedSave = () => {} } = {}) {
         async function request(id, body) {
             if (!allowCandidateRequests || typeof cookieFetch !== "function" || !api.uuid(id)) throw new EditError(403);
             let response;
@@ -47,9 +47,11 @@
                     /[○●*]/.test(raw.childName) ||
                     raw.address !== null && (raw.address.length > 300 || /[○●*]/.test(raw.address) || ["未提供","已遮罩"].includes(raw.address))) throw Error();
                 const dto = Object.fromEntries(["caseId","caseCode","childName","birthDate","sex","address","caseStatus","revision","createdAtUtc","updatedAtUtc"].map(k=>[k,raw[k]]));
+                dto.primaryContact = model.primaryContactView(raw); // Same masked projection as the basic tab; never retain raw contact fields.
                 dto.nationalId = raw.nationalId === null ? null : api.caseDto(raw).nationalId;
                 if (dto.caseId !== id || body && (dto.revision !== body.revision + 1 || fields.slice(0,-1).some(k => Object.hasOwn(body,k) && dto[k] !== body[k]))) throw Error();
                 if (body) {
+                    try { onConfirmedSave(id); } catch {}
                     try { return await request(id); }
                     catch { const error=new EditError(0,true);error.confirmed=true;error.message='已儲存，但重新查詢失敗；請重新載入確認。';throw error; }
                 }
@@ -82,7 +84,10 @@
             return snapshot();
         }
         function clearError(field){if(state.errors){const errors={...state.errors};delete errors[field];state={...state,errors:Object.keys(errors).length?errors:null};}}
-        return Object.freeze({load,save,snapshot,clear,clearError});
+        function statusChanged() {
+            if(state.dto) state={...state,phase:"conflict",message:state.phase==="saved"?"個案狀態已更新；先前基本資料已儲存。請重新載入個案後再編輯。":"個案狀態已更新。若有尚未儲存的基本資料，請先保留輸入；重新載入個案後再儲存。"};
+        }
+        return Object.freeze({load,save,snapshot,clear,clearError,statusChanged});
     }
     return Object.freeze({validate,createClient,createFlow,EditError});
 });

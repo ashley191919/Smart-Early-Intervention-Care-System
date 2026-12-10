@@ -1,7 +1,7 @@
 (() => {
     "use strict";
 
-    // A real Case route must never load or save a Demo record while PUT is unconfirmed.
+    // A formal Case route must never load or save a fixture record.
     const candidateParams = new URLSearchParams(window.location.search);
     if (window.MedicalApiConfig?.caseSource === "api" || candidateParams.has("source") || candidateParams.has("caseId")) {
         const ids = candidateParams.getAll('caseId');
@@ -10,18 +10,21 @@
             const user = window.StaffAuth?.getCurrentUser();
             return ids.length === 1 && window.MedicalApi.uuid(ids[0]) && user?.role === 'CASE_MANAGER' &&
                 window.StaffAuth.hasPermission('case.update') ?
-                {caseId:ids[0],role:user.role,sessionKey:user.userId+':'+generation} : null;
+                {caseId:ids[0],role:user.role,sessionKey:user.userId+':'+generation,permissions:user.permissions} : null;
         };
         const mount = () => {
-            generation++; controller?.dispose();
+            const mountedGeneration=++generation; controller?.dispose();
             controller = window.MedicalCaseEditController.attach(document, {
                 enabled:true, getContext:context, today:window.MedicalCaseOperationCore.today,
-                client:window.MedicalCaseEditCandidate.createClient({allowCandidateRequests:true,
+                client:window.MedicalCaseEditCandidate.createClient({allowCandidateRequests:true,onConfirmedSave:()=>{if(generation===mountedGeneration)controller?.confirmBasicSave();},
                     cookieFetch:(...args)=>window.StaffAuth.cookieFetch(...args)})
             });
         };
         document.addEventListener('staff-authenticated',mount);
-        document.addEventListener('staff-permissions-changed',()=>{generation++;controller?.dispose();controller=null;});
+        document.addEventListener('staff-permissions-changed',()=>{
+            const message=controller?.exitMessage();generation++;controller?.dispose();controller=null;
+            if(message){const feedback=document.getElementById('case-edit-load-feedback');feedback.hidden=false;feedback.textContent=message;}
+        });
         if(window.StaffAuth?.getCurrentUser())mount();
         return;
     }

@@ -4,7 +4,7 @@
 <script src="/js/shared-demo.js" defer></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="早療智慧動態照護系統編輯個案 Demo">
+    <meta name="description" content="早療智慧動態照護系統編輯個案">
     <title>編輯個案｜早療智慧動態照護系統</title>
     <link rel="stylesheet" href="css/staff-dashboard.css">
     <link rel="stylesheet" href="css/case-create.css">
@@ -66,7 +66,7 @@
                     </button>
                     <section id="staff-notification-panel" class="header-popup header-notification-popup" aria-labelledby="staff-notification-title" tabindex="-1" hidden>
                         <div class="header-reminder-heading"><h2 id="staff-notification-title">待辦提醒</h2><span id="staff-overdue-count" class="header-overdue-count"></span></div>
-                        <p class="header-demo-note">前端 Demo：依本機日期顯示逾期、今日及未來 3 天到期待辦；最多列出 5 項。</p>
+                        <p class="header-demo-note">顯示近期到期待辦提醒。</p>
                         <ul id="staff-notification-list" class="header-reminders"></ul>
                         <p id="staff-notification-empty" class="header-demo-note" hidden>目前沒有待處理提醒</p>
                     </section>
@@ -89,7 +89,7 @@
 
                 <p id="case-edit-load-feedback" class="create-feedback" role="status" hidden></p>
                 <form id="case-edit-form" class="case-create-form" novalidate autocomplete="off" hidden>
-                    <p class="create-required-note">目前為前端 Demo，所有個資皆為虛構測試資料；變更不會更新其他頁面。<span aria-hidden="true">*</span> 為必填欄位。</p>
+                    <p class="create-required-note"><span aria-hidden="true">*</span> 為必填欄位。</p>
 
                     <section class="panel create-section" aria-labelledby="child-section-title">
                         <div class="panel-heading"><h2 id="child-section-title">兒童基本資料</h2></div>
@@ -116,7 +116,7 @@
                             <div class="create-field">
                                 <label for="birthDate">出生日期 <span aria-hidden="true">*</span></label>
                                 <input class="create-field-control" id="birthDate" name="birthDate" type="date" required aria-describedby="birthDate-help birthDate-error">
-                                <p class="create-field-helper" id="birthDate-help">出生日期不可晚於今天；正式系統需確認修改權限並保留修改紀錄。</p>
+                                <p class="create-field-helper" id="birthDate-help">出生日期不可晚於今天。</p>
                                 <p class="create-field-error" id="birthDate-error" hidden></p>
                             </div>
                             <div class="create-field">
@@ -135,7 +135,7 @@
 
                     <section class="panel create-section" aria-labelledby="contact-section-title">
                         <div class="panel-heading">
-                            <div><h2 id="contact-section-title">主要聯絡人資料</h2><p>此聯絡人將作為後續通知與表單填寫聯繫對象。</p></div>
+                            <div><h2 id="contact-section-title">主要聯絡人資料</h2><p>此聯絡人將作為後續通知與表單填寫聯繫對象。</p><p>聯絡人資料僅供查閱，敏感資料依權限遮罩；目前無法在此修改。</p></div>
                         </div>
                         <div class="create-fields-grid">
                             <div class="create-field">
@@ -172,23 +172,27 @@
                     <section class="panel create-section" aria-labelledby="management-section-title">
                         <div class="panel-heading"><h2 id="management-section-title">個案管理資訊</h2></div>
                         <div class="create-fields-grid">
-                            <div class="create-field">
+                            <div class="create-field" data-edit-status>
                                 <label for="status">個案狀態 <span aria-hidden="true">*</span></label>
-                                <select class="create-field-control" id="status" name="status" required disabled data-staff-permission="case.status.update" data-permission-hint="status-permission-hint" aria-describedby="status-help status-error status-permission-hint">
-                                    <option value="pending-contact">待聯繫</option>
-                                    <option value="in-progress">進行中</option>
-                                    <option value="completed">已完成</option>
+                                <select class="create-field-control" id="status" name="status" form="case-status-form" disabled aria-describedby="status-help status-error status-permission-hint">
+                                    <option value="">正在載入…</option>
                                 </select>
-                                <p class="create-field-helper" id="status-help">個案狀態與聯絡、預約、表單進度分開管理。</p>
+                                <p class="create-field-helper" id="status-help">顯示分類與正式流程狀態分開管理。</p>
                                 <p class="create-field-helper permission-hint" id="status-permission-hint" role="status" aria-live="polite">正在確認操作權限…</p>
+                                <label for="case-status-reason">異動原因（選填）</label>
+                                <textarea id="case-status-reason" class="create-field-control" form="case-status-form" rows="2" disabled></textarea>
+                                <div class="edit-status-actions"><button id="case-status-save" class="create-secondary-button" type="submit" form="case-status-form" disabled>更新狀態</button><button id="case-status-reload" class="create-secondary-button" type="button">重新查詢狀態</button></div>
+                                <p id="case-status-feedback" class="create-field-helper" role="status" aria-live="polite"></p>
                                 <p class="create-field-error" id="status-error" hidden></p>
                             </div>
                             <div class="create-field">
                                 <label for="priority">優先程度 <span aria-hidden="true">*</span></label>
-                                <select class="create-field-control" id="priority" name="priority" required aria-describedby="priority-error">
+                                <select class="create-field-control" id="priority" name="priority" disabled aria-describedby="priority-error">
+                                    <option value="" selected>未提供</option>
                                     <option value="normal">一般</option>
                                     <option value="high">優先</option>
                                 </select>
+                                <p class="create-field-helper">目前無可用的個案優先程度資料，無法在此修改。</p>
                                 <p class="create-field-error" id="priority-error" hidden></p>
                             </div>
                         </div>
@@ -201,6 +205,7 @@
                     </div>
                     <noscript><p class="create-required-note">請啟用 JavaScript，以使用前端欄位驗證。</p></noscript>
                 </form>
+                <form id="case-status-form" hidden></form>
             </main>
         </div>
     </div>
@@ -209,9 +214,12 @@
     <script src="js/staff-auth.js?v=20261207-official" defer></script>
     <script src="js/staff-permissions.js?v=20261020-permissions1" defer></script>
     <script src="js/medical-case-operation-core.js" defer></script>
-    <script src="js/medical-case-edit-api.js?v=20261207-official" defer></script>
-    <script src="js/medical-case-edit-controller.js?v=20261207-official" defer></script>
-    <script src="js/case-edit.js?v=20261207-official" defer></script>
+    <script src="js/medical-case-model.js" defer></script>
+    <script src="js/medical-case-status.js" defer></script>
+    <script src="js/medical-case-edit-status-controller.js" defer></script>
+    <script src="js/medical-case-edit-api.js?v=20261210-edit-ui" defer></script>
+    <script src="js/medical-case-edit-controller.js?v=20261210-edit-ui" defer></script>
+    <script src="js/case-edit.js?v=20261210-edit-ui" defer></script>
     <script src="js/staff-header.js" defer></script>
 </body>
 </html>
