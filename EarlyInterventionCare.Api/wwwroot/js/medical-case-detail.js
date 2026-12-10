@@ -152,10 +152,17 @@
         }
         const template=window.MedicalTrackingTemplate?.cloneNode(true);
         if(template){
-            template.querySelector('.detail-tracking-summary')?.remove();
+            panels[1].dataset.trackingRestored='';
+            const trackingSummary=template.querySelector('.detail-tracking-summary');
+            trackingSummary.querySelector('.panel-heading p').textContent='聯絡、預約與表單進度分開呈現。';
+            trackingSummary.querySelectorAll('dd').forEach(field=>field.textContent=model.missing);
+            trackingSummary.querySelectorAll('[data-contact-status],[data-appointment-status]').forEach(field=>{field.removeAttribute('data-contact-status');field.removeAttribute('data-appointment-status');});
+            trackingSummary.querySelectorAll('dd')[2].dataset.trackingFormProgress='';
             template.querySelector('#detail-contact-timeline').replaceChildren();
             template.querySelector('#detail-contact-timeline').hidden=false;
-            template.querySelector('#detail-contact-empty')?.remove();
+            template.querySelector('#detail-contact-empty')?.setAttribute('hidden','');
+            template.querySelectorAll('[data-case-id]').forEach(field=>field.dataset.caseId=value.id);
+            template.querySelector('#detail-appointment-panel').removeAttribute('data-appointment-status');
             template.querySelector('#appointment-info').hidden=true;
             template.querySelector('#appointment-history-list').replaceChildren();
             panels[1].append(...template.childNodes);
@@ -204,6 +211,8 @@
             renderTasks(state);
             // Upper card is strictly current-round data; never fall back to historical totals.
             const current=state.completionPhase==='ready'?state.completion?.currentRound:null;
+            const trackingProgress=panels[1].querySelector('[data-tracking-form-progress]');
+            if(trackingProgress)trackingProgress.textContent=current?`${current.requiredSubmittedCount} / ${current.requiredTaskCount} 已完成`:model.missing;
             progress.textContent=current?`${current.requiredSubmittedCount} / ${current.requiredTaskCount}`:state.completionPhase==='loading'?'載入中…':model.missing;
             progressHint.textContent=current?`第 ${current.assignmentRound??'未確認'} 輪必要問卷：已提交 ${current.requiredSubmittedCount} 份，共 ${current.requiredTaskCount} 份`:'當輪必要問卷完成情形';
         };

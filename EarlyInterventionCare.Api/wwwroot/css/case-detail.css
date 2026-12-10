@@ -262,3 +262,17 @@
 [data-case-source="api"] #case-api-panel-0 .detail-sensitive-value { overflow-wrap: anywhere; }
 [data-case-source="api"] #case-api-panel-0 .detail-sensitive-toggle { flex-shrink: 0; }
 [data-case-source="api"] #case-api-panel-0 .detail-basic-sensitive-note { margin: 12px 0 0; color: var(--text-secondary); font-size: 12px; line-height: 1.75; overflow-wrap: anywhere; }
+
+/* Original tracking cards, scoped to the official tracking tab. */
+[data-tracking-restored] [hidden] { display:none !important; }
+[data-tracking-restored] .detail-contact-note + button { margin-top:12px; }
+[data-tracking-restored] .tracking-pagination { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:18px; padding-top:14px; border-top:1px solid var(--line-color); }
+[data-tracking-restored] .tracking-pagination p { margin:0; color:var(--text-secondary); font-size:12px; overflow-wrap:anywhere; }
+[data-tracking-restored] .tracking-pagination nav { display:flex; align-items:center; gap:6px; margin-left:auto; }
+[data-tracking-restored] .tracking-page-button, [data-tracking-restored] .tracking-page-current { display:inline-grid; place-items:center; min-width:32px; height:32px; padding:0 8px; color:#737b86; font-size:12px; background:#fff; border:1px solid #d3e2df; border-radius:8px; }
+[data-tracking-restored] .tracking-page-current { color:#fff; background:var(--brand-teal); border-color:var(--brand-teal); }
+[data-tracking-restored] .tracking-page-button:disabled { opacity:.45; cursor:default; }
+[data-tracking-restored] .tracking-page-button:not(:disabled):hover { background:var(--brand-teal-pale); }
+[data-tracking-restored] .tracking-status-history { margin-top:20px; padding:18px 20px; border-top:1px solid var(--line-color); color:var(--text-secondary); font-size:12px; }
+[data-tracking-restored] .tracking-status-history h3 { margin:0 0 10px; color:#4b5563; font-size:14px; font-weight:500; }
+[data-tracking-restored] .tracking-status-history ol { padding-left:20px; }
