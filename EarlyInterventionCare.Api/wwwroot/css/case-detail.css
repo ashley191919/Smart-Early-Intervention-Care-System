@@ -276,3 +276,18 @@
 [data-tracking-restored] .tracking-status-history { margin-top:20px; padding:18px 20px; border-top:1px solid var(--line-color); color:var(--text-secondary); font-size:12px; }
 [data-tracking-restored] .tracking-status-history h3 { margin:0 0 10px; color:#4b5563; font-size:14px; font-weight:500; }
 [data-tracking-restored] .tracking-status-history ol { padding-left:20px; }
+
+/* Restore the original assignment rows; keep changes within this tab and its picker. */
+.assignment-panel .assignment-person-identity > .case-avatar { flex:0 0 34px; }
+.assignment-panel .assignment-person-identity > div { min-width:0; }
+.assignment-panel .assignment-remove { margin-left:auto; }
+.assignment-panel .assignment-history { margin-top:16px; padding-top:14px; border-top:1px solid var(--line-color); color:var(--text-secondary); font-size:12px; }
+.assignment-panel .assignment-history summary { color:var(--brand-teal-dark); cursor:pointer; }
+.assignment-panel .assignment-history ol { padding-left:20px; margin:12px 0 0; }
+.assignment-panel .assignment-history li { padding:7px 0; overflow-wrap:anywhere; }
+.assignment-panel .assignment-history li span { display:block; margin-top:3px; }
+.assignment-candidate-pagination { display:flex; justify-content:flex-end; align-items:center; gap:6px; margin-top:14px; }
+.assignment-candidate-pagination[hidden] { display:none; }
+.assignment-page-button, .assignment-page-current { display:inline-grid; place-items:center; min-width:32px; height:32px; padding:0 8px; color:#737b86; font-size:12px; background:#fff; border:1px solid #d3e2df; border-radius:8px; }
+.assignment-page-current { color:#fff; background:var(--brand-teal); border-color:var(--brand-teal); }
+.assignment-page-button:disabled { opacity:.45; cursor:default; }
