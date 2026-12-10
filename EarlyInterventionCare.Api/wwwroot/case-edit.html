@@ -174,15 +174,11 @@
                         <div class="create-fields-grid">
                             <div class="create-field" data-edit-status>
                                 <label for="status">個案狀態 <span aria-hidden="true">*</span></label>
-                                <select class="create-field-control" id="status" name="status" form="case-status-form" disabled aria-describedby="status-help status-error status-permission-hint">
+                                <select class="create-field-control" id="status" name="status" disabled aria-describedby="status-help status-error status-permission-hint">
                                     <option value="">正在載入…</option>
                                 </select>
                                 <p class="create-field-helper" id="status-help">顯示分類與正式流程狀態分開管理。</p>
                                 <p class="create-field-helper permission-hint" id="status-permission-hint" role="status" aria-live="polite">正在確認操作權限…</p>
-                                <label for="case-status-reason">異動原因（選填）</label>
-                                <textarea id="case-status-reason" class="create-field-control" form="case-status-form" rows="2" disabled></textarea>
-                                <div class="edit-status-actions"><button id="case-status-save" class="create-secondary-button" type="submit" form="case-status-form" disabled>更新狀態</button><button id="case-status-reload" class="create-secondary-button" type="button">重新查詢狀態</button></div>
-                                <p id="case-status-feedback" class="create-field-helper" role="status" aria-live="polite"></p>
                                 <p class="create-field-error" id="status-error" hidden></p>
                             </div>
                             <div class="create-field">
@@ -205,7 +201,6 @@
                     </div>
                     <noscript><p class="create-required-note">請啟用 JavaScript，以使用前端欄位驗證。</p></noscript>
                 </form>
-                <form id="case-status-form" hidden></form>
             </main>
         </div>
     </div>
@@ -216,10 +211,10 @@
     <script src="js/medical-case-operation-core.js" defer></script>
     <script src="js/medical-case-model.js" defer></script>
     <script src="js/medical-case-status.js" defer></script>
-    <script src="js/medical-case-edit-status-controller.js" defer></script>
-    <script src="js/medical-case-edit-api.js?v=20261210-edit-ui" defer></script>
-    <script src="js/medical-case-edit-controller.js?v=20261210-edit-ui" defer></script>
-    <script src="js/case-edit.js?v=20261210-edit-ui" defer></script>
+    <script src="js/medical-case-edit-api.js?v=20261210-save-ui" defer></script>
+    <script src="js/medical-case-edit-save.js?v=20261210-save-ui" defer></script>
+    <script src="js/medical-case-edit-controller.js?v=20261210-save-ui" defer></script>
+    <script src="js/case-edit.js?v=20261210-save-ui" defer></script>
     <script src="js/staff-header.js" defer></script>
 </body>
 </html>
