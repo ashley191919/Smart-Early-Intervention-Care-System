@@ -54,3 +54,24 @@
     .assign-role-option { gap: 6px; padding: 8px 4px; font-size: 14px; }
     .assign-secondary-button { padding: 9px 14px; font-size: 12px; }
 }
+/* Assignment-only additions preserve the original cards and two respondent columns. */
+.assign-round-info { margin: 8px 0; color: var(--brand-teal-dark); font-size: 13px; }
+.assign-role-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.assign-option-hint { color: var(--text-secondary); font-size: 12px; text-align: center; overflow-wrap: anywhere; }
+.assign-necessary { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #737b86; }
+.assign-necessary input { accent-color: var(--brand-teal); }
+.assign-role-option:has(input:disabled) { cursor: default; }
+.assign-case-grid dd { overflow-wrap: anywhere; min-width: 0; }
+.assign-date-control:disabled { opacity: 1; color: #737b86; cursor: not-allowed; }
+.form-assign-content #assignment-status { overflow-wrap: anywhere; }
+.form-assign-content .assign-case-grid dt { font-size: 13px; }
+.form-assign-content .assign-case-grid dd { font-size: 15px; }
+.form-assign-content .assign-helper { font-size: 13px; }
+@media (max-width: 700px) { .assign-role-cell { align-items: flex-start; } }
+.form-assign-content [hidden] { display: none !important; }
+.form-assign-content .status-in-progress { color: #b18f58; background: #fbf4e9; border-color: #eee2cd; }
+.form-assign-content .status-completed { color: var(--brand-teal-dark); background: var(--brand-teal-pale); border-color: #d3e2df; }
+.assign-date-wrap { position: relative; }
+.assign-calendar-icon { position: absolute; right: 14px; top: 13px; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; color: #737b86; pointer-events: none; }
+.assign-date-wrap input::-webkit-calendar-picker-indicator { opacity: 0; }
+.assign-date-wrap input { padding-right: 44px; }

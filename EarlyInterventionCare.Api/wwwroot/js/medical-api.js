@@ -217,7 +217,7 @@
                     for (const version of form.versions) {
                         if (!version || !uuid(version.questionnaireVersionId) || !text(version.versionNumber) ||
                             !["PARENT", "TEACHER"].includes(version.respondentRole) || version.versionStatus !== "PUBLISHED") invalid();
-                        versions.push({ ...version, questionnaireTitle: form.title });
+                        versions.push({ ...version, questionnaireId: form.questionnaireId, questionnaireTitle: form.title });
                     }
                 }
                 return unique(versions, "questionnaireVersionId");
