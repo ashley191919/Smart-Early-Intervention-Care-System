@@ -86,3 +86,46 @@ node tests/MedicalFormAssignPreviewServer.cjs C:/Users/Sy/.codex/tmp/medical-for
 本輪只在既有修正 worktree 寫入。原工作區 `C:/Users/Sy/source/repos/Smart-Early-Intervention-Care-System` 的既有家長端等修改及未追蹤檔案未被本輪編輯、刪除、移動或提交。
 
 Dashboard 未提交文件 `docs/medical-dashboard-ui-restoration-20261209.md` 從開始到交付 SHA256 均為 `E11F2EA7D8B0FBE48AF1F4A47FBCACFDD887CCA82419345A5293302233D90E5C`，保留未提交且排除本輪 commit。前十批成果保留，完成獨立 commit 後停止等待人工驗收，不進入第十二批。
+
+## 第十一批補充確認：完整五種問卷（2026-12-10）
+
+### 正式清單動態讀取確認
+
+補充起點 HEAD `579018192afb254bf8371c933291197cad730e5a`；分支與 worktree 不變，開始時仍僅有原 Dashboard 文件未提交。
+
+確認問卷顯示不足源於**合成測試資料不足**：原本 `MedicalFormAssignFixture.cjs` 只有 SNAP-IV、克氏量表及一份泛用「日常生活觀察問卷」，不是正式前端固定只列兩種或漏掉其餘正式問卷。
+
+正式 `MedicalApi.questionnaireVersions` 逐筆映射 scoped `/api/cases/{caseId}/questionnaire-versions` 回應中的問卷及版本，保留 questionnaireId、title、questionnaireVersionId、versionNumber、respondentRole。指派 controller 依 questionnaireId 分組為獨立卡片，列出所有 API 提供版本，家長／教師資格依版本 respondentRole 決定；沒有名稱白名單、固定數量、固定問卷 ID 或前端切片。常用問卷按鈕及套用說明文字均不存在。
+
+正式後端既有 `ListAssignableAsync` 只提供符合正式版本定義且至少有一份合格發布版本的問卷。此規則沒有變更；不保證主問卷目錄的所有項目都已具備正式可指派版本。本輪未連線正式資料庫，因此不能以合成清單宣稱正式 DB 已提供完整五種。若正式 API 本身回傳不足五種，需由 16 核對正式版本發布及可指派資格，前端不得以合成資料補齊。
+
+### 五種合成清單與版面
+
+只修改測試 fixture 及測試斷言，正式 HTML、CSS、JS、API、權限、輪次、必要性與完成度程式均未修改。預覽依原設計順序提供五種名稱：克氏行為量表、輔大醫院早期療育兒童家長對早期療育服務滿意度調查表、輔仁大學附設醫院 早療評估個案基本資料（家長版）、SNAP-IV 評量表、自編學校行為問卷。
+
+fixture 中版本、角色組合與 ID 僅為隔離測試輸入，不宣告臨床適用角色，也沒有寫入或代替正式資料。保留雙欄、獨立卡片、原欄位間距、必要問卷、統計、單筆指派與多選安全阻擋。另用第六種任意 API 問卷及「名稱含家長版但 API 角色為教師」的對抗輸入驗證：顯示不受五種名稱／數量限制、角色不由名稱推測。
+
+### 必要問卷：待 16 確認
+
+本輪依使用者要求保留目前獨立必要問卷設定、isRequired payload 及當輪完成度規則，不將以下建議直接視為已核定的業務規則：
+
+1. 臨床實務是否需要區分必要及非必要問卷。
+2. 是否可將所有有效指派問卷預設為必要。
+3. 是否可取消前端獨立必要問卷勾選框。
+4. 問卷完成度是否應以當輪所有未取消的有效問卷計算。
+
+使用者希望最終由個管師直接勾選問卷及填答對象，所有有效指派問卷全部提交才符合完成條件；此方向待共同後端確認後再調整。本次沒有變更現行必要性或完成度。批次指派及填寫期限仍待 16 接線。
+
+### 本次定向測試與更新預覽
+
+- `node tests/MedicalFormAssignBrowser.cjs`：**109 項通過，0 失敗**。使用 `MEDICAL_PLAYWRIGHT_MODULE=C:/Users/Sy/.codex/tmp/medical-wiring-browser/node_modules/playwright`，截圖目錄 `C:/Users/Sy/.codex/tmp/medical-form-assign-five-20261210`。
+- 包含兩種 viewport 下五種完整標題／獨立卡片／API 順序與角色、沒有套用說明、第六種動態問卷、名稱不推導角色，以及原先單筆指派、獨立必要性、統計、批次阻擋、重複／角色／輪次／終態限制等定向檢查。
+- 1440×900、390×900，另有 390×844 長標題案例，文件與主內容無水平溢出；保留主內容捲動與按鈕可達性，案例結束恢復 1280×720 後關閉隔離 context。
+- 本機實際 HTTPS 預覽另以瀏覽器讀取，五種卡片與名稱確認通過；未呼叫正式後端，沒有真實資料庫或個案寫入。
+- `git diff --check` 通過；正式檔案沒有差異，未重跑不受本次測試資料變更影響的整套歷史回歸。
+
+**更新預覽**（取代上方舊 63368 入口）：`https://127.0.0.1:50166/form-assign.html?source=api&caseId=20000000-0000-4000-8000-000000000001`。舊預覽程序已停止；新程序仍只有 loopback 合成記憶體，不是真實登入或後端保存。重啟命令同前。
+
+完整五種指派頁截圖：`C:/Users/Sy/.codex/tmp/medical-form-assign-five-20261210/form-assign-full.png`；實際 1440×900 及窄螢幕互動截圖為同目錄 `form-assign-1440.png`、`form-assign-390.png`。完整圖僅暫時展開捲動區匯出，隨即還原。
+
+補充修改檔案僅 `tests/MedicalFormAssignFixture.cjs`、`tests/MedicalFormAssignBrowser.cjs` 與本文件。原工作區未寫入；Dashboard 文件 SHA256 仍為 `E11F2EA7D8B0FBE48AF1F4A47FBCACFDD887CCA82419345A5293302233D90E5C`，保留未提交且不納入補充 commit。未 push、merge 或部署。
