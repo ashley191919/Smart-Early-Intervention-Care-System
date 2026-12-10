@@ -58,8 +58,6 @@
 .assign-round-info { margin: 8px 0; color: var(--brand-teal-dark); font-size: 13px; }
 .assign-role-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
 .assign-option-hint { color: var(--text-secondary); font-size: 12px; text-align: center; overflow-wrap: anywhere; }
-.assign-necessary { display: flex; align-items: center; gap: 5px; font-size: 12px; color: #737b86; }
-.assign-necessary input { accent-color: var(--brand-teal); }
 .assign-role-option:has(input:disabled) { cursor: default; }
 .assign-case-grid dd { overflow-wrap: anywhere; min-width: 0; }
 .assign-date-control:disabled { opacity: 1; color: #737b86; cursor: not-allowed; }

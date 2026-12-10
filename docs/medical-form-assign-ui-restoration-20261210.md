@@ -129,3 +129,60 @@ fixture 中版本、角色組合與 ID 僅為隔離測試輸入，不宣告臨�
 完整五種指派頁截圖：`C:/Users/Sy/.codex/tmp/medical-form-assign-five-20261210/form-assign-full.png`；實際 1440×900 及窄螢幕互動截圖為同目錄 `form-assign-1440.png`、`form-assign-390.png`。完整圖僅暫時展開捲動區匯出，隨即還原。
 
 補充修改檔案僅 `tests/MedicalFormAssignFixture.cjs`、`tests/MedicalFormAssignBrowser.cjs` 與本文件。原工作區未寫入；Dashboard 文件 SHA256 仍為 `E11F2EA7D8B0FBE48AF1F4A47FBCACFDD887CCA82419345A5293302233D90E5C`，保留未提交且不納入補充 commit。未 push、merge 或部署。
+
+## 第十一批補充修正：移除必要問卷操作（2026-12-10）
+
+### 本次結論與範圍
+
+起點 `cc767c7ddb10dd7aa8a736cc8f0beaccfdb39d1e`，沿用 `fix/07-medical-ui-restoration` 與既有 worktree。使用者已明確確認醫療端不提供獨立必要性設定；本節取代前節仍待確認的「是否取消前端必要問卷操作」方向，舊節僅作歷次交付紀錄。
+
+指派頁移除必要問卷勾選框、每份問卷下方必要性設定及相關說明，僅保留「表單名稱｜家長｜幼兒園教師」三欄問卷清單與版本／不可指派的真實提示。五種合成問卷維持原樣；正式清單仍完全由 API 動態呈現。雙欄獨立選取、份數統計、日期位置及停用狀態、取消／確認指派均保留，沒有套用常用問卷按鈕。
+
+本次修改：
+
+- `EarlyInterventionCare.Api/wwwroot/js/medical-assessment-rounds-controller.js`：移除必要性 DOM／監聽與選取狀態中的 required 設定，提交時明確固定傳 `required: true` 給原正式 flow。
+- `EarlyInterventionCare.Api/wwwroot/css/form-assign.css`：移除已無使用的必要性控制項樣式。
+- `EarlyInterventionCare.Api/wwwroot/form-assign.html`：三欄表頭使用「表單名稱」，更新本頁 CSS／controller 快取版本。
+- `tests/MedicalFormAssignBrowser.cjs`：改驗證無必要性操作及文字、家長及教師單筆 POST 皆帶 `isRequired: true`、歷史非必要任務不變；保留五種清單與原定向檢查。
+- 本驗收／待 16 文件。
+
+### 正式 API 相容性確認
+
+`DTOs/Questionnaires/QuestionnaireContracts.cs` 的 `AssignQuestionnaireRequest.IsRequired` 為 `[Required] bool?`；`QuestionnaireService.AssignAsync` 要求欄位非 null，直接將 `input.IsRequired.Value` 保存到**新建立**任務。既有 `MedicalApi.assignTask` 驗證 boolean 並只送出正式四欄；`MedicalAssessmentRounds.createClient.assign` 原本就轉送 required 為 isRequired。因此固定 `true` 是現有契約明確支援的輸入，沒有猜測新欄位、修改後端或繞過驗證。
+
+新指派皆經原 StaffAuth Cookie／CSRF 與正式單筆 API，送出 questionnaireVersionId、respondentRole、assignmentRound、isRequired=true。保留角色／form.assign、個案與院所授權、正式可用版本、同輪唯一限制、終態、內部重查及錯誤處理。沒有更新或回寫任何既有任務 isRequired，也不因建立任務而確認評估輪次。多選仍提示並阻擋所有 POST。
+
+### 表單紀錄與個案完成度摘要檢查
+
+僅定向檢查 `medical-task-view.js`、`medical-task-model.js`、`medical-case-detail.js` 的必要性呈現與正式契約；未修改這些產品檔案或第十批布局／操作。
+
+目前紀錄頁「必要問卷完成度」、跨輪次必要統計、每筆必要／非必要標示、輪次確認中的任務必要性，以及個案上方當輪進度提示，均對應後端的 requiredTaskCount／requiredSubmittedCount 或任務 isRequired。正式完成評估仍依必要問卷處理；既有非必要任務及歷史輪次仍可能存在。即使可從 tasks 額外計算全部有效份數，該數字也不能代表現行後端自動表單完成條件，因此本輪保留這些真實資訊，不將必要問卷統計改名為全部有效問卷完成度、不修改計算或自動狀態異動。
+
+新任務全部 true 並不會自動修正歷史 false。紀錄及摘要移除分類／改用全部有效任務的最終呈現，須等 16 統一完成度語意及歷史相容性後再接線。
+
+### 07 明確介面需求及待 16 接線
+
+1. **已確認介面需求**：醫療端不提供獨立必要問卷設定，本輪已移除指派頁操作。
+2. **已確認新指派方向**：新指派的有效問卷統一視為需要完成的任務；本輪透過現有正式 `isRequired: true` 相容實作。
+3. **待共同後端接線**：建議當輪所有未取消的有效問卷皆提交後，才符合自動表單完成條件。現行輪次確認、完成判定及狀態異動規則保持不變。
+4. **待 16 確認**：後端是否仍需保留必要性欄位，以及相應 DTO、驗證、統計與正式完成度呈現方式。
+5. **待 16 確認**：既有非必要問卷、已取消任務與歷史輪次的相容性／統計／狀態語意；不得由前端回寫歷史任務或以改名掩蓋差異。
+
+批次正式指派與填寫期限仍待 16 接線，本輪未增加任何 API、資料庫欄位、Migration 或業務規則。
+
+### 本次定向測試
+
+- `node tests/MedicalFormAssignBrowser.cjs`：**121 項通過，0 失敗**。包含五種問卷與額外第六種動態呈現、無必要性 checkbox／文字／分類、三欄表頭、雙角色四選、取消選取統計、家長與教師正式單筆 POST 的 isRequired=true、既有非必要歷史任務 JSON 完全不變、輪次不自動確認、權限／版本／重複／終態與已確認輪次限制、未確認批次寫入阻擋及錯誤不重送。
+- `node --test tests/MedicalAssessmentRounds.test.cjs tests/MedicalApiClient.test.cjs tests/MedicalFormRecords.test.cjs`：**51 項通過，0 失敗**，涵蓋原正式 adapter、Cookie／CSRF、輪次狀態、取消與完成度、紀錄操作及歷史隔離。
+- 實際本機 HTTPS 預覽另由瀏覽器驗證五種卡片、無必要性操作／說明，通過。僅合成 API／Session／記憶體，未連線或寫入真實個案／正式 DB。
+- 1440×900、390×900 與 390×844 長標題，無橫向溢出，長頁保持原主內容捲動及按鈕可達。沒有新增對話框；各版面案例結束恢復 1280×720 後關閉隔離 context。完整圖暫時展開捲動區匯出，隨即還原，沒有以縮字或裁切取代驗收。
+- 測試初次新增三欄標題斷言以 innerText 分隔空白，因瀏覽器 grid 文字分隔方式失敗；已改為讀取三個 span 的文字後重跑通過，產品表頭無此問題。
+- `git diff --check` 通過。未重跑本輪不受影響的完整歷史測試。
+
+### 更新畫面、預覽與保留結果
+
+- 完整指派頁：`C:/Users/Sy/.codex/tmp/medical-form-assign-required-20261210/form-assign-full.png`。
+- 實際 1440×900：同目錄 `form-assign-1440.png`；窄螢幕：`form-assign-390.png`。
+- **最新預覽入口**：`https://127.0.0.1:65114/form-assign.html?source=api&caseId=20000000-0000-4000-8000-000000000001`，取代上節舊入口；仍為五種合成記憶體資料，非真實登入或正式保存。重啟命令與上節相同，新 port 由程序輸出。
+- 原工作區未寫入；前十一批與補充成果保留。Dashboard 未提交文件 SHA256 維持 `E11F2EA7D8B0FBE48AF1F4A47FBCACFDD887CCA82419345A5293302233D90E5C`，不納入本輪 commit。
+- 獨立補充 commit 後停止等待人工驗收，不 push、不 merge、不部署。
