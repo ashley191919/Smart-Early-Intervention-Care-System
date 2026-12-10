@@ -121,7 +121,7 @@
         let generation=0;
         const getContext=()=>{const user=window.StaffAuth?.getCurrentUser();return user?{caseId:route.caseId,sessionKey:user.userId+':'+generation,role:user.role,permissions:user.permissions}:null;};
         document.addEventListener('staff-permissions-changed',()=>generation++);
-        back.href=form.querySelector('.assign-secondary-button').href='case-detail.html?source=api&caseId='+encodeURIComponent(route.caseId);
+        back.href=form.querySelector('.assign-secondary-button').href='case-detail.html?source=api&caseId='+encodeURIComponent(route.caseId)+'&tab=forms';
         window.MedicalAssessmentRoundsController.attach(form,{getContext,client:window.MedicalAssessmentRounds.createClient({
             apiClient:window.MedicalApi.createClient(),cookieFetch:(...args)=>window.StaffAuth.cookieFetch(...args)})});
     }

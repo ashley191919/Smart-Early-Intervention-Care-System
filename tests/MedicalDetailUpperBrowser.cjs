@@ -19,7 +19,7 @@ async function setup(browser,viewport,options={}){
   if(viewport.width===1440){const b=await page.locator('.detail-tabs').boundingBox();check(b.y+b.height<=900,'upper region and tabs fit desktop');}
   await page.screenshot({path:path.join(out,'detail-upper-'+viewport.width+'.png')});
   await page.getByRole('tab',{name:'基本資料',exact:true}).focus();await page.keyboard.press('ArrowRight');check(await page.getByRole('tab',{name:'追蹤紀錄',exact:true}).getAttribute('aria-selected')==='true','keyboard tab selection');
-  await page.getByRole('tab',{name:'表單紀錄',exact:true}).click();await page.getByRole('heading',{name:'當前評估輪次：2',exact:true}).waitFor();check((await page.locator('#case-api-panel-2').innerText()).includes('問卷任務統計（全部輪次）'),'forms contents retained');
+  await page.getByRole('tab',{name:'表單紀錄',exact:true}).click();await page.locator('.records-round-info dd').filter({hasText:'第 2 輪'}).waitFor();check((await page.locator('#case-api-panel-2').innerText()).includes('跨輪次歷史統計'),'forms contents retained');
   await page.locator('.detail-assign-shortcut').click();await page.waitForURL('**/form-assign.html?source=api&caseId=*');check(new URL(page.url()).searchParams.get('caseId')===f.record.caseId,'actual shortcut navigation');
   check(x.errors.length===0,'no JS errors '+x.errors);await page.setViewportSize({width:1280,height:720});await x.context.close();
  }

@@ -6,9 +6,16 @@
     "use strict";
     const labels = Object.freeze({ PENDING: "待填", IN_PROGRESS: "進行中", SUBMITTED: "已提交", CANCELLED: "已取消" });
     const formatTime = value => value === null ? "未提供" : new Date(value).toLocaleString("zh-TW", { timeZone: "Asia/Taipei" });
+    function formatDate(value) {
+        if (!value || !Number.isFinite(Date.parse(value))) return '未提供';
+        const parts = new Intl.DateTimeFormat('en', {timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(value));
+        const get = type => parts.find(part => part.type === type).value;
+        return get('year')+'-'+get('month')+'-'+get('day');
+    }
     function toViewModel(dto, caseId) {
         const t = api.taskDto(dto, caseId);
         return Object.freeze({ taskId: t.taskId, caseId: t.caseId, questionnaireVersionId: t.questionnaireVersionId,
+            task:t, createdAtUtc:t.createdAtUtc, submittedAtUtc:t.submittedAtUtc, assignedDate:formatDate(t.createdAtUtc), completedDate:t.taskStatus==='SUBMITTED'?formatDate(t.submittedAtUtc):'—',
             respondentRole:t.respondentRole, title: t.questionnaireTitle, version: t.versionNumber, role: { PARENT: "家長", TEACHER: "教師" }[t.respondentRole],
             cancelledAtUtc:t.cancelledAtUtc,cancelledByUserId:t.cancelledByUserId,cancellationReason:t.cancellationReason, status: t.taskStatus, statusLabel: labels[t.taskStatus], round: t.assignmentRound,
             required: t.isRequired ? "必要" : "非必要", submittedAt: formatTime(t.submittedAtUtc), result: "未提供" });
@@ -65,5 +72,5 @@
         }
         return { snapshot, load, invalidate, clearData };
     }
-    return { labels, toViewModel, createApiAdapter, createStore };
+    return { labels, formatDate, toViewModel, createApiAdapter, createStore };
 });

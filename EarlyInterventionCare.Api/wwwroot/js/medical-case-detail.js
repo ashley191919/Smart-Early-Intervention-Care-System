@@ -4,7 +4,7 @@
     const main = document.querySelector(".case-detail-content");
     if (!main) return;
     const model = window.MedicalCases, route = window.MedicalCaseMode;
-    let taskView = null, bindingController = null, trackingControllers = [], selectedTab = 0;
+    let taskView = null, bindingController = null, trackingControllers = [], selectedTab = new URLSearchParams(location.search).get('tab')==='forms'?2:0;
     let sessionGeneration = 0,statusController=null;
     let clearingPermissions = false;
     const client = window.MedicalApi.createClient();
@@ -19,7 +19,7 @@
     });
     function loadTasks() {
         if (!window.StaffAuth?.getCurrentUser()) void window.StaffAuth?.requireStaffSession();
-        else void taskStore.load(route.caseId).then(refreshCaseState);
+        else return taskStore.load(route.caseId).then(refreshCaseState);
     }
     const node = (tag, text, className) => {
         const element = document.createElement(tag);
@@ -196,17 +196,17 @@
                     client:window.MedicalAssessmentAssignments.createClient(options)}));
             }else {panels[3].replaceChildren(panel('評估人員分配',[['狀態','您沒有查閱評估分配的權限。']]));}
         }
-        const records = node("div");
+        const records = node("div");let assignLink=null;
         if (window.StaffAuth?.getCurrentUser()?.role === "CASE_MANAGER" && window.StaffAuth.hasPermission("form.assign") && window.MedicalApi.uuid(value.id)) {
             const assign = node("a", "指派表單", "primary-button");
             assign.href = "form-assign.html?source=api&caseId=" + encodeURIComponent(value.id);
-            panels[2].append(assign);
+            assignLink=assign;
             const shortcut=node('a',undefined,'primary-button detail-assign-shortcut');shortcut.href=assign.getAttribute("href");
             const plus=icon('plus','');shortcut.append(plus.firstChild,node('span','指派表單'));heading.append(shortcut);
         }
         panels[2].append(records);
         const progress=summary.children[2].querySelector('strong'),progressHint=summary.children[2].querySelector('small');
-        const renderTasks=window.MedicalTaskView.mount(records, progress, loadTasks);
+        const renderTasks=window.MedicalTaskView.mount(records, progress, loadTasks, document, {getContext,assignLink});
         taskView=state=>{
             renderTasks(state);
             // Upper card is strictly current-round data; never fall back to historical totals.

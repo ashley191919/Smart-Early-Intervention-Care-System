@@ -29,7 +29,7 @@
    async history(caseId){const response=await cookieFetch(`/api/cases/${caseId}/status-history?page=1&pageSize=10`,{method:'GET',cache:'no-store',redirect:'error',headers:{Accept:'application/json'}});const v=await api.readJson(response);if(v?.caseId!==caseId||!Array.isArray(v.items))throw new api.MedicalApiError(0,'INVALID_RESPONSE');return v;}
   };
  }
- function createFlow({client,getContext,onChange=()=>{}}){
+ function createFlow({client,getContext,onChange=()=>{},includeHistory=true}){
   let state={phase:'idle',data:null,message:''},epoch=0,scope='',busy=false;
   const key=()=>{const c=getContext();return c&&api.uuid(c.caseId)&&c.sessionKey&&c.permissions?.includes('questionnaire.task.read')?JSON.stringify([c.caseId,c.sessionKey,c.role,[...c.permissions].sort()]):'';};
   const manager=()=>getContext()?.role==='CASE_MANAGER'&&getContext()?.permissions?.includes('form.assign');
@@ -40,7 +40,7 @@
    if(!k){state={phase:'error',data:null,message:'您沒有查閱問卷任務的權限。'};return emit();}
    try{const c=getContext(),data=await client.read(c.caseId,manager());
     if(e===epoch&&k===key()){
-     if(c.permissions.includes('case.status_history.read'))data.history=await client.history(c.caseId);
+     if(includeHistory&&c.permissions.includes('case.status_history.read'))data.history=await client.history(c.caseId);
      if(e===epoch&&k===key())state={phase:'ready',data,message:''};
     }
    }catch(error){if(e===epoch&&k===key())state={phase:'error',data:null,status:error.status||0,message:error.message||'無法讀取資料。'};}

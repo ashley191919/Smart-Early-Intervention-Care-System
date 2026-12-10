@@ -291,3 +291,48 @@
 .assignment-page-button, .assignment-page-current { display:inline-grid; place-items:center; min-width:32px; height:32px; padding:0 8px; color:#737b86; font-size:12px; background:#fff; border:1px solid #d3e2df; border-radius:8px; }
 .assignment-page-current { color:#fff; background:var(--brand-teal); border-color:var(--brand-teal); }
 .assignment-page-button:disabled { opacity:.45; cursor:default; }
+
+/* Original form-record table with compact, authoritative round controls. */
+.medical-form-records [hidden], .records-action-modal [hidden] { display:none !important; }
+.medical-form-records .records-round { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px 24px; margin:0 0 18px; padding:12px 0; border-top:1px solid var(--line-color); border-bottom:1px solid var(--line-color); }
+.medical-form-records .records-round-info { display:flex; flex-wrap:wrap; gap:12px 28px; margin:0; }
+.medical-form-records dt { color:var(--text-secondary); font-size:11px; }
+.medical-form-records dd { margin:4px 0 0; font-size:13px; color:#4b5563; }
+.medical-form-records .records-round-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.medical-form-records .records-round-actions button { padding:7px 12px; font-size:12px; }
+.medical-form-records .records-table-wrap { width:100%; min-width:0; }
+.medical-form-records .detail-forms-table { width:100%; min-width:0; table-layout:fixed; }
+.medical-form-records th:first-child { width:30%; }
+.medical-form-records th:nth-child(2) { width:8%; }
+.medical-form-records th:nth-child(3) { width:12%; }
+.medical-form-records th:nth-child(4), .medical-form-records th:nth-child(5) { width:13%; }
+.medical-form-records th:last-child { width:24%; text-align:right; }
+.medical-form-records td { overflow-wrap:anywhere; white-space:normal; }
+.medical-form-records .records-form-title { display:block; }
+.medical-form-records .records-form-meta { display:block; margin-top:4px; font-size:11px; color:var(--text-secondary); }
+.medical-form-records .records-row-actions { display:flex; flex-direction:column; align-items:flex-end; gap:5px; }
+.medical-form-records .records-row-actions .text-button { font-size:12px; white-space:normal; text-align:right; }
+.medical-form-records .records-download-note:empty { display:none; }
+.medical-form-records .records-download-note { margin:0; color:var(--text-secondary); font-size:11px; }
+.medical-form-records .records-status-submitted { color:#6e8c79; background:#f0f5f1; border-color:#dce6df; }
+.medical-form-records .records-status-pending { color:#b18f58; background:#fbf4e9; border-color:#eee2cd; }
+.medical-form-records .records-status-in_progress { color:#7891b5; background:#eff6ff; border-color:#dbe5f0; }
+.medical-form-records .records-status-cancelled { color:#879193; background:#f3f5f5; border-color:#e0e6e5; }
+.medical-form-records .records-history-stats { margin-top:18px; padding-top:12px; border-top:1px solid var(--line-color); font-size:12px; color:var(--text-secondary); }
+.medical-form-records .records-history-stats summary, .medical-form-records .records-cancel-details summary { color:var(--brand-teal-dark); cursor:pointer; }
+.medical-form-records .records-history-grid { display:flex; flex-wrap:wrap; gap:12px 24px; margin:14px 0; }
+.medical-form-records .records-cancel-details { margin-top:7px; font-size:11px; }
+.medical-form-records .records-cancel-details p { white-space:pre-wrap; }
+.medical-form-records .records-action-feedback { margin-bottom:14px; color:var(--brand-teal-dark); font-size:12px; }
+.medical-form-records .records-action-feedback p { margin:0 0 8px; }
+.medical-form-records .records-read-note { margin:8px 0 12px; color:var(--text-secondary); font-size:12px; }
+.records-action-modal .records-action-description { font-size:13px; white-space:pre-wrap; overflow-wrap:anywhere; }
+@media(max-width:850px) {
+ .medical-form-records .medical-api-task-table thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+ .medical-form-records .medical-api-task-table, .medical-form-records tbody { display:block; }
+ .medical-form-records tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:16px 0; border-top:1px solid var(--line-color); }
+ .medical-form-records td { display:block; min-width:0; max-width:none !important; padding:0; border:0; }
+ .medical-form-records td:first-child, .medical-form-records td:last-child { grid-column:1/-1; }
+ .medical-form-records td::before { content:attr(data-label); display:block; margin-bottom:5px; color:var(--text-secondary); font-size:11px; }
+ .medical-form-records .records-row-actions { flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px 16px; }
+}
