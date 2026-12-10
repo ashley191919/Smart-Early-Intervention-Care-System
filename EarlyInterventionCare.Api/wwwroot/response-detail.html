@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="/css/system-interface.css?v=20261011-product1">
 </head>
 <body>
-    <!-- Read-only presentation of existing submitted fixtures; no scoring or persistence. -->
+    <!-- Read-only official submitted results and historical definitions. -->
     <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <symbol id="icon-leaf" viewBox="0 0 24 24"><path d="M12 21V11M12 15C5 15 3 10 4 4c6 0 8 4 8 11ZM12 17c0-6 3-9 9-9 0 6-3 9-9 9Z"/></symbol>
         <symbol id="icon-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v11H3ZM9 21v-8h6v8"/></symbol>
@@ -65,7 +65,7 @@
                     </button>
                     <section id="staff-notification-panel" class="header-popup header-notification-popup" aria-labelledby="staff-notification-title" tabindex="-1" hidden>
                         <div class="header-reminder-heading"><h2 id="staff-notification-title">待辦提醒</h2><span id="staff-overdue-count" class="header-overdue-count"></span></div>
-                        <p class="header-demo-note">前端 Demo：依本機日期顯示逾期、今日及未來 3 天到期待辦；最多列出 5 項。</p>
+                        <p class="header-demo-note">依到期時間顯示待辦提醒。</p>
                         <ul id="staff-notification-list" class="header-reminders"></ul>
                         <p id="staff-notification-empty" class="header-demo-note" hidden>目前沒有待處理提醒</p>
                     </section>
@@ -92,7 +92,7 @@
                             <div><dt>問卷版本</dt><dd id="response-version"></dd></div>
                             <div><dt>個案編號</dt><dd id="response-case-code"></dd></div>
                             <div><dt>個案姓名</dt><dd id="response-case-name"></dd></div>
-                            <div><dt>填答者</dt><dd id="response-role"></dd></div>
+                            <div><dt>填答對象</dt><dd id="response-role"></dd></div>
                             <div id="response-respondent-row" hidden><dt>填答者姓名</dt><dd id="response-respondent"></dd></div>
                             <div><dt>提交時間</dt><dd id="response-submitted"></dd></div>
                         </dl>
@@ -114,7 +114,7 @@
                     <footer class="response-actions">
                         <a id="response-back-bottom" class="response-secondary-button" href="case-detail.html#shared-tasks">← 返回表單紀錄</a>
                         <div class="response-export">
-                            <button class="primary-button" type="button" disabled aria-describedby="response-export-note">匯出 Excel</button>
+                            <button class="primary-button" type="button" disabled aria-describedby="response-export-note"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 3H5v18h14V8ZM14 3v5h5M8 12l5 5m0-5-5 5"/></svg>匯出 Excel</button>
                             <p id="response-export-note">目前無可下載檔案</p>
                         </div>
                     </footer>

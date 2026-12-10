@@ -20,6 +20,7 @@
   const values=Object.fromEntries(result.answers.map(a=>[a.questionId,a.optionValue]));
   const questions=d.questions.map(q=>{
    const raw=values[q.questionId],type=q.type??'singleChoice',w=q.enableWhen;
+   let answered=raw!==undefined&&raw!=='';
    const active=!w||(w.values??[w.value]).includes(values[w.questionId]);let answer;
    if(raw===undefined||raw==='')answer=active?'未填答':'不適用（條件未符合）';
    else if(type==='singleChoice'){
@@ -27,11 +28,12 @@
    }else if(type==='multiChoice'){
     let selected;try{selected=JSON.parse(raw);}catch{throw new api.MedicalApiError(0,'INVALID_RESPONSE');}
     if(!Array.isArray(selected)||new Set(selected).size!==selected.length||selected.some(v=>!q.options?.some(o=>o.value===v)))throw new api.MedicalApiError(409,'VERSION_MISMATCH');
+    answered=selected.length>0;
     answer=selected.length?selected.map(v=>q.options.find(o=>o.value===v).label).join('、'):'未填答';
    }else answer=raw;
-   return {questionId:q.questionId,text:q.text,section:typeof q.section==='string'?q.section:'',answer,active};
+   return {questionId:q.questionId,text:q.text,section:typeof q.section==='string'?q.section:'',answer,active,answered};
   });
-  return {title:d.title,version:typeof d.versionNumber==='string'?d.versionNumber:result.questionnaireVersionId,questions};
+  return {title:d.title,version:typeof d.versionNumber==='string'&&d.versionNumber.trim()?d.versionNumber:null,questions};
  }
  function createClient({cookieFetch}={}){
   async function get(caseId,taskId,role='PARENT',suffix=''){
@@ -47,20 +49,35 @@
     return {...result,role,definition:definition(d,result),observation:typeof raw.observation==='string'?raw.observation:null};
    }});
  }
- function present(doc,value){const text=(id,v)=>{doc.getElementById(id).textContent=v;};
-  text('response-name',value.definition?.title||'問卷原始填答');text('response-version',value.definition?.version||value.questionnaireVersionId);text('response-case-code',value.caseCode||value.caseId);text('response-case-name','未提供');text('response-role',value.role==='TEACHER'?'教師':'家長');text('response-submitted',new Date(value.submittedAtUtc).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}));text('response-status','已提交');text('response-question-count',(value.definition?.questions.length??value.answers.length)+' 題');text('response-score-status','未提供計分');text('response-score-note','依歷史提交版本顯示原始答案；未提供計分及判讀。');text('response-observation',value.observation??'未提供');
-  doc.getElementById('response-score-cards').replaceChildren();doc.getElementById('response-score-cards').hidden=true;
-  const meta=doc.getElementById('response-score-meta');meta.replaceChildren();meta.hidden=false;
-  for(const [label,v] of [['回應識別碼',value.responseId],['任務識別碼',value.taskId]]){const row=doc.createElement('div'),dt=doc.createElement('dt'),dd=doc.createElement('dd');dt.textContent=label;dd.textContent=v;row.append(dt,dd);meta.append(row);}
+ function present(doc,value){
+  const text=(id,v)=>{doc.getElementById(id).textContent=v;};
+  const questions=value.definition?.questions??[];
+  text('response-name',value.definition?.title||'問卷原始填答');
+  text('response-version',value.definition?.version||value.versionNumber||'未提供');
+  text('response-case-code',value.caseCode||'未提供');text('response-case-name',value.caseName||'未提供');
+  text('response-role',({TEACHER:'幼兒園教師',PARENT:'家長'})[value.role]||'未提供');
+  text('response-respondent','未提供');doc.getElementById('response-respondent-row').hidden=false;
+  text('response-submitted',new Date(value.submittedAtUtc).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}));
+  text('response-status','已提交');
+  text('response-question-count',`${questions.length} 題・已回答 ${questions.filter(q=>q.answered).length} 題`);
+  // Current official result DTOs expose neither scoring nor applicability. Never infer from a title or option scores.
+  text('response-score-status','未提供');text('response-score-note','尚無可確認的計分資料。');
+  text('response-observation',value.observation===null||value.observation===undefined?'未提供補充觀察資料':value.observation.trim()?value.observation:'未填寫補充觀察');
+  for(const id of ['response-score-cards','response-score-meta']){const el=doc.getElementById(id);el.replaceChildren();el.hidden=true;}
   const list=doc.getElementById('response-questions');list.replaceChildren();
   let section='';
-  for(const a of value.definition?.questions??value.answers.map(a=>({...a,text:a.questionId,answer:a.optionValue}))){
+  questions.forEach((a,index)=>{
    const li=doc.createElement('li');li.className='response-question';
-   if(a.section&&a.section!==section){section=a.section;const heading=doc.createElement('h2');heading.textContent=section;li.append(heading);}
-   const h=doc.createElement('h3');h.className='response-question-heading';h.textContent=a.text;
-   const answer=doc.createElement('p');answer.className='response-question-text';answer.style.whiteSpace='pre-wrap';answer.style.overflowWrap='anywhere';answer.textContent=a.answer;li.append(h,answer);list.append(li);
-  }
-  doc.getElementById('response-demo-label').hidden=true;doc.getElementById('response-respondent-row').hidden=true;doc.getElementById('response-score-note').hidden=false;
+   if(a.section&&a.section!==section){section=a.section;const heading=doc.createElement('h3');heading.className='response-question-section';heading.textContent=section;li.append(heading);}
+   const h=doc.createElement('h3');h.className='response-question-heading';
+   const number=doc.createElement('span');number.className='response-question-number';number.textContent=index+1;
+   const label=doc.createElement('span');label.textContent=`第 ${index+1} 題`;h.append(number,label);
+   const question=doc.createElement('p');question.className='response-question-text';question.textContent=a.text;
+   const answer=doc.createElement('dl');answer.className='response-answer';
+   const dt=doc.createElement('dt');dt.textContent='原始答案';const dd=doc.createElement('dd');dd.textContent=a.answer;
+   answer.append(dt,dd);li.append(h,question,answer);list.append(li);
+  });
+  doc.getElementById('response-demo-label').hidden=true;doc.getElementById('response-score-note').hidden=false;
   doc.querySelectorAll('.response-export button').forEach(b=>b.disabled=true);
  }
  return Object.freeze({adapt,definition,createClient,present});

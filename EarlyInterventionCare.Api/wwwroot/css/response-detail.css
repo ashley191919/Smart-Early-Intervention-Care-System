@@ -41,7 +41,7 @@
 .response-actions { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 4px 0 16px; }
 .response-secondary-button { display: inline-flex; align-items: center; min-height: 46px; padding: 10px 18px; background: #fff; color: var(--brand-teal-dark); border: 1px solid #d3e2df; border-radius: 9px; font-size: 14px; }
 .response-export { max-width: 100%; text-align: right; }
-.response-export .primary-button { white-space: normal; max-width: 100%; background: #e3eae8; border-color: #d3dedb; color: #63736f; cursor: not-allowed; }
+.response-export .primary-button { white-space: normal; max-width: 100%; background: #e3eae8; border-color: #d3dedb; color: #63736f; cursor: pointer; }
 .response-export p { margin: 7px 0 0; color: #737b86; font-size: 12px; }
 @media (min-width: 851px) {
     .dashboard-shell:has(.response-content) { height: 100svh; min-height: 0; overflow: hidden; }
@@ -55,7 +55,7 @@
 @media (max-width: 520px) {
     .response-content { padding: 24px 16px; }
     .response-info-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; }
-    .response-readonly { display: none; }
+    .response-readonly { align-self: flex-start; }
     .response-question { padding: 16px; }
     .response-panel .panel-heading { flex-wrap: wrap; }
     .response-actions { flex-direction: column; align-items: stretch; }
@@ -63,3 +63,14 @@
     .response-export { text-align: left; }
     .response-export .primary-button { width: 100%; }
 }
+
+.response-content { width: 100%; }
+.response-content .page-heading { min-width: 0; }
+.response-content .page-heading > div { min-width: 0; }
+.response-content .panel-heading h2 { min-width: 0; overflow-wrap: anywhere; }
+.response-question-section { margin: 0 0 16px; font-size: 16px; overflow-wrap: anywhere; }
+.response-answer dd { flex: 1 1 140px; }
+.response-export .primary-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.response-export .primary-button:disabled { cursor: not-allowed; opacity: .65; }
+.response-export .primary-button:not(:disabled):hover { background: #d3e2df; }
+.response-section-meta { text-align: right; }

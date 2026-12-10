@@ -41,12 +41,16 @@
                 if(!task||task.taskStatus!=='SUBMITTED')return showState('此任務尚未提交或無可查閱的結果。');
                 const result = await window.MedicalParentResult.createClient({ cookieFetch: (...args) => window.StaffAuth.cookieFetch(...args) }).readWithDefinition(caseId, ids[0],task.respondentRole,task.questionnaireVersionId);
                 result.caseCode=detail.caseCode;
+                result.caseName=detail.childName;
+                result.versionNumber=task.versionNumber;
                 if (current !== revision || window.StaffAuth?.getCurrentUser()?.userId !== user.userId) return;
                 window.MedicalParentResult.present(document, result);
                 download=window.MedicalExcelDownload.attach(document,{enabled:true,
                     client:window.MedicalExcelDownload.createClient({enabled:true,cookieFetch:(...args)=>window.StaffAuth.cookieFetch(...args)}),
                     getContext:()=>({caseId,taskId:task.taskId,taskStatus:task.taskStatus,sessionKey:user.userId+':'+current,
                         exportAllowed:current===revision&&window.StaffAuth.getCurrentUser()===user&&window.StaffAuth.hasPermission('form.export')})});
+                $("response-export-note").textContent=window.StaffAuth.hasPermission('form.export')
+                    ? '下載原始填答紀錄，可於 Excel 開啟及離線整理。' : '您沒有匯出此份表單的權限。';
                 state.hidden = true; record.hidden = false;
             } catch (error) {
                 if (current === revision) showState(({401:"登入已逾時，請重新登入。",403:"您沒有查閱此填答結果的權限。",404:"此任務目前無可查閱的結果；請確認已提交且具有個案權限。",409:"結果與歷史問卷版本不一致，請重新查詢。",503:"結果服務暫時無法使用。"})[error.status] || "無法取得有效的原始填答結果。");
