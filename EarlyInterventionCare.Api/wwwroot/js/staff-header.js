@@ -6,6 +6,8 @@
     const apiMode = window.MedicalCaseMode?.mode === "api" || window.MedicalApiConfig?.caseSource === "api" ||
         routeParams.has("caseId") && !routeParams.get("caseId")?.startsWith("DEMO-") ||
         routeParams.getAll("source").includes("api");
+    // Legacy synthetic reminders require an explicitly active fixture; unconfigured pages fail closed.
+    const notificationsUnavailable = apiMode || window.MedicalDemoAccess?.active !== true;
     if (apiMode) {
         // Keep explicit API navigation from silently reopening static fixture pages.
         document.querySelectorAll('a[href="cases.html"], a[href="staff-dashboard.html"], a[href="case-create.html"]').forEach(link => {
@@ -96,6 +98,22 @@
         }));
     }
     function refreshReminders() {
+        if (notificationsUnavailable) {
+            // No official notification source is connected. Task reminders are not a notification feed.
+            // Remove legacy descriptions centrally, including copies still present in older page templates.
+            remindersPanel.querySelectorAll('.header-demo-note').forEach(note => {
+                if (note !== empty) note.remove();
+            });
+            list.replaceChildren();
+            empty.classList.remove('header-demo-note');
+            empty.classList.add('header-notification-status');
+            empty.textContent = '通知功能尚未啟用';
+            empty.hidden = false;
+            count.textContent = ''; count.hidden = true;
+            overdueCount.textContent = ''; overdueCount.hidden = true;
+            delete bell.dataset.reminderCount;
+            return;
+        }
         renderReminders(attentionItems(reminderSource(), new Date()));
     }
 
@@ -171,10 +189,14 @@
         userPanel.hidden = true;
         bell.setAttribute("aria-expanded", "false");
         user.setAttribute("aria-expanded", "false");
-        bell.setAttribute("aria-label", "開啟提醒清單，共 " + bell.dataset.reminderCount + " 項待處理提醒");
+        bell.setAttribute("aria-label", notificationLabel(false));
         user.setAttribute("aria-label", "開啟使用者選單：" + userDescription());
         active = null;
         if (restoreFocus && previous) previous.button.focus();
+    }
+    function notificationLabel(open) {
+        const action = open ? '關閉提醒清單' : '開啟提醒清單';
+        return notificationsUnavailable ? action + '，通知功能尚未啟用' : action + '，共 ' + bell.dataset.reminderCount + ' 項待處理提醒';
     }
     function openPanel(button, panel, focusContent = false) {
         // Re-evaluate local dates each time the bell opens (including after midnight).
@@ -182,7 +204,7 @@
         closePanels();
         panel.hidden = false;
         button.setAttribute("aria-expanded", "true");
-        button.setAttribute("aria-label", button === bell ? "關閉提醒清單，共 " + bell.dataset.reminderCount + " 項待處理提醒" : "關閉使用者選單：" + userDescription());
+        button.setAttribute("aria-label", button === bell ? notificationLabel(true) : "關閉使用者選單：" + userDescription());
         feedback.hidden = true;
         active = { button, panel };
         if (focusContent) (panel.querySelector("a[href], button:not([disabled])") || panel).focus();

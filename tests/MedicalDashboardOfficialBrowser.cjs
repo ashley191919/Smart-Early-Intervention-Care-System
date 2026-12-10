@@ -52,7 +52,7 @@ async function bounds(page){const size=await page.evaluate(()=>({w:innerWidth,h:
   check(await page.locator('#staff-notification-count').isHidden(),'unknown notification count hidden');
   await page.locator('#staff-notification-toggle').click();
   const popup=await page.locator('#staff-notification-panel').boundingBox();check(popup.x>=0&&popup.y>=0&&popup.x+popup.width<=viewport.width&&popup.y+popup.height<=viewport.height,'notification dialog bounds');
-  check(await page.locator('#staff-notification-empty').innerText()==='目前無可顯示的通知','unknown notifications not presented as zero pending');
+  check(await page.locator('#staff-notification-empty').innerText()==='通知功能尚未啟用','unknown notifications not presented as zero pending');
   await page.keyboard.press('Escape');
   check(await page.locator('.staff-details small').textContent()==='個案管理師','session case manager role');
   const href=await page.locator('#todo-list .text-button').first().getAttribute('href');check(href==='case-detail.html?source=api&caseId='+fixture.reminders().items[0].caseId,'official detail link keeps exact caseId');
