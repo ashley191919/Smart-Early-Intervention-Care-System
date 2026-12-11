@@ -102,8 +102,16 @@ internal static class AssessmentRoundChecks
         AssignQuestionnaireRequest Input(QuestionnaireVersion v, int round, bool required) =>
             new() { QuestionnaireVersionId = v.QuestionnaireVersionId, RespondentRole = v.RespondentRole, AssignmentRound = round, IsRequired = required };
         await Reject(() => assignment.AssignAsync(simple, Input(p, 1, true), formal: true), "ROUND_NOT_CURRENT");
-        var parentTask = await assignment.AssignAsync(simple, Input(p, 2, true), formal: true);
-        var teacherTask = await assignment.AssignAsync(simple, Input(t, 2, true), formal: true);
+        var batchInputs = new[] { Input(p, 2, true), Input(t, 2, true) };
+        var batch = await assignment.AssignBatchAsync(simple, org, batchInputs, default);
+        var parentTask = batch.Items[0].TaskId;
+        var teacherTask = batch.Items[1].TaskId;
+        var replay = await assignment.AssignBatchAsync(simple, org, batchInputs, default);
+        check(!batch.Replayed && replay.Replayed && replay.Items.SequenceEqual(batch.Items), "batch replay returns the original tasks");
+        await Reject(() => assignment.AssignBatchAsync(simple, org, [Input(p, 2, true), Input(extra, 2, true)], default),
+            "ASSIGNMENT_EXISTS");
+        check(!await db.QuestionnaireTasks.AnyAsync(task => task.CaseId == simple && task.QuestionnaireId == extra.QuestionnaireId),
+            "partial overlap creates no tasks");
         var cancelTask = await assignment.AssignAsync(simple, Input(optional, 2, false), formal: true);
 
         var documentId = Guid.NewGuid();
@@ -137,7 +145,7 @@ internal static class AssessmentRoundChecks
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
         var confirmed = await rounds.ChangeAsync(actor, simple, 3, AssessmentRoundAction.Confirm, default);
-        check(confirmed.RequiredTaskCount == 2 && !confirmed.AllRequiredSubmitted, "confirmation with outstanding required tasks");
+        check(confirmed.RequiredTaskCount == 3 && !confirmed.AllRequiredSubmitted, "historical optional task counts in confirmed round");
         await Reject(() => assignment.AssignAsync(simple, Input(extra, 2, true), formal: true), "ROUND_ASSIGNMENT_CLOSED");
         await Reject(() => rounds.CancelAsync(actor, simple, cancelTask, "Synthetic", default), "ROUND_ASSIGNMENT_CLOSED");
         await rounds.ChangeAsync(actor, simple, 4, AssessmentRoundAction.Reopen, default);
@@ -194,7 +202,8 @@ internal static class AssessmentRoundChecks
 
         var confirmCase = await CreateDecisionCase("ROUND-CONFIRM");
         check((await rounds.ChangeAsync(actor, confirmCase.Case, 0, AssessmentRoundAction.Confirm, default))
-            is { CaseStatus: "FORM_COMPLETED", RequiredTaskCount: 1 }, "confirmation evaluates already submitted required tasks");
+            is { CaseStatus: "WAITING_FORM", RequiredTaskCount: 2, RequiredSubmittedCount: 1 },
+            "confirmation waits for a historical optional task");
         var cancelCase = await CreateDecisionCase("ROUND-CANCEL");
         await rounds.ChangeAsync(actor, cancelCase.Case, 0, AssessmentRoundAction.Confirm, default);
         await rounds.ChangeAsync(actor, cancelCase.Case, 1, AssessmentRoundAction.Reopen, default);

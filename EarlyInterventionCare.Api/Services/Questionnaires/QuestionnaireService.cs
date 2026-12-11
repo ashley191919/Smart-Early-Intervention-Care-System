@@ -92,6 +92,34 @@ public sealed class QuestionnaireService(IQuestionnaireStore store, TimeProvider
         return task.TaskId;
     }
 
+    public async Task<AssignQuestionnaireBatchResponse> AssignBatchAsync(Guid caseId, Guid organizationId,
+        IReadOnlyList<AssignQuestionnaireRequest> items, CancellationToken ct)
+    {
+        if (items is null || items.Count is < 1 or > 50 || items.Any(item => item is null ||
+            item.QuestionnaireVersionId is null || item.QuestionnaireVersionId == Guid.Empty ||
+            item.RespondentRole is not ("PARENT" or "TEACHER") || item.AssignmentRound is null or < 1 ||
+            item.AssignmentRound != items[0].AssignmentRound || item.IsRequired != true))
+            throw Error("INVALID_INPUT", "請提供同一輪次的有效必要問卷。", 400);
+
+        var now = clock.GetUtcNow().UtcDateTime;
+        var tasks = new List<QuestionnaireTask>(items.Count);
+        var keys = new HashSet<(Guid, string)>();
+        foreach (var item in items)
+        {
+            var version = await store.FindVersionAsync(item.QuestionnaireVersionId!.Value, ct)
+                ?? throw Error("VERSION_NOT_FOUND", "找不到問卷版本。", 404);
+            if (version.RespondentRole != item.RespondentRole)
+                throw Error("ROLE_MISMATCH", "版本與填答角色不符。", 400);
+            if (!keys.Add((version.QuestionnaireId, item.RespondentRole)))
+                throw Error("DUPLICATE_BATCH_ITEM", "同一批次不可重複指派同種問卷與角色。", 400);
+            tasks.Add(new QuestionnaireTask { TaskId = Guid.NewGuid(), CaseId = caseId,
+                QuestionnaireId = version.QuestionnaireId, QuestionnaireVersionId = version.QuestionnaireVersionId,
+                RespondentRole = item.RespondentRole, AssignmentRound = (uint)item.AssignmentRound!.Value,
+                IsRequired = true, TaskStatus = "PENDING", CreatedAtUtc = now, UpdatedAtUtc = now });
+        }
+        return await store.InsertBatchAsync(caseId, organizationId, tasks, IsFormalVersion, ct);
+    }
+
     private static QuestionnaireOperationException Duplicate() => Error("ASSIGNMENT_EXISTS", "同個案、問卷、角色與輪次的任務已存在。", 409);
     private async Task RequireCase(Guid caseId, CancellationToken ct)
     {

@@ -12,5 +12,8 @@ public interface IQuestionnaireStore
     // False means the database unique assignment key rejected a concurrent duplicate.
     Task<bool> InsertAsync(QuestionnaireTask task, CancellationToken ct);
     Task<bool> InsertFormalAsync(QuestionnaireTask task, CancellationToken ct, Guid? organizationId = null) => InsertAsync(task, ct);
+    Task<AssignQuestionnaireBatchResponse> InsertBatchAsync(Guid caseId, Guid organizationId,
+        IReadOnlyList<QuestionnaireTask> tasks, Func<QuestionnaireVersion, bool> canAssign, CancellationToken ct) =>
+        throw new NotSupportedException();
     Task<IReadOnlyList<CaseTaskResponse>> ListTasksAsync(Guid caseId, CancellationToken ct);
 }

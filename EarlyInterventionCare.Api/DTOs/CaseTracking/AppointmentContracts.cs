@@ -21,3 +21,6 @@ public sealed record AppointmentChangeDto(Guid ChangeId, Guid AppointmentId, str
 public sealed record AppointmentDto(Guid AppointmentId, Guid CaseId, DateOnly AssessmentDate, string AssessmentTime,
     string AssessmentType, string? Note, string Status, uint Revision, Guid CreatedByUserId, DateTime CreatedAtUtc,
     Guid UpdatedByUserId, DateTime UpdatedAtUtc, IReadOnlyList<AppointmentChangeDto> History);
+
+public sealed record CurrentAppointmentSummary(Guid AppointmentId, DateOnly AssessmentDate, TimeOnly AssessmentTime,
+    string AssessmentType, string Status, uint Revision);

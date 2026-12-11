@@ -1,4 +1,6 @@
 using System.Data.Common;
+using EarlyInterventionCare.Api.Data;
+using EarlyInterventionCare.Api.Data.Entities;
 using EarlyInterventionCare.Api.Services.Cases;
 using EarlyInterventionCare.Api.DTOs.CaseTracking;
 using EarlyInterventionCare.Api.Services.CaseTracking;
@@ -17,6 +19,20 @@ public sealed class CaseFollowUpTasksController(FollowUpTaskService service, ICa
     [HttpGet, Authorize(Policy = "Permission:case.follow_up_task.read")]
     public async Task<ActionResult<IReadOnlyList<FollowUpTaskDto>>> List(Guid caseId, int page = 1, int pageSize = 20, string? status = null, CancellationToken ct = default)
         => Ok(await service.ListAsync(await Scope(caseId, false, ct), page, pageSize, status, ct));
+
+    [HttpGet("by-source/{contactRecordId:guid}"), Authorize(Policy = "Permission:case.follow_up_task.read")]
+    public async Task<IActionResult> BySource(Guid caseId, Guid contactRecordId,
+        [FromServices] ApplicationDbContext db, CancellationToken ct)
+    {
+        var scope = await Scope(caseId, false, ct);
+        var item = await (from task in db.Set<FollowUpTask>().AsNoTracking()
+                          join record in db.Cases.AsNoTracking() on task.CaseId equals record.CaseId
+                          where record.CaseId == scope.CaseId && record.OrganizationId == scope.OrganizationId &&
+                              task.SourceContactRecordId == contactRecordId
+                          select new { task.FollowUpTaskId, task.SourceContactRecordId, task.DueDate,
+                              task.Status, task.Revision }).SingleOrDefaultAsync(ct);
+        return Ok(new { FollowUpTask = item });
+    }
     [HttpPost, Authorize(Policy = "Permission:case.follow_up_task.write")]
     public async Task<ActionResult<FollowUpTaskDto>> Create(Guid caseId, CreateFollowUpTaskRequest request, CancellationToken ct = default)
         => StatusCode(201, await service.CreateAsync(await Scope(caseId, true, ct), request, ct));

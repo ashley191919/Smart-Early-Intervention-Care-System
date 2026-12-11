@@ -1,4 +1,6 @@
 using System.Data.Common;
+using EarlyInterventionCare.Api.Data;
+using EarlyInterventionCare.Api.Data.Entities;
 using EarlyInterventionCare.Api.Services.Cases;
 using EarlyInterventionCare.Api.DTOs.CaseTracking;
 using EarlyInterventionCare.Api.Services.CaseTracking;
@@ -19,6 +21,27 @@ public sealed class CaseAppointmentsController(AppointmentService service, ICase
     {
         var scope = await Scope(caseId, false, ct);
         return Ok(await service.ListAsync(scope, page, pageSize, ct));
+    }
+
+    [HttpGet("current"), Authorize(Policy = "Permission:case.appointment.read")]
+    public async Task<IActionResult> Current(Guid caseId, [FromServices] ApplicationDbContext db,
+        [FromServices] TimeProvider clock, CancellationToken ct)
+    {
+        var scope = await Scope(caseId, false, ct);
+        var local = clock.GetUtcNow().ToOffset(TimeSpan.FromHours(8)).DateTime;
+        var day = DateOnly.FromDateTime(local);
+        var time = TimeOnly.FromDateTime(local);
+        var item = await (from appointment in db.Set<Appointment>().AsNoTracking()
+                          join record in db.Cases.AsNoTracking() on appointment.CaseId equals record.CaseId
+                          where record.CaseId == scope.CaseId && record.OrganizationId == scope.OrganizationId &&
+                              appointment.Status == "SCHEDULED" &&
+                              (appointment.AssessmentDate > day ||
+                               appointment.AssessmentDate == day && appointment.AssessmentTime >= time)
+                          orderby appointment.AssessmentDate, appointment.AssessmentTime, appointment.AppointmentId
+                          select new CurrentAppointmentSummary(appointment.AppointmentId, appointment.AssessmentDate,
+                              appointment.AssessmentTime, appointment.AssessmentType, appointment.Status, appointment.Revision))
+            .FirstOrDefaultAsync(ct);
+        return Ok(new { Appointment = item });
     }
     [HttpPost, Authorize(Policy = "Permission:case.appointment.write")]
     public async Task<ActionResult<AppointmentDto>> Create(Guid caseId, CreateAppointmentRequest request, CancellationToken ct = default)

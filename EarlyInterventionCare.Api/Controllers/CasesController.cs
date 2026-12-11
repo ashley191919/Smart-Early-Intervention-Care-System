@@ -1,5 +1,6 @@
 using System.Data.Common;
 using EarlyInterventionCare.Api.DTOs.Cases;
+using EarlyInterventionCare.Api.Services.Authentication;
 using EarlyInterventionCare.Api.Services.Cases;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -37,6 +38,15 @@ public sealed class CasesController(CaseAccessService access, CaseGuardianServic
     public async Task<IActionResult> Detail(Guid caseId, [FromServices] CaseOperationAuthorizer authorizer, CancellationToken ct)
         => Ok(await service.DetailAsync(await authorizer.AuthorizeReadScopeAsync("case.read", ct), caseId, ct));
 
+    [HttpGet("api/cases/{caseId:guid}/sensitive")]
+    public async Task<IActionResult> Sensitive(Guid caseId, [FromServices] CaseOperationAuthorizer authorizer, CancellationToken ct)
+    {
+        if (!Request.IsHttps || !StaffAuthenticationSource.IsValidatedStaffCookie(HttpContext)) return Forbid();
+        await authorizer.AuthorizeActorAsync(CaseGuardianService.SensitiveReadPermission, ct);
+        var scope = await authorizer.AuthorizeReadScopeAsync("case.read", ct);
+        return Ok(await service.ReadSensitiveAsync(scope, caseId, ct));
+    }
+
     [HttpPost("api/cases")]
     public async Task<IActionResult> Create(CaseCreateInput input, CancellationToken ct) { var c = await service.CreateAsync(await access.MedicalActorAsync(User, ct), input, ct); return CreatedAtAction(nameof(Detail), new { caseId = c.CaseId }, c); }
 
@@ -54,6 +64,15 @@ public sealed class CasesController(CaseAccessService access, CaseGuardianServic
     {
         var actor = await authorizer.AuthorizeAsync(caseId, "case.read", CaseRelationship.CaseManagement, ct);
         return Ok(await service.PrimaryBindingStatusAsync(actor, caseId, ct));
+    }
+
+    [HttpPut("api/cases/{caseId:guid}/primary-contact"), Authorize(Policy = "Permission:case.update")]
+    public async Task<IActionResult> UpdatePrimaryContact(Guid caseId, PrimaryContactUpdateInput input,
+        [FromServices] CaseOperationAuthorizer authorizer, CancellationToken ct)
+    {
+        if (!Request.IsHttps || !StaffAuthenticationSource.IsValidatedStaffCookie(HttpContext)) return Forbid();
+        var actor = await authorizer.AuthorizeAsync(caseId, "case.update", CaseRelationship.CaseManagement, ct);
+        return Ok(await service.UpdatePrimaryContactAsync(actor, caseId, input, ct));
     }
 
     [HttpGet("api/guardians")]

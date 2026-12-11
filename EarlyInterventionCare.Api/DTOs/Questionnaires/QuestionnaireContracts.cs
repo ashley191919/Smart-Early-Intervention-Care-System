@@ -18,6 +18,14 @@ public sealed class AssignQuestionnaireRequest
     [Required] public bool? IsRequired { get; init; }
 }
 
+public sealed record AssignQuestionnaireBatchRequest(
+    [Required, MinLength(1), MaxLength(50)] IReadOnlyList<AssignQuestionnaireRequest> Items);
+
+public sealed record AssignedQuestionnaire(Guid TaskId, Guid QuestionnaireVersionId,
+    string RespondentRole, uint AssignmentRound, string TaskStatus);
+
+public sealed record AssignQuestionnaireBatchResponse(bool Replayed, IReadOnlyList<AssignedQuestionnaire> Items);
+
 public sealed record QuestionnaireVersionSummary(Guid QuestionnaireVersionId, string RespondentRole,
     string VersionNumber, string VersionStatus);
 public sealed record QuestionnaireSummary(Guid QuestionnaireId, string QuestionnaireCode, string Title,

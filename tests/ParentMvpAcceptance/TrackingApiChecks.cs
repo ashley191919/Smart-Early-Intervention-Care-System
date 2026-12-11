@@ -231,12 +231,15 @@ if (assignmentOnly)
             }
 
             var updated = await Expect(current, HttpMethod.Put, root, 200, "revision zero update", input, token);
-            check(updated.GetProperty("revision").GetUInt32() == 1 &&
-                updated.GetProperty("address").GetString() == "Synthetic existing address" &&
-                updated.GetProperty("nationalId").ValueKind == JsonValueKind.Null, "omit address retains value and response omits identifier value");
+            await db.Entry(record).ReloadAsync();
+            check(updated.GetProperty("revision").GetUInt32() == 1 && record.Address == "Synthetic existing address" &&
+                updated.GetProperty("address").ValueKind == JsonValueKind.Null &&
+                updated.GetProperty("nationalId").ValueKind == JsonValueKind.Null, "omit address retains value and response shields sensitive data");
             await Expect(current, HttpMethod.Put, root, 409, "stale case revision", input, token, "REVISION_CONFLICT");
             input["revision"] = 1;
             input["address"] = null;
+            await Expect(current, HttpMethod.Put, root, 400, "masked null cannot clear address", input, token, "ADDRESS_CLEAR_NOT_CONFIRMED");
+            input["clearAddress"] = true;
             await Expect(current, HttpMethod.Put, root, 200, "explicit null clears address", input, token);
             await db.Entry(record).ReloadAsync();
             check(record is { Address: null, Revision: 2, NationalId: "A123456789", CaseStatus: "NEW", Sex: "FEMALE" } &&

@@ -33,9 +33,9 @@ async Task Error(Func<Task> action, string code, int status)
 Check(typeof(QuestionnairesController).GetCustomAttribute<AuthorizeAttribute>() is not null, "JWT required");
 var caseGuard = typeof(QuestionnairesController).GetMethod("CaseAllowed", BindingFlags.NonPublic | BindingFlags.Instance)!;
 var developmentController = new QuestionnairesController(service, null!, new TestEnvironment("Development"),
-    new CaseAccessService(null!), Options.Create(new ParentMvpOptions()));
+    Options.Create(new ParentMvpOptions()));
 var productionController = new QuestionnairesController(service, null!, new TestEnvironment("Production"),
-    new CaseAccessService(null!), Options.Create(new ParentMvpOptions { Enabled = true, UseDynamicQuestionnaireTasks = true }));
+    Options.Create(new ParentMvpOptions { Enabled = true, UseDynamicQuestionnaireTasks = true }));
 Check((bool)caseGuard.Invoke(developmentController, new object[] { CoreDevelopmentSeed.CaseId })!, "development fixture allowed");
 Check(!(bool)caseGuard.Invoke(developmentController, new object[] { Guid.NewGuid() })!, "other cases fail closed");
 Check(!(bool)caseGuard.Invoke(productionController, new object[] { CoreDevelopmentSeed.CaseId })!, "production case operations fail closed");
@@ -98,6 +98,14 @@ store.Version.RespondentRole = "PARENT";
 await service.AssignAsync(store.CaseId, Input(role: "PARENT"));
 Check((await service.ListTasksAsync(store.CaseId)).Count == 3, "round/role separation");
 Check(store.Case.CaseStatus == "WAITING_FORM", "case status unchanged");
+var organization = Guid.NewGuid();
+var valid = Input(role: "PARENT");
+await Error(() => service.AssignBatchAsync(store.CaseId, organization, [], default), "INVALID_INPUT", 400);
+await Error(() => service.AssignBatchAsync(store.CaseId, organization, [valid, Input(role: "PARENT", round: 2)], default), "INVALID_INPUT", 400);
+await Error(() => service.AssignBatchAsync(store.CaseId, organization, [valid, valid], default), "DUPLICATE_BATCH_ITEM", 400);
+await Error(() => service.AssignBatchAsync(store.CaseId, organization, [valid, Input(role: "TEACHER")], default), "ROLE_MISMATCH", 400);
+Check(store.Tasks.Count == 3, "invalid batches make no writes");
+Console.WriteLine("PASS: rejects empty, mixed-round, duplicate and role-mismatched batches before writing.");
 Console.WriteLine("PASS: offline Phase 2-1 assignment validation, PENDING/UTC, duplicate/version/round/role rules, concurrent-duplicate result, listing and unchanged Case Status.");
 
 // Completion is read-only and uses the existing task source, including all rounds.

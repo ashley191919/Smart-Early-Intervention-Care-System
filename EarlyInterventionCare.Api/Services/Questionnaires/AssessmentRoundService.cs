@@ -83,7 +83,7 @@ public sealed class AssessmentRoundService(ApplicationDbContext db, EfCaseStatus
         task.CancellationReason = reason;
         await db.SaveChangesAsync(ct);
         // Cancellation runs under the case lock in an open round. The workflow remains
-        // gated until confirmation, when it re-evaluates all required, uncancelled tasks.
+        // gated until confirmation, when it re-evaluates all uncancelled tasks.
         await workflow.EvaluateCurrentAsync(record, ct);
         await db.SaveChangesAsync(ct);
         var status = await DtoAsync(record, ct);
@@ -106,7 +106,7 @@ public sealed class AssessmentRoundService(ApplicationDbContext db, EfCaseStatus
         var round = record.CurrentAssignmentRound;
         var required = round.HasValue
             ? await db.QuestionnaireTasks.Where(t => t.CaseId == record.CaseId && t.AssignmentRound == round &&
-                t.IsRequired && t.TaskStatus != "CANCELLED").Select(t => t.TaskStatus).ToArrayAsync(ct)
+                t.TaskStatus != "CANCELLED").Select(t => t.TaskStatus).ToArrayAsync(ct)
             : [];
         var submitted = required.Count(s => s == "SUBMITTED");
         return new(round, record.AssignmentsConfirmedAtUtc is { } at ? DateTime.SpecifyKind(at, DateTimeKind.Utc) : null,

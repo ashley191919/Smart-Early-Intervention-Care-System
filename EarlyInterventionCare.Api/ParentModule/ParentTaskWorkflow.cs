@@ -228,11 +228,15 @@ public sealed class ParentTaskWorkflow(ApplicationDbContext db, ParentActorProvi
     public async Task<object> MedicalResultAsync(CaseActor actor, Guid caseId, Guid taskId, CancellationToken ct)
     {
         var row = await SubmittedParentResults(actor, caseId, taskId)
-            .Select(result => new { result.ResponseId, result.QuestionnaireVersionId, result.SubmittedAtUtc, result.AnswersJson })
+            .Select(result => new { result.ResponseId, result.QuestionnaireVersionId, result.SubmittedAtUtc, result.AnswersJson,
+                result.QuestionnaireCode, result.VersionNumber, result.AssignmentRound, result.RespondentRole,
+                result.RespondentName, result.RespondentRelationship, result.FilledOn, result.Observation })
             .SingleOrDefaultAsync(ct)
             ?? throw Error("RESPONSE_NOT_FOUND", 404);
         return new { row.ResponseId, caseId, taskId, row.QuestionnaireVersionId,
-            SubmittedAtUtc = Utc(row.SubmittedAtUtc), Answers = ReadAnswers(row.AnswersJson) };
+            SubmittedAtUtc = Utc(row.SubmittedAtUtc), Answers = ReadAnswers(row.AnswersJson),
+            row.QuestionnaireCode, row.VersionNumber, row.AssignmentRound, row.RespondentRole,
+            row.RespondentName, row.RespondentRelationship, row.FilledOn, row.Observation };
     }
 
     public async Task<object> MedicalResultDefinitionAsync(CaseActor actor, Guid caseId, Guid taskId, CancellationToken ct)

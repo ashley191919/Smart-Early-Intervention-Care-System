@@ -100,7 +100,7 @@ public class AuthenticationService : IAuthenticationService
     {
         var user = await _db.Users.AsNoTracking()
             .Where(u => u.Id == userId)
-            .Select(u => new { u.Id, u.Username, u.Status, u.RoleId })
+            .Select(u => new { u.Id, u.Username, u.Status, u.RoleId, u.OrganizationId })
             .SingleOrDefaultAsync(cancellationToken);
         if (user is null || !string.Equals(user.Status, "ACTIVE", StringComparison.Ordinal))
             return null;
@@ -113,10 +113,16 @@ public class AuthenticationService : IAuthenticationService
         var permissions = await _db.RolePermissions.AsNoTracking()
             .Where(rp => rp.RoleId == role.Id).Select(rp => rp.Permission.Name)
             .Distinct().OrderBy(name => name).ToArrayAsync(cancellationToken);
+        var displayName = role.Name == "MEDICAL_STAFF"
+            ? await _db.Set<EarlyInterventionCare.Api.Data.Entities.MedicalPersonnelQualification>().AsNoTracking()
+                .Where(q => q.UserId == user.Id && q.OrganizationId == user.OrganizationId)
+                .Select(q => q.DisplayName).SingleOrDefaultAsync(cancellationToken)
+            : null;
         return new CurrentUserResponse
         {
             UserId = user.Id,
             Username = user.Username,
+            DisplayName = string.IsNullOrWhiteSpace(displayName) ? null : displayName,
             Role = role.Name,
             Permissions = permissions
         };

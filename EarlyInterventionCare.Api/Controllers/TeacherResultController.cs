@@ -26,7 +26,7 @@ public sealed class TeacherResultController(CaseOperationAuthorizer authorizer, 
             row.ResponseId, row.CaseId, row.TaskId, row.QuestionnaireVersionId, row.QuestionnaireCode,
             row.VersionNumber, row.RespondentRole, row.AssignmentRound, row.FilledOn,
             SubmittedAtUtc = DateTime.SpecifyKind(row.SubmittedAtUtc, DateTimeKind.Utc),
-            Answers = answers, row.Observation
+            Answers = answers, row.Observation, row.RespondentName, row.RespondentRelationship
         });
     }
 

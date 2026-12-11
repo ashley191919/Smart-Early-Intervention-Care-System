@@ -34,7 +34,7 @@ public sealed class QuestionnaireErrorsAttribute : ExceptionFilterAttribute
 [QuestionnaireErrors]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class QuestionnairesController(QuestionnaireService service, ApplicationDbContext db,
-    IWebHostEnvironment environment, CaseAccessService access, IOptions<ParentMvpOptions> options) : ControllerBase
+    IWebHostEnvironment environment, IOptions<ParentMvpOptions> options) : ControllerBase
 {
     [HttpGet("api/questionnaires")]
     public async Task<IActionResult> List(CancellationToken ct)
@@ -51,10 +51,11 @@ public sealed class QuestionnairesController(QuestionnaireService service, Appli
     }
 
     [HttpGet("api/cases/{caseId:guid}/questionnaire-versions")]
-    public async Task<IActionResult> Versions(Guid caseId, CancellationToken ct)
+    public async Task<IActionResult> Versions(Guid caseId, [FromServices] CaseOperationAuthorizer authorizer, CancellationToken ct)
     {
-        var denied = await CheckFormalCaseAsync(caseId, assign: true, ct);
-        return denied ?? Ok(await service.ListAssignableAsync(ct));
+        if (CheckFormalRequest(caseId) is { } denied) return denied;
+        await authorizer.AuthorizeAsync(caseId, AssessmentRoundService.ManagePermission, CaseRelationship.CaseManagement, ct);
+        return Ok(await service.ListAssignableAsync(ct));
     }
 
     [HttpGet("api/cases/{caseId:guid}/tasks/completion")]
@@ -79,21 +80,23 @@ public sealed class QuestionnairesController(QuestionnaireService service, Appli
             request.QuestionnaireVersionId, request.RespondentRole, request.AssignmentRound, request.IsRequired, taskStatus = "PENDING" });
     }
 
+    [HttpPost("api/cases/{caseId:guid}/tasks/batch")]
+    public async Task<IActionResult> AssignBatch(Guid caseId, AssignQuestionnaireBatchRequest request,
+        [FromServices] CaseOperationAuthorizer authorizer, CancellationToken ct)
+    {
+        if (CheckFormalRequest(caseId) is { } denied) return denied;
+        var actor = await authorizer.AuthorizeAsync(caseId, AssessmentRoundService.ManagePermission,
+            CaseRelationship.CaseManagement, ct);
+        var result = await service.AssignBatchAsync(caseId, actor.OrganizationId, request.Items, ct);
+        return result.Replayed ? Ok(result) : CreatedAtAction(nameof(Tasks), new { caseId }, result);
+    }
+
     private async Task<IActionResult?> CheckCaseReadAsync(Guid caseId, CaseOperationAuthorizer authorizer,
         CancellationToken ct)
     {
         if (CaseAllowed(caseId)) return await CheckUser(ct);
         if (CheckFormalRequest(caseId) is { } denied) return denied;
         await authorizer.AuthorizeAsync(caseId, "questionnaire.task.read", CaseRelationship.CaseRead, ct);
-        return null;
-    }
-
-    private async Task<IActionResult?> CheckFormalCaseAsync(Guid caseId, bool assign, CancellationToken ct)
-    {
-        if (CheckFormalRequest(caseId) is { } denied) return denied;
-        var actor = await access.MedicalActorAsync(User, ct);
-        if (assign && actor.Role != StaffSessionAuthorization.CaseManagerRole) return Forbid();
-        if (!await access.TenantCases(actor).AnyAsync(c => c.CaseId == caseId, ct)) return NotFound();
         return null;
     }
 

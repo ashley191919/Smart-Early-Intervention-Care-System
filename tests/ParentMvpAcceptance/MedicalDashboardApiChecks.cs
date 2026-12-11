@@ -118,7 +118,7 @@ internal static class MedicalDashboardApiChecks
             allIds.Contains($"FOLLOW_UP:{secondFollowUp.FollowUpTaskId:D}"),
             "source-kind and real ID prevent accidental merging");
         check(Items(all).All(r => r.GetProperty("caseId").GetGuid() != foreignId &&
-            r.GetProperty("displayName").GetString() == r.GetProperty("caseCode").GetString() &&
+            r.GetProperty("displayName").GetString() == "P" + new string('○', "Private synthetic name".Length - 2) + "e" &&
             r.GetProperty("casePriority").GetString() == "NORMAL") &&
             !all.GetRawText().Contains("Private synthetic"), "foreign records, sensitive names and private notes excluded");
         foreach (var (filter, count) in new[] { ("pending-contact", 3), ("in-progress", 1), ("completed", 1) })

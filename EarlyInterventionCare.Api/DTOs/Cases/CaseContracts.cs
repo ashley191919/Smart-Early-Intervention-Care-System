@@ -37,6 +37,8 @@ public sealed class CaseSearchQuery
     [DisplayFormat(ConvertEmptyStringToNull = false)]
     public string Filter { get; init; } = "all";
     public string? Search { get; init; }
+    [DisplayFormat(ConvertEmptyStringToNull = false)]
+    public string Sort { get; init; } = "default";
     public int Page { get; init; } = 1;
     public int PageSize { get; init; } = 20;
 }
@@ -68,6 +70,18 @@ public sealed class CaseUpdateInput
     }
 
     [JsonIgnore] public bool HasAddress { get; private init; }
+    public bool ClearAddress { get; init; }
 }
 
 public sealed record PrimaryParentBindingStatusDto(Guid CaseId, Guid? PrimaryGuardianId, string BindingStatus);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed class PrimaryContactUpdateInput
+{
+    [Required] public uint? CaseRevision { get; init; }
+    [Required] public uint? GuardianRevision { get; init; }
+    [Required] public string Relationship { get; init; } = "";
+    [StringLength(100)] public string? DisplayName { get; init; }
+    [StringLength(30)] public string? Phone { get; init; }
+    [StringLength(254)] public string? Email { get; init; }
+}

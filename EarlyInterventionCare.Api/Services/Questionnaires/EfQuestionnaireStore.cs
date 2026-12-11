@@ -74,5 +74,53 @@ public sealed class EfQuestionnaireStore(ApplicationDbContext db) : IQuestionnai
             CancellationReason = r.task.CancellationReason
         }).ToArray();
     }
+
+    public async Task<AssignQuestionnaireBatchResponse> InsertBatchAsync(Guid caseId, Guid organizationId,
+        IReadOnlyList<QuestionnaireTask> tasks, Func<QuestionnaireVersion, bool> canAssign, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var record = await EfCaseStatusWorkflowStore.LockAsync(db, caseId, ct);
+        if (record is null || record.OrganizationId != organizationId)
+            throw new QuestionnaireOperationException("CASE_NOT_FOUND", "找不到個案。", 404);
+        var round = tasks[0].AssignmentRound;
+        var ids = tasks.Select(task => task.QuestionnaireId).Distinct().ToArray();
+        var existing = await db.QuestionnaireTasks.AsNoTracking().Where(t => t.CaseId == caseId &&
+            t.AssignmentRound == round && ids.Contains(t.QuestionnaireId)).ToDictionaryAsync(
+                t => (t.QuestionnaireId, t.RespondentRole), ct);
+        var matches = tasks.Select(t => existing.GetValueOrDefault((t.QuestionnaireId, t.RespondentRole))).ToArray();
+        if (matches.Any(t => t is not null))
+        {
+            if (!tasks.Zip(matches).All(pair => pair.Second is { } saved &&
+                saved.QuestionnaireVersionId == pair.First.QuestionnaireVersionId &&
+                saved.IsRequired == pair.First.IsRequired && saved.TaskStatus != "CANCELLED"))
+                throw new QuestionnaireOperationException("ASSIGNMENT_EXISTS", "批次與既有任務衝突，未新增任務。", 409);
+            await tx.CommitAsync(ct);
+            return new(true, matches.Select(task => Assigned(task!)).ToArray());
+        }
+        if (record.CurrentAssignmentRound != round)
+            throw new QuestionnaireOperationException("ROUND_NOT_CURRENT", "只能指派至確認的當前輪次。", 409);
+        if (record.AssignmentsConfirmedAtUtc.HasValue || record.CaseStatus is CaseStatusPolicy.FormCompleted or CaseStatusPolicy.Completed)
+            throw new QuestionnaireOperationException("ROUND_ASSIGNMENT_CLOSED", "此輪指派已關閉。", 409);
+        foreach (var id in tasks.Select(t => t.QuestionnaireVersionId).Distinct().Order())
+        {
+            var rows = await db.QuestionnaireVersions.FromSqlInterpolated(
+                $"SELECT * FROM questionnaire_versions WHERE questionnaire_version_id = {id.ToString()} FOR SHARE")
+                .AsNoTracking().ToListAsync(ct);
+            if (rows.SingleOrDefault() is not { } version || !canAssign(version))
+                throw new QuestionnaireOperationException("VERSION_NOT_ASSIGNABLE", "此版本目前無法正式指派。", 409);
+        }
+        db.QuestionnaireTasks.AddRange(tasks);
+        try { await db.SaveChangesAsync(ct); }
+        catch (DbUpdateException ex) when (ex.InnerException is MySqlException { Number: 1062 } mysql &&
+            mysql.Message.Contains("uq_tasks_assignment", StringComparison.Ordinal))
+        {
+            throw new QuestionnaireOperationException("ASSIGNMENT_EXISTS", "批次與既有任務衝突，未新增任務。", 409);
+        }
+        await tx.CommitAsync(ct);
+        return new(false, tasks.Select(Assigned).ToArray());
+    }
+
+    private static AssignedQuestionnaire Assigned(QuestionnaireTask task) =>
+        new(task.TaskId, task.QuestionnaireVersionId, task.RespondentRole, task.AssignmentRound, task.TaskStatus);
     private static DateTime Utc(DateTime value) => DateTime.SpecifyKind(value, DateTimeKind.Utc);
 }

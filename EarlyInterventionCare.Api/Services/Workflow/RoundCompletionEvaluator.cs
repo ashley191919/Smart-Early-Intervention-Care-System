@@ -12,7 +12,7 @@ public enum RoundCompletionDecision
     CancellationPolicyRequired
 }
 
-/// <summary>Counts only required Tasks and never decides the policy for a cancelled required Task.</summary>
+/// <summary>Counts effective tasks. Historical DTO field names retain their wire format.</summary>
 public sealed record RoundCompletionResult(Guid CaseId, uint AssignmentRound, int RequiredTaskCount,
     int SubmittedRequiredTaskCount, int IncompleteRequiredTaskCount, RoundCompletionDecision Decision)
 {
@@ -65,18 +65,16 @@ public static class RoundCompletionEvaluator
                 throw new ArgumentException("TaskId must be unique within a round snapshot.", nameof(taskSnapshots));
         }
 
-        var required = tasks.Where(task => task.IsRequired).ToArray();
+        var required = tasks.Where(task => task.TaskStatus != Cancelled).ToArray();
         var requiredCount = required.Length;
         var submittedCount = required.Count(task => task.TaskStatus == Submitted);
         var incompleteCount = requiredCount - submittedCount;
 
         var decision = requiredCount == 0
             ? RoundCompletionDecision.NoRequiredTasks
-            : required.Any(task => task.TaskStatus == Cancelled)
-                ? RoundCompletionDecision.CancellationPolicyRequired
-                : submittedCount == requiredCount
-                    ? RoundCompletionDecision.Complete
-                    : RoundCompletionDecision.Incomplete;
+            : submittedCount == requiredCount
+                ? RoundCompletionDecision.Complete
+                : RoundCompletionDecision.Incomplete;
 
         return new RoundCompletionResult(caseId, assignmentRound, requiredCount, submittedCount,
             incompleteCount, decision);

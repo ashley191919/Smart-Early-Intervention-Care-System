@@ -52,15 +52,16 @@ foreach (var status in new string?[] { null, "", "submitted", "UNKNOWN" })
     Check(result.Decision == RoundCompletionDecision.NoRequiredTasks && !result.IsComplete && result.RequiredTaskCount == 0,
         "empty round is not complete");
     result = RoundCompletionEvaluator.Evaluate(caseId, round, new[] { Task(RoundCompletionEvaluator.Pending, required: false) });
-    Check(result.Decision == RoundCompletionDecision.NoRequiredTasks, "non-required Task does not create a required denominator");
+    Check(result.Decision == RoundCompletionDecision.Incomplete && result.RequiredTaskCount == 1,
+        "historical optional pending task counts without rewriting its flag");
 }
 
 {
     var result = RoundCompletionEvaluator.Evaluate(caseId, round, new[] { Task(RoundCompletionEvaluator.Cancelled), Task(RoundCompletionEvaluator.Submitted) });
-    Check(result.Decision == RoundCompletionDecision.CancellationPolicyRequired && !result.IsComplete,
-        "cancelled required Task waits for policy confirmation");
-    Check(result.RequiredTaskCount == 2 && result.SubmittedRequiredTaskCount == 1 && result.IncompleteRequiredTaskCount == 1,
-        "cancelled required Task remains visible in counts");
+    Check(result.Decision == RoundCompletionDecision.Complete && result.IsComplete,
+        "cancelled task does not prevent completion");
+    Check(result.RequiredTaskCount == 1 && result.SubmittedRequiredTaskCount == 1 && result.IncompleteRequiredTaskCount == 0,
+        "cancelled task is excluded from the denominator");
 }
 
 {
@@ -70,8 +71,8 @@ foreach (var status in new string?[] { null, "", "submitted", "UNKNOWN" })
         Task(RoundCompletionEvaluator.Pending, required: false),
         Task(RoundCompletionEvaluator.Cancelled, required: false)
     });
-    Check(result.Decision == RoundCompletionDecision.Complete && result.RequiredTaskCount == 1,
-        "non-required unfinished Tasks do not affect completion");
+    Check(result.Decision == RoundCompletionDecision.Incomplete && result.RequiredTaskCount == 2,
+        "optional pending task counts but optional cancelled task does not");
 }
 
 Error(() => RoundCompletionEvaluator.Evaluate(caseId, round, new[] { Task(RoundCompletionEvaluator.Submitted, forRound: round + 1) }),

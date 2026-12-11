@@ -40,7 +40,7 @@ public sealed record ParentBindingInput(string? InvitationCode);
 
 [ApiController, Authorize, ParentMvpErrors, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class ParentMvpController(ApplicationDbContext db, IOptions<ParentMvpOptions> options,
-    ParentTaskWorkflow tasks, ParentTeacherService teacher, ParentConsentService consent, ParentBindingService bindings, CaseAccessService medical,
+    ParentTaskWorkflow tasks, ParentTeacherService teacher, ParentConsentService consent, ParentBindingService bindings,
     TeacherPrivateIngress? teacherPrivateIngress = null) : ControllerBase
 {
     [HttpPost("api/parent/bindings"), EnableRateLimiting("parent-binding")]
@@ -122,10 +122,23 @@ public sealed class ParentMvpController(ApplicationDbContext db, IOptions<Parent
     { RequireEnabled(); return Ok(await tasks.GetReceiptAsync(User, taskId, ct)); }
 
     [HttpPost("api/cases/{caseId:guid}/guardians/{guardianId:guid}/invitations")]
-    public async Task<IActionResult> Invitation(Guid caseId, Guid guardianId, CancellationToken ct)
+    public async Task<IActionResult> Invitation(Guid caseId, Guid guardianId,
+        [FromServices] CaseOperationAuthorizer authorizer, CancellationToken ct)
     {
         RequireEnabled();
-        return Ok(await bindings.IssueAsync(await medical.MedicalActorAsync(User, ct), caseId, guardianId, ct));
+        if (!StaffAuthenticationSource.IsValidatedStaffCookie(HttpContext)) return Forbid();
+        var actor = await authorizer.AuthorizeAsync(caseId, "case.read", CaseRelationship.CaseManagement, ct);
+        return Ok(await bindings.IssueAsync(actor, caseId, guardianId, ct));
+    }
+
+    [HttpGet("api/cases/{caseId:guid}/guardians/{guardianId:guid}/invitation-eligibility")]
+    public async Task<IActionResult> InvitationEligibility(Guid caseId, Guid guardianId,
+        [FromServices] CaseOperationAuthorizer authorizer, CancellationToken ct)
+    {
+        RequireEnabled();
+        if (!StaffAuthenticationSource.IsValidatedStaffCookie(HttpContext)) return Forbid();
+        var actor = await authorizer.AuthorizeAsync(caseId, "case.read", CaseRelationship.CaseManagement, ct);
+        return Ok(await bindings.EligibilityAsync(actor, caseId, guardianId, ct));
     }
 
     [HttpGet("api/cases/{caseId:guid}/tasks/{taskId:guid}/parent-result")]

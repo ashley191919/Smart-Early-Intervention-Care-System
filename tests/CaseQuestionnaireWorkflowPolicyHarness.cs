@@ -43,8 +43,8 @@ var cancelled = Completion(RoundCompletionEvaluator.Cancelled);
     Check(result.Decision == CaseQuestionnaireWorkflowDecision.NotEligible && result.ReasonCode == "REQUIRED_QUESTIONNAIRES_NOT_COMPLETE",
         "incomplete required forms cannot transition");
     result = Decide(CaseStatusPolicy.WaitingForm, cancelled);
-    Check(result.Decision == CaseQuestionnaireWorkflowDecision.PendingIntegration && result.ReasonCode == "CANCELLATION_POLICY_REQUIRED",
-        "cancelled required forms wait for an explicit policy");
+    Check(result.Decision == CaseQuestionnaireWorkflowDecision.NotEligible && result.ReasonCode == "REQUIRED_QUESTIONNAIRES_NOT_COMPLETE",
+        "a round with only cancelled tasks cannot transition");
 }
 
 {
