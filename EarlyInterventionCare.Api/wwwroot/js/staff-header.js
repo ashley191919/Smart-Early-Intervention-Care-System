@@ -168,12 +168,12 @@
     }
 
     let active = null;
-    const dashboardSession = apiMode && !!document.querySelector('.dashboard-overview');
+    const authenticatedSession = apiMode;
     const sessionDescription = () => ({CASE_MANAGER:'個案管理師',MEDICAL_STAFF:'醫療人員'})[window.StaffAuth?.getCurrentUser()?.role] || '身分確認中';
-    if (dashboardSession) {
+    if (authenticatedSession) {
         const updateIdentity = () => {
-            // Session currently supplies an account, not a person's display name.
-            user.querySelector('.staff-details strong').textContent = '醫療人員';
+            // Use the authenticated display name when present; account identifiers are not a name fallback.
+            user.querySelector('.staff-details strong').textContent = window.StaffAuth?.getCurrentUser()?.displayName || '醫療人員';
             user.querySelector('.staff-details small').textContent = sessionDescription();
             user.setAttribute('aria-label','開啟使用者選單：'+sessionDescription());
         };
@@ -181,7 +181,7 @@
         document.addEventListener('staff-permissions-changed', updateIdentity);
         updateIdentity();
     }
-    const userDescription = () => dashboardSession ? sessionDescription() : window.MedicalDemoAccess?.active ?
+    const userDescription = () => authenticatedSession ? sessionDescription() : window.MedicalDemoAccess?.active ?
         [window.MedicalDemoAccess.actor?.name, window.MedicalDemoAccess.actor?.profession].filter(Boolean).join("，") : "醫療人員，個案管理師";
     function closePanels(restoreFocus = false) {
         const previous = active;

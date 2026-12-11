@@ -230,7 +230,7 @@ test('list null contact does not suppress the subsequent fresh detailed contact'
   const reads = client(h, { cookieFetch: (url, options) => url.includes('?page=')
     ? Promise.resolve(new Response(JSON.stringify([{ ...detail, address: null, primaryContact: null }]))) : original(url, options) });
   const rows = await reads.list(); assert.equal(rows[0].address, '未提供');
-  assert.equal(Object.hasOwn(rows[0], 'primaryContact'), false);
+  assert.equal(rows[0].primaryContact, null);
   assert.equal((await reads.detail(caseId)).primaryContactState, 'provided');
 });
 

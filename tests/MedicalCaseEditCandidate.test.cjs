@@ -42,7 +42,7 @@ test('late GET ordering keeps newest load; unknown write cannot be retried witho
 test('masked display data cannot be submitted as raw editing values',async()=>{
  for(const patch of [{childName:'測○兒'},{address:'已遮罩'}]){
  const client=api.createClient({allowCandidateRequests:true,cookieFetch:async()=>new Response(JSON.stringify({...initial,...patch}),{headers:{'Content-Type':'application/json'}})});
- await assert.rejects(client.load(initial.caseId));}
+ assert.equal((await client.load(initial.caseId)).sensitiveAvailable,false);await assert.rejects(client.save(initial.caseId,{...input(),...patch}),{status:400});}
 });
 
 test('edit controller is inert by default; product API route stays outside Demo',()=>{

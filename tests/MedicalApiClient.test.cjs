@@ -221,3 +221,8 @@ for(const status of [400,404,409,422,429])test('domain '+status+' preserves auth
  assert.equal(s.auth.hasPermission('case.update'),true);assert.equal(s.auth.hasPermission('form.export'),true);
  await s.auth.cookieFetch('/api/cases');assert.equal(s.auth.getCurrentUser().userId,user.userId);assert.equal(s.auth.hasPermission('questionnaire.result.read'),true);
 });
+for(const code of [403,503])test('optional sensitive GET '+code+' preserves session while other endpoints remain fail-closed',async()=>{
+ const s=staffFixture([json({...user,displayName:'合成人員',permissions:[...user.permissions,'case.update']}),json({},code)]);await tick();
+ await s.auth.cookieFetch('/api/cases/20000000-0000-4000-8000-000000000001/sensitive');assert.equal(s.auth.hasPermission('case.update'),true);assert.equal(s.auth.getCurrentUser().displayName,'合成人員');
+});
+test('untrusted display name uses safe fallback',async()=>{const s=staffFixture([json({...user,displayName:'<unsafe>'})]);await tick();assert.equal(s.auth.getCurrentUser().displayName,null);});

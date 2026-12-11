@@ -31,7 +31,15 @@
             status: "ACTIVE", code: value.invitationCode, expiresAt: value.expiresAtUtc });
     }
     function createCandidateClient({ cookieFetch, allowCandidateRequests = false, now = Date.now } = {}) {
-        return Object.freeze({ async status(caseId) {
+        async function eligibility(caseId,guardianId){
+            if(!allowCandidateRequests||typeof cookieFetch!=='function'||!uuid(caseId)||!uuid(guardianId))throw new CandidateError(403);
+            let r;try{r=await cookieFetch(`/api/cases/${caseId}/guardians/${guardianId}/invitation-eligibility`,{method:'GET',headers:{Accept:'application/json'},cache:'no-store',redirect:'error'});}catch{throw new CandidateError(0);}
+            if(r.status!==200)throw new CandidateError(r.status);
+            let v;try{v=await r.json();}catch{throw new CandidateError(0);}
+            if(typeof v?.canIssue!=='boolean'||!(v.reason===null||typeof v.reason==='string')||!(v.activeInvitationExpiresAtUtc===null||typeof v.activeInvitationExpiresAtUtc==='string'&&Number.isFinite(Date.parse(v.activeInvitationExpiresAtUtc))))throw new CandidateError(0);
+            return v;
+        }
+        return Object.freeze({eligibility, async status(caseId) {
             if (!allowCandidateRequests || typeof cookieFetch !== 'function' || !uuid(caseId)) throw new CandidateError(403);
             let r;try {r=await cookieFetch(`/api/cases/${caseId}/parent-binding-status`,{method:'GET',headers:{Accept:'application/json'},cache:'no-store',redirect:'error'});}catch{throw new CandidateError(0);}
             if(r.status!==200)throw new CandidateError(r.status);
@@ -42,6 +50,7 @@
         }, async issue(caseId, guardianId) {
             if (!allowCandidateRequests || typeof cookieFetch !== "function") throw new CandidateError(0, "CONTRACT_NOT_CONFIRMED");
             if (!uuid(caseId) || !uuid(guardianId)) throw new CandidateError(400, "INVALID_INPUT");
+            const eligible=await eligibility(caseId,guardianId);if(!eligible.canIssue)throw new CandidateError(409,eligible.reason);
             let response;
             try {
                 // Future product integration must inject StaffAuth.cookieFetch (Cookie/CSRF owner).

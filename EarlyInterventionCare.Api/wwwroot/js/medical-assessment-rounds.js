@@ -25,6 +25,7 @@
     api.taskDto({...task,taskStatus:'CANCELLED',submittedAtUtc:null,cancelledAtUtc:value.cancelledAtUtc,cancelledByUserId:value.cancelledByUserId,cancellationReason:value.cancellationReason},caseId);
     return {caseId,taskId:task.taskId,taskStatus:'CANCELLED',cancelledAtUtc:value.cancelledAtUtc,cancelledByUserId:value.cancelledByUserId,cancellationReason:value.cancellationReason,currentRound:api.currentRoundDto(value.currentRound)};
    },
+   assignBatch:(id,versions,current)=>{if(!canAssign(current))throw new api.MedicalApiError(409,'ROUND_ASSIGNMENT_CLOSED');return apiClient.assignBatch(id,versions.map(v=>({questionnaireVersionId:v.questionnaireVersionId,respondentRole:v.respondentRole,assignmentRound:current.assignmentRound,isRequired:true})));},
    assign:(id,version,current,required)=>{if(!canAssign(current))throw new api.MedicalApiError(409,'ROUND_ASSIGNMENT_CLOSED');return apiClient.assignTask(id,{questionnaireVersionId:version.questionnaireVersionId,respondentRole:version.respondentRole,assignmentRound:current.assignmentRound,isRequired:required});},
    async history(caseId){const response=await cookieFetch(`/api/cases/${caseId}/status-history?page=1&pageSize=10`,{method:'GET',cache:'no-store',redirect:'error',headers:{Accept:'application/json'}});const v=await api.readJson(response);if(v?.caseId!==caseId||!Array.isArray(v.items))throw new api.MedicalApiError(0,'INVALID_RESPONSE');return v;}
   };
@@ -51,7 +52,7 @@
    if(action==='assign'?!canAssign(current):action==='cancel'?!canCancel(current,input?.task):!canChange(current,action))return {...snapshot(),lastConfirmed:false};
    busy=true;const k=key(),e=epoch;state={...state,phase:'saving',message:'正在處理…',lastConfirmed:false};emit();let saved=false,conflict=false,problem='';
    try{
-    if(action==='assign')await client.assign(getContext().caseId,input.version,current,input.required);
+    if(action==='assign'){if(input.versions)await client.assignBatch(getContext().caseId,input.versions,current);else await client.assign(getContext().caseId,input.version,current,input.required);}
     else if(action==='cancel')await client.cancel(getContext().caseId,input.task,current,input.reason);
     else await client.change(getContext().caseId,action,current);
     saved=true;

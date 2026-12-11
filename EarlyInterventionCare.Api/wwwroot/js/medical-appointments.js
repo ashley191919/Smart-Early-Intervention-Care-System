@@ -14,6 +14,7 @@
   return structuredClone(x);
  }
  function createClient(options={}){const request=core.createRequest(options),size=options.pageSize??20;return Object.freeze({id:r=>r.appointmentId,
+  async current(caseId){if(!core.uuid(caseId))throw new core.OperationError(400);const raw=await request(`/api/cases/${caseId}/appointments/current`);const x=raw?.appointment;if(x===null)return null;if(!x||!core.uuid(x.appointmentId)||!core.date(x.assessmentDate)||!/^([01]\d|2[0-3]):[0-5]\d(?::00)?$/.test(x.assessmentTime)||!Object.values(types).includes(x.assessmentType)||x.status!=='SCHEDULED'||!core.revision(x.revision))core.invalid();return x;},
   async list(caseId,page=1){if(!core.uuid(caseId)||!Number.isInteger(page)||page<1||page>100000||!Number.isInteger(size)||size<1||size>100)throw new core.OperationError(400);const values=await request(`/api/cases/${caseId}/appointments?page=${page}&pageSize=${size}`);if(!Array.isArray(values)||values.length>size)core.invalid();const rows=values.map(x=>dto(x,caseId));if(new Set(rows.map(r=>r.appointmentId)).size!==rows.length)core.invalid();return rows;},
   async mutate(caseId,action,row,input){if(!core.uuid(caseId)||!['create','update','cancel'].includes(action))throw new core.OperationError(400);let body,method,path=`/api/cases/${caseId}/appointments`,expected=200;
    if(action==='create'){body=validate(input,(options.today||core.today)());method='POST';expected=201;}

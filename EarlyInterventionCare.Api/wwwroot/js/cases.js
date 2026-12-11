@@ -15,7 +15,7 @@
     const feedback = panel.querySelector("#cases-feedback");
     let store,searchTimer=null;
     const cancelSearch=()=>{if(searchTimer!==null){window.clearTimeout(searchTimer);searchTimer=null;}};
-    const queryApi=(page=1)=>{cancelSearch();return store.search({filter:state.status,search:state.search,page,pageSize});};
+    const queryApi=(page=1)=>{cancelSearch();return store.search({filter:state.status,search:state.search,sort:state.sort,page,pageSize});};
     const node = (tag, text, className) => {
         const element = document.createElement(tag);
         if (text !== undefined) element.textContent = text;
@@ -34,9 +34,9 @@
         search.placeholder = "搜尋遮罩姓名或個案編號";
         panel.querySelector('label[for="cases-search-input"]').textContent = search.placeholder;
         panel.querySelector("#cases-scope").hidden = false;
-        panel.querySelector('label[for="cases-sort"]').textContent="本頁排序";
+        panel.querySelector('label[for="cases-sort"]').textContent="排序";
         sort.options[0].textContent = "最近更新（新到舊）";
-        sort.querySelector('option[value="newest"]').remove();
+
     }
     function cell(text) { return node("td", text); }
     function row(item) {
@@ -88,7 +88,7 @@
             feedback.textContent = data.phase === "error" ? message : "";
             pagination.hidden = true; return;
         }
-        const rows = apiMode ? model.selectRows(data.rows,{sort:state.sort,mode:"api"}) : model.selectRows(data.rows, { ...state, mode: route.mode });
+        const rows = apiMode ? data.rows : model.selectRows(data.rows, { ...state, mode: route.mode });
         const pageCount = Math.max(1, Math.ceil(apiMode?data.totalCount/data.pageSize:rows.length/pageSize));
         state.page = apiMode?data.page:Math.min(state.page, pageCount);
         const start = apiMode ? 0 : (state.page - 1) * pageSize;
@@ -114,7 +114,7 @@
     }
     search.addEventListener('input',event=>{if(!event.isComposing)searchChanged();});
     search.addEventListener('compositionend',searchChanged);
-    sort.addEventListener("change", () => { state.sort = sort.value; state.page = 1; render(); });
+    sort.addEventListener("change", () => { state.sort = sort.value; state.page = 1; if(apiMode)void queryApi(1);else render(); });
     clearSearch.addEventListener("click", () => { search.value="";searchChanged();if(apiMode)void queryApi(1);search.focus(); });
     function reload() {
         if (apiMode && !window.StaffAuth?.getCurrentUser()) void window.StaffAuth.requireStaffSession();

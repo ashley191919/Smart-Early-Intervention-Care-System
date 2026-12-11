@@ -38,26 +38,25 @@
             chars[0] + "○".repeat(chars.length - 2) + chars[chars.length - 1];
     }
     function maskNationalId(value) {
-        if (value === null || !value.trim() || value === "未提供") return "未提供";
+        if (value == null || !value.trim() || value === "未提供") return "未提供";
         return /^[A-Z]\d{9}$/.test(value) || /^[A-Z]\d{2}\*{7}$/.test(value) ? value.slice(0, 3) + "*******" : "已遮罩";
     }
     function maskAddress(value) {
-        if (value === null || !value.trim() || value === "未提供") return "未提供";
+        if (value == null || !value.trim() || value === "未提供") return "未提供";
         const city = value.match(/^([^\s]{2}[市縣])/);
         return city ? city[1] + "○○區○○路" : "已遮罩";
     }
     function caseDto(value) {
         if (!value || !uuid(value.caseId) || !text(value.caseCode) || !text(value.childName) ||
             !birthDate(value.birthDate) || !["MALE", "FEMALE", "UNKNOWN"].includes(value.sex) ||
-            (value.nationalId !== null && typeof value.nationalId !== "string") ||
-            (value.address !== null && typeof value.address !== "string") ||
+            (value.nationalId != null && typeof value.nationalId !== "string") ||
+            (value.address != null && typeof value.address !== "string") ||
             !caseStatuses.has(value.caseStatus) || !Number.isInteger(value.revision) || value.revision < 0 || value.revision > 4294967295 ||
             !caseTime(value.createdAtUtc) || !caseTime(value.updatedAtUtc)) invalid();
-        // Producer 4246ed17 permits explicit null identifiers/addresses on reads; missing keys still fail.
-        // Validate all eleven producer fields, but never return unmasked child identifiers to a page.
+        // Sensitive fields can be null or omitted on ordinary reads; retain the masked contact summary.
         return { caseId: value.caseId, caseCode: value.caseCode, childName: maskName(value.childName),
             birthDate: value.birthDate, sex: value.sex, nationalId: maskNationalId(value.nationalId), address: maskAddress(value.address),
-            caseStatus: value.caseStatus, revision: value.revision, createdAtUtc: value.createdAtUtc, updatedAtUtc: value.updatedAtUtc };
+            caseStatus: value.caseStatus, revision: value.revision, createdAtUtc: value.createdAtUtc, updatedAtUtc: value.updatedAtUtc, ...(Object.hasOwn(value,"primaryContact") ? {primaryContact:value.primaryContact} : {}) };
     }
     function taskDto(value, caseId) {
         if (!value || !uuid(caseId) || !uuid(value.taskId) || value.caseId !== caseId || !uuid(value.questionnaireId) ||
@@ -179,11 +178,11 @@
                 if (!Array.isArray(values) || values.length > pageSize) invalid();
                 return unique(values.map(caseDto), "caseId");
             },
-            async searchCases({filter='all',search='',page=1,pageSize=20}={},signal) {
-                if(!['all','pending-contact','in-progress','completed'].includes(filter)||typeof search!=='string'||
+            async searchCases({filter='all',search='',sort='default',page=1,pageSize=20}={},signal) {
+                if(!['default','newest','oldest','code'].includes(sort)||!['all','pending-contact','in-progress','completed'].includes(filter)||typeof search!=='string'||
                     !Number.isSafeInteger(page)||page<1||page>casePageLimit||!Number.isSafeInteger(pageSize)||pageSize<1||pageSize>100)
                     throw new MedicalApiError(400,'INVALID_INPUT');
-                const query=new URLSearchParams({filter,page:String(page),pageSize:String(pageSize)});if(search)query.set('search',search);
+                const query=new URLSearchParams({filter,sort,page:String(page),pageSize:String(pageSize)});if(search)query.set('search',search);
                 const value=await get('/api/cases/search?'+query,signal);
                 if(!value||value.page!==page||value.pageSize!==pageSize||!Number.isInteger(value.totalCount)||value.totalCount<0||value.totalCount>2147483647||
                     !Array.isArray(value.items)||value.items.length!==Math.min(pageSize,Math.max(0,value.totalCount-(page-1)*pageSize)))invalid();
@@ -241,6 +240,21 @@
                     task.questionnaireVersionId !== questionnaireVersionId || task.respondentRole !== respondentRole ||
                     task.assignmentRound !== assignmentRound || task.isRequired !== isRequired || task.taskStatus !== "PENDING") invalid();
                 return task;
+            },
+            async assignBatch(caseId, items) {
+                id(caseId);
+                if (!Array.isArray(items) || items.length < 1 || items.length > 50 ||
+                    items.some(x => !uuid(x?.questionnaireVersionId) || !['PARENT','TEACHER'].includes(x.respondentRole) ||
+                        !Number.isInteger(x.assignmentRound) || x.assignmentRound < 1 || x.assignmentRound > 2147483647 || x.isRequired !== true) ||
+                    new Set(items.map(x=>x.assignmentRound)).size !== 1 || new Set(items.map(x=>x.questionnaireVersionId)).size !== items.length)
+                    throw new MedicalApiError(400, 'INVALID_INPUT');
+                const body = {items:items.map(({questionnaireVersionId,respondentRole,assignmentRound})=>({questionnaireVersionId,respondentRole,assignmentRound,isRequired:true}))};
+                const response = await cookieFetch(`/api/cases/${caseId}/tasks/batch`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+                const value = await readJson(response);
+                if (![200,201].includes(response.status) || typeof value?.replayed !== 'boolean' || value.replayed !== (response.status===200) ||
+                    !Array.isArray(value.items) || value.items.length !== items.length || new Set(value.items.map(x=>x.taskId)).size !== items.length || new Set(value.items.map(x=>x.questionnaireVersionId+':'+x.respondentRole)).size !== items.length ||
+                    value.items.some(x=>!uuid(x.taskId)||!items.some(i=>i.questionnaireVersionId===x.questionnaireVersionId&&i.respondentRole===x.respondentRole&&i.assignmentRound===x.assignmentRound)||!['PENDING','IN_PROGRESS','SUBMITTED','CANCELLED'].includes(x.taskStatus))) invalid();
+                return value;
             },
             async taskCompletion(caseId, signal) {
                 return completionDto(await get(`/api/cases/${id(caseId)}/tasks/completion`, signal), caseId);
