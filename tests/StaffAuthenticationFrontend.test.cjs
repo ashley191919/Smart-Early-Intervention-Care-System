@@ -68,6 +68,8 @@ async function submitStaffLogin(responses) {
         value: '',
         textContent: '',
         focus() {},
+        setAttribute(name, value) { this.attributes.set(name, String(value)); },
+        attributes: new Map(),
         addEventListener(type, handler) { handlers[this.name + ':' + type] = handler; }
     });
     const loginCard = { classList: { add() {}, remove() {} } };
