@@ -22,7 +22,8 @@ internal static class SyntheticStaffProvisioning
     private static readonly string[] ManagePermissions =
     [
         "case.update", "case.contact_record.create", "case.appointment.write", "case.follow_up_task.write",
-        "case.status.update", "case.assignment.read", "case.assignment.manage", "form.assign"
+        "case.status.update", "case.assignment.read", "case.assignment.manage", "form.assign",
+        Cases.CaseGuardianService.SensitiveReadPermission
     ];
     private static readonly string[] Teams = ["07", "11"];
     private static readonly string[] Titles = ["case-manager", "doctor", "therapist"];

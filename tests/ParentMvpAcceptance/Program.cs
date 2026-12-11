@@ -117,11 +117,11 @@ if (args.Contains("--follow-up-workflow-only"))
     return;
 }
 
-if (args.Contains("--tracking-api-only") || args.Contains("--case-edit-api-only") || args.Contains("--results-api-only") || args.Contains("--assignment-api-only") || args.Contains("--case-read-scope-only") || args.Contains("--case-search-only") || args.Contains("--dashboard-only") || args.Contains("--final-wiring-api-only"))
+if (args.Contains("--tracking-api-only") || args.Contains("--case-edit-api-only") || args.Contains("--results-api-only") || args.Contains("--assignment-api-only") || args.Contains("--case-read-scope-only") || args.Contains("--case-search-only") || args.Contains("--dashboard-only") || args.Contains("--final-wiring-api-only") || args.Contains("--release-gates-only"))
 {
     if (v2 || File.Exists(manifestPath))
         throw new InvalidOperationException("Tracking API checks require an unused isolated test target.");
-    await TrackingApiChecks.RunAsync(modelOptions, Check, caseEditOnly: args.Contains("--case-edit-api-only"), resultsOnly: args.Contains("--results-api-only"), assignmentOnly: args.Contains("--assignment-api-only"), scopeOnly: args.Contains("--case-read-scope-only"), dashboardOnly: args.Contains("--dashboard-only"), wiringOnly: args.Contains("--final-wiring-api-only"), searchOnly: args.Contains("--case-search-only"));
+    await TrackingApiChecks.RunAsync(modelOptions, Check, caseEditOnly: args.Contains("--case-edit-api-only"), resultsOnly: args.Contains("--results-api-only"), assignmentOnly: args.Contains("--assignment-api-only"), scopeOnly: args.Contains("--case-read-scope-only"), dashboardOnly: args.Contains("--dashboard-only"), wiringOnly: args.Contains("--final-wiring-api-only"), searchOnly: args.Contains("--case-search-only"), releaseGatesOnly: args.Contains("--release-gates-only"));
     Finish();
     return;
 }

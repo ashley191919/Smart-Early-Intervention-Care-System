@@ -22,16 +22,9 @@ public sealed class ParentEmailAuthenticationService(ApplicationDbContext db, IP
         if (proof == null) throw new CaseAccessException("OTP_INVALID", 401, "驗證碼不正確或已失效，請重新取得。");
         var email = EmailAddressIdentity.Normalize(proof.Email);
         var key = EmailAddressIdentity.LookupKey(email);
-        var accounts = await (from user in db.Users.AsNoTracking()
-            join role in db.Roles on user.RoleId equals role.Id
-            join org in db.Organizations on user.OrganizationId equals org.Id
-            where user.NormalizedEmail == key && role.Name == "PARENT"
-            select new { user.Id, user.Username, user.Email, user.Status, OrganizationStatus = org.Status }).Take(2).ToListAsync(ct);
-        // Include disabled duplicates rather than choosing an arbitrary active account.
-        if (accounts.Count != 1 || accounts[0].Status != "ACTIVE" || accounts[0].OrganizationStatus != "ACTIVE" ||
-            !Matches(accounts[0].Email, key))
+        var account = await FindEligibleAccountAsync(db, key, ct);
+        if (account is null)
             throw new CaseAccessException("PARENT_ACCOUNT_NOT_READY", 403, "無法完成登入，請聯絡承辦窗口確認帳號。");
-        var account = accounts[0];
         var now = clock.GetUtcNow().UtcDateTime;
         var changed = await db.Users.Where(u => u.Id == account.Id && u.Email == account.Email && u.NormalizedEmail == key && u.Status == "ACTIVE"
             && db.Organizations.Any(o => o.Id == u.OrganizationId && o.Status == "ACTIVE")
@@ -45,6 +38,25 @@ public sealed class ParentEmailAuthenticationService(ApplicationDbContext db, IP
         var token = tokens.CreateParentOtpToken(account.Id, account.Username, verifiedAt);
         return new(account.Id, "PARENT", token.AccessToken, token.ExpiresAt);
     }
+
+    internal static async Task<EligibleParentAccount?> FindEligibleAccountAsync(ApplicationDbContext db, string key,
+        CancellationToken ct)
+    {
+        var accounts = await (from user in db.Users.AsNoTracking()
+            join role in db.Roles on user.RoleId equals role.Id
+            join org in db.Organizations on user.OrganizationId equals org.Id
+            where user.NormalizedEmail == key && role.Name == "PARENT"
+            select new { user.Id, user.OrganizationId, user.Username, user.Email, user.Status, OrganizationStatus = org.Status })
+            .Take(2).ToListAsync(ct);
+        // Include disabled duplicates rather than choosing an arbitrary active account.
+        if (accounts.Count != 1 || accounts[0].Status != "ACTIVE" || accounts[0].OrganizationStatus != "ACTIVE" ||
+            !Matches(accounts[0].Email, key))
+            return null;
+        var account = accounts[0];
+        return new(account.Id, account.OrganizationId, account.Username, account.Email!);
+    }
+
+    internal sealed record EligibleParentAccount(Guid Id, Guid? OrganizationId, string Username, string Email);
 
     private static bool Matches(string? email, string key)
     {

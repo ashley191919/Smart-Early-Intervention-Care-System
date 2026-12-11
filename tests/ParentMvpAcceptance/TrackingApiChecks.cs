@@ -23,6 +23,7 @@ using EarlyInterventionCare.Api.Services.Authentication;
 using EarlyInterventionCare.Api.Services.Authorization;
 using EarlyInterventionCare.Api.Services.Cases;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,7 +32,7 @@ using Microsoft.IdentityModel.Tokens;
 
 internal static class TrackingApiChecks
 {
-    internal static async Task RunAsync(DbContextOptions<ApplicationDbContext> options, Action<bool, string> check, bool caseEditOnly = false, bool resultsOnly = false, bool assignmentOnly = false, bool scopeOnly = false, bool dashboardOnly = false, bool wiringOnly = false, bool searchOnly = false)
+    internal static async Task RunAsync(DbContextOptions<ApplicationDbContext> options, Action<bool, string> check, bool caseEditOnly = false, bool resultsOnly = false, bool assignmentOnly = false, bool scopeOnly = false, bool dashboardOnly = false, bool wiringOnly = false, bool searchOnly = false, bool releaseGatesOnly = false)
     {
         await using var db = new ApplicationDbContext(options);
         if ((await db.Database.GetAppliedMigrationsAsync()).Any())
@@ -89,7 +90,7 @@ if (assignmentOnly)
         }
         builder.Services.AddStaffCaseOperations();
         if (dashboardOnly) builder.Services.AddScoped<MedicalDashboardService>();
-        if (resultsOnly)
+        if (resultsOnly || releaseGatesOnly)
         {
             builder.Services.AddStaffQuestionnaireResults();
             builder.Services.AddScoped<ParentActorProvider>();
@@ -101,7 +102,7 @@ if (assignmentOnly)
             builder.Services.Configure<ParentMvpOptions>(o => { o.Enabled = true; o.UseDynamicQuestionnaireTasks = true; });
         }
         builder.Services.AddControllers().AddApplicationPart(typeof(CaseContactRecordsController).Assembly);
-        if (scopeOnly || wiringOnly)
+        if (scopeOnly || wiringOnly || releaseGatesOnly)
         {
             builder.Services.AddStaffQuestionnaireResults();
             builder.Services.AddScoped<EarlyInterventionCare.Api.Services.Workflow.EfCaseStatusWorkflowStore>();
@@ -109,6 +110,23 @@ if (assignmentOnly)
             builder.Services.AddScoped<IQuestionnaireStore, EfQuestionnaireStore>();
             builder.Services.AddScoped<QuestionnaireService>();
             builder.Services.Configure<ParentMvpOptions>(o => { o.Enabled = true; o.UseDynamicQuestionnaireTasks = true; });
+        }
+        var delivery = new SyntheticParentOtpDelivery();
+        if (releaseGatesOnly)
+        {
+            builder.Services.AddSingleton<IParentOtpDelivery>(delivery);
+            builder.Services.AddScoped<IParentEmailVerification, EfParentEmailVerification>();
+            builder.Services.AddScoped<ParentEmailAuthenticationService>();
+            builder.Services.Configure<ParentMvpOptions>(o =>
+            {
+                o.SyntheticEmails = [MedicalReleaseGateChecks.ParentEmail, MedicalReleaseGateChecks.OtherEmail];
+                o.OtpHmacKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+            });
+            builder.Services.AddRateLimiter(o =>
+            {
+                foreach (var name in new[] { "parent-binding", "parent-otp-request", "parent-otp-verify" })
+                    o.AddConcurrencyLimiter(name, limiter => { limiter.PermitLimit = 10; limiter.QueueLimit = 0; });
+            });
         }
 
         var jwt = new JwtOptions { Issuer = "tracking-api", Audience = "tracking-api", ExpirationMinutes = 5 };
@@ -138,6 +156,14 @@ if (assignmentOnly)
         }
         var token = await Login(current, manager);
         var staffToken = await Login(other, staff);
+        if (releaseGatesOnly)
+        {
+            using var parentClient = app.GetTestClient();
+            parentClient.BaseAddress = new Uri(origin);
+            await MedicalReleaseGateChecks.RunAsync(db, current, other, parentClient, manager, managerRole, medicalRole,
+                caseId, foreignId, foreign.Id, token, staffToken, delivery, check);
+            return;
+        }
         async Task<JsonElement> Expect(HttpClient client, HttpMethod method, string path, int status,
             string label, object? body = null, string? csrf = null, string? code = null)
         {

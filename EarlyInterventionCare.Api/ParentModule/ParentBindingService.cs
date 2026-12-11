@@ -4,6 +4,7 @@ using System.Text;
 using EarlyInterventionCare.Api.Data;
 using EarlyInterventionCare.Api.Data.Entities;
 using EarlyInterventionCare.Api.Services.Cases;
+using EarlyInterventionCare.Api.Services.Authentication;
 using EarlyInterventionCare.Api.Services.Email;
 using EarlyInterventionCare.Api.Services.Workflow;
 using Microsoft.EntityFrameworkCore;
@@ -63,13 +64,10 @@ public sealed class ParentBindingService(ApplicationDbContext db, ParentActorPro
         catch (CaseAccessException) { return (new(false, "EMAIL_INVALID_OR_MISSING", null), null, null); }
         if (!ParentOtpDeliveryPolicy.IsAllowed(options.Value, email))
             return (new(false, "EMAIL_NOT_APPROVED", null), null, null);
-        var accountExists = await (from user in db.Users
-                                   join role in db.Roles on user.RoleId equals role.Id
-                                   where user.OrganizationId == actor.OrganizationId && user.NormalizedEmail == email &&
-                                       user.Status == "ACTIVE" && role.Name == "PARENT" &&
-                                       (row.Guardian.ParentUserId == null || user.Id == row.Guardian.ParentUserId)
-                                   select user.Id).AnyAsync(ct);
-        if (!accountExists) return (new(false, "PARENT_ACCOUNT_UNAVAILABLE", null), null, null);
+        var account = await ParentEmailAuthenticationService.FindEligibleAccountAsync(db, email, ct);
+        if (account is null || account.OrganizationId != actor.OrganizationId ||
+            (row.Guardian.ParentUserId.HasValue && row.Guardian.ParentUserId != account.Id))
+            return (new(false, "PARENT_ACCOUNT_UNAVAILABLE", null), null, null);
         var active = await db.ParentBindingInvitations.AsNoTracking().Where(x => x.CaseId == caseId && x.GuardianId == guardianId &&
             x.ConsumedAtUtc == null && x.RevokedAtUtc == null && (x.ExpiresAtUtc == null || x.ExpiresAtUtc > now))
             .OrderByDescending(x => x.CreatedAtUtc).Select(x => new { x.ExpiresAtUtc }).FirstOrDefaultAsync(ct);

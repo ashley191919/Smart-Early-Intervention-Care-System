@@ -42,9 +42,11 @@ public sealed class CasesController(CaseAccessService access, CaseGuardianServic
     public async Task<IActionResult> Sensitive(Guid caseId, [FromServices] CaseOperationAuthorizer authorizer, CancellationToken ct)
     {
         if (!Request.IsHttps || !StaffAuthenticationSource.IsValidatedStaffCookie(HttpContext)) return Forbid();
-        await authorizer.AuthorizeActorAsync(CaseGuardianService.SensitiveReadPermission, ct);
-        var scope = await authorizer.AuthorizeReadScopeAsync("case.read", ct);
-        return Ok(await service.ReadSensitiveAsync(scope, caseId, ct));
+        await authorizer.AuthorizeActorAsync("case.read", ct);
+        await authorizer.AuthorizeActorAsync("case.update", ct);
+        var actor = await authorizer.AuthorizeAsync(caseId, CaseGuardianService.SensitiveReadPermission,
+            CaseRelationship.CaseManagement, ct);
+        return Ok(await service.ReadSensitiveAsync(new(actor, access.TenantCases(actor)), caseId, ct));
     }
 
     [HttpPost("api/cases")]

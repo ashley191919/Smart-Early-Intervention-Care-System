@@ -88,7 +88,8 @@ internal static class SyntheticStaffProvisioningChecks
         {
             var permissions = await permissionService.GetPermissionsAsync(user.Id);
             var manages = user.Username.EndsWith("case-manager", StringComparison.Ordinal);
-            check(permissions.Count == (manages ? 17 : 9) &&
+            check(permissions.Count == (manages ? 18 : 9) &&
+                permissions.Contains("case.sensitive.read") == manages &&
                 permissions.Contains("case.dashboard.read") && permissions.Contains("form.export") &&
                 permissions.Contains("questionnaire.result.read") && permissions.Contains("case.assignment.manage") == manages &&
                 permissions.Contains("form.assign") == manages && permissions.Contains("case.status.update") == manages &&
