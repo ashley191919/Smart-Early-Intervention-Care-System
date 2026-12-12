@@ -41,3 +41,8 @@ a.header-reminder:hover { background: #eff6f5; }
 }
 
 [data-medical-create][hidden] { display: none !important; }
+
+/* Bound authenticated names while retaining the full name in the menu accessible label. */
+.header-actions .staff-menu { min-width: 0; }
+.header-actions .staff-details { min-width: 0; max-width: min(18rem, 25vw); }
+.header-actions .staff-details strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
