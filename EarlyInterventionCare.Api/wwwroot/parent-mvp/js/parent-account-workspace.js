@@ -79,7 +79,7 @@
    const submitted = task.taskStatus === "SUBMITTED";
    const action = submitted ? "查看回執" : task.taskStatus === "IN_PROGRESS" ? "繼續填寫" : "開始填寫";
    return `<div class="account-task-row"><div><strong class="task-name">${esc(task.questionnaireTitle)}</strong>
-    <p>家長版 · 第 ${esc(task.assignmentRound)} 輪 · 版本 ${esc(task.versionNumber)} · ${task.isRequired ? "必填" : "選填"}</p></div>
+    <p>家長版 · 第 ${esc(task.assignmentRound)} 輪 · ${task.isRequired ? "必填" : "選填"}</p></div>
     <div class="account-task-actions"><span class="pill ${taskStyles[task.taskStatus] || ""}">${esc(taskNames[task.taskStatus] || task.taskStatus)}</span>
     <button class="btn${submitted ? " secondary" : ""}" type="button" data-parent-task="${esc(task.taskId)}" data-submitted="${submitted}" aria-label="${action}：${esc(task.questionnaireTitle)}">${action}</button></div></div>`;
   }).join("");

@@ -38,7 +38,6 @@
 /* Keep role-specific actions in the same frame as the medical dashboard. */
 .role-workspace-shell .sidebar .brand > div { min-width:0; }
 .role-workspace-shell .sidebar .brand strong { overflow-wrap:anywhere; }
-.role-workspace-shell .sidebar .sidebar-footer { line-height:1.75; }
 .role-workspace-shell .sidebar-footer p { margin:0 0 3px; color:var(--dark); font-size:12px; font-weight:700; }
 .role-workspace-shell .sidebar-footer small { margin:0; color:#7e8e8b; font-size:11px; }
 
@@ -118,7 +117,7 @@
   outline-offset:3px;
 }
 @media (min-width:801px) {
-  .role-workspace-shell .sidebar .brand strong { white-space:nowrap; letter-spacing:-.8px; }
+  .role-workspace-shell .sidebar .brand strong { white-space:nowrap; }
   .role-workspace-shell .sidebar .brand small { display:inline; }
   .role-workspace-shell .sidebar-menu { display:flex; flex-direction:column; gap:8px; }
   .role-workspace-shell .topbar { position:relative; z-index:40; }

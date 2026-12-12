@@ -39,7 +39,8 @@
      <p class="entry-error" role="alert" hidden></p>
      <div class="entry-actions"><button class="entry-primary" type="submit" disabled>確認並進入</button><button class="entry-secondary" type="button" data-exit>返回登入</button></div>
     </form>`;
-    modal.querySelector('.entry-version').textContent=context.document.title+' · 版本 '+context.document.version+(context.targets.length>1?` · 第 ${index+1}／${context.targets.length} 個同意範圍`:'');
+    modal.querySelector('#server-consent-title').textContent=context.document.title;
+    modal.querySelector('.entry-version').textContent='版本 '+context.document.version+(context.targets.length>1?` · 第 ${index+1}／${context.targets.length} 個同意範圍`:'');
     modal.querySelector('.entry-document').textContent=context.document.content;
     serverDialog=modal;serverReject=reject;
     const finish=()=>{modal.close();modal.remove();serverDialog=null;serverReject=null;};
