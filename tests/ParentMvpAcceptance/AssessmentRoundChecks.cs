@@ -7,6 +7,7 @@ using EarlyInterventionCare.Api.DTOs.Questionnaires;
 using EarlyInterventionCare.Api.Models.Authentication;
 using EarlyInterventionCare.Api.ParentModule;
 using EarlyInterventionCare.Api.Services;
+using EarlyInterventionCare.Api.Services.Authentication;
 using EarlyInterventionCare.Api.Services.Cases;
 using EarlyInterventionCare.Api.Services.Email;
 using EarlyInterventionCare.Api.Services.Questionnaires;
@@ -29,7 +30,7 @@ internal static class AssessmentRoundChecks
         var org = Guid.NewGuid();
         var manager = Guid.NewGuid();
         var parent = Guid.NewGuid();
-        const string email = "round-parent@example.invalid";
+        const string email = "parent-07@example.invalid";
         var roles = await db.Roles.Where(r => r.Name == "CASE_MANAGER" || r.Name == "PARENT").ToDictionaryAsync(r => r.Name, r => r.Id);
         db.Organizations.Add(new() { Id = org, Code = "ROUND_SYNTH", Name = "Synthetic" });
         db.Users.AddRange(new User { Id = manager, OrganizationId = org, RoleId = roles["CASE_MANAGER"],
@@ -128,8 +129,10 @@ internal static class AssessmentRoundChecks
             ApprovedAtUtc = now.AddDays(-1), EffectiveFromUtc = now.AddDays(-1) });
         await db.SaveChangesAsync();
         var parentPrincipal = new ClaimsPrincipal(new ClaimsIdentity(
-            [new Claim("userId", parent.ToString()), new Claim(ClaimTypes.Role, "PARENT"), new Claim("parent_auth", "email_otp")], "synthetic"));
-        var settings = Options.Create(new ParentMvpOptions { Enabled = true, UseDynamicQuestionnaireTasks = true });
+            [new Claim("userId", parent.ToString()), new Claim(ClaimTypes.Role, "PARENT"), new Claim("parent_auth", "email_otp"),
+             new Claim(JwtTokenService.ParentVerificationClaim, JwtTokenService.VerificationStamp(now))], "synthetic"));
+        var settings = Options.Create(new ParentMvpOptions { Enabled = true, UseDynamicQuestionnaireTasks = true,
+            DeliveryMode = "SyntheticAcceptanceHybrid", SyntheticEmails = [email] });
         var actorProvider = new ParentActorProvider(db);
         var consent = new ParentConsentService(db, actorProvider, Options.Create(new ParentModuleOptions
             { ConsentEnabled = true, DocumentVersionId = documentId, ScopeCode = "CASE" }), TimeProvider.System);

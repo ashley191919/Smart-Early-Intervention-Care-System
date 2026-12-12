@@ -128,7 +128,14 @@ public sealed class ParentTeacherService(ApplicationDbContext db, ParentActorPro
         Enabled();
         if (grant.IsDevelopment || grant.IssuedByUserId is null || grant.ConsentReferenceId is null || grant.GrantStatus == "REVOKED")
             throw Error("GRANT_UNAVAILABLE", 401, "授權無效，請向家長取得新的邀請。");
-        var principal = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim("userId", grant.IssuedByUserId.Value.ToString()),
+        var verifiedAt = await db.Users.AsNoTracking().Where(u => u.Id == grant.IssuedByUserId)
+            .Select(u => u.EmailVerifiedAtUtc).SingleOrDefaultAsync(ct);
+        if (verifiedAt is null || verifiedAt.Value > grant.CreatedAtUtc)
+            throw Error("GRANT_UNAVAILABLE", 401, "教師授權已失效，請聯絡家長。");
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(new[] {
+            new Claim(EarlyInterventionCare.Api.Services.Authentication.JwtTokenService.ParentVerificationClaim,
+                EarlyInterventionCare.Api.Services.Authentication.JwtTokenService.VerificationStamp(verifiedAt.Value)),
+            new Claim("userId", grant.IssuedByUserId.Value.ToString()),
             new Claim(ClaimTypes.Role, "PARENT"), new Claim("parent_auth", "email_otp") }, "TeacherGrant"));
         try
         {

@@ -141,15 +141,19 @@ internal static class SyntheticStaffProvisioning
 
             if (person.Index == 0) continue;
             var type = person.Index == 1 ? "DOCTOR" : "THERAPIST";
-            var display = $"Synthetic test only {person.Team} {type}";
+            var display = person.Team == "07"
+                ? (type == "DOCTOR" ? "林雅雯" : "陳柏安")
+                : (type == "DOCTOR" ? "王怡君" : "張承恩");
+            var legacyDisplay = $"Synthetic test only {person.Team} {type}";
             const string specialty = "Synthetic acceptance only";
             var profile = await db.Set<MedicalPersonnelQualification>().FindAsync(person.Id);
             if (profile is null)
                 db.Add(new MedicalPersonnelQualification { UserId = person.Id, OrganizationId = orgId,
                     DisplayName = display, Specialty = specialty, ProfessionalType = type, QualifiedEvaluator = true });
-            else if (profile.OrganizationId != orgId || profile.DisplayName != display || profile.Specialty != specialty ||
+            else if (profile.OrganizationId != orgId || (profile.DisplayName != display && profile.DisplayName != legacyDisplay) || profile.Specialty != specialty ||
                 profile.ProfessionalType != type || !profile.QualifiedEvaluator)
                 throw Reject("TEST_STAFF_QUALIFICATION_CONFLICT");
+            else profile.DisplayName = display;
         }
 
         await db.SaveChangesAsync();

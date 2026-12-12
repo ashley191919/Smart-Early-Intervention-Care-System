@@ -113,16 +113,19 @@ public class AuthenticationService : IAuthenticationService
         var permissions = await _db.RolePermissions.AsNoTracking()
             .Where(rp => rp.RoleId == role.Id).Select(rp => rp.Permission.Name)
             .Distinct().OrderBy(name => name).ToArrayAsync(cancellationToken);
-        var displayName = role.Name == "MEDICAL_STAFF"
+        var profile = role.Name == "MEDICAL_STAFF"
             ? await _db.Set<EarlyInterventionCare.Api.Data.Entities.MedicalPersonnelQualification>().AsNoTracking()
                 .Where(q => q.UserId == user.Id && q.OrganizationId == user.OrganizationId)
-                .Select(q => q.DisplayName).SingleOrDefaultAsync(cancellationToken)
+                .Select(q => new { q.DisplayName, q.ProfessionalType }).SingleOrDefaultAsync(cancellationToken)
             : null;
+        var displayName = profile?.DisplayName;
         return new CurrentUserResponse
         {
             UserId = user.Id,
             Username = user.Username,
             DisplayName = string.IsNullOrWhiteSpace(displayName) ? null : displayName,
+            ProfessionalType = role.Name == "CASE_MANAGER" ? "CASE_MANAGER" :
+                profile?.ProfessionalType is "DOCTOR" or "THERAPIST" ? profile.ProfessionalType : null,
             Role = role.Name,
             Permissions = permissions
         };

@@ -80,7 +80,7 @@ internal static class SyntheticStaffProvisioningChecks
         var profiles = await db.Set<MedicalPersonnelQualification>().AsNoTracking().ToArrayAsync();
         check(profiles.Length == 4 && profiles.Count(p => p.ProfessionalType == "DOCTOR") == 2 &&
             profiles.Count(p => p.ProfessionalType == "THERAPIST") == 2 &&
-            profiles.All(p => p.QualifiedEvaluator && p.DisplayName.StartsWith("Synthetic test only", StringComparison.Ordinal) &&
+            profiles.All(p => p.QualifiedEvaluator && new[] { "林雅雯", "陳柏安", "王怡君", "張承恩" }.Contains(p.DisplayName) &&
                 second.Single(u => u.Id == p.UserId).OrganizationId == p.OrganizationId), "only four managed evaluators qualified");
 
         var permissionService = new PermissionService(db);
