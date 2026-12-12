@@ -26,10 +26,10 @@ test('eligibility prevents issuance and preserves active invite expiry',async()=
  const calls=[];const c=binding.createCandidateClient({allowCandidateRequests:true,cookieFetch:async p=>{calls.push(p);return Response.json({canIssue:false,reason:'INVITATION_ALREADY_ACTIVE',activeInvitationExpiresAtUtc:'2026-12-12T00:00:00Z'});}});
  assert.equal((await c.eligibility(id,guardian)).canIssue,false);await assert.rejects(c.issue(id,guardian),{status:409});assert.ok(calls.every(p=>p.endsWith('/invitation-eligibility')));
 });
-test('dashboard forwards page and opaque snapshot with legacy cursor compatibility',async()=>{
+test('dashboard forwards numbered page and opaque snapshot without cursor fallback',async()=>{
  const calls=[],read=dashboard.createSnapshotReader({cookieFetch:async p=>{calls.push(new URL(p,'https://isolated.invalid'));return Response.json({});}});
- await read({filter:'all',cursor:null,pageSize:20,page:2,snapshotToken:'opaque+/='});assert.equal(calls[0].searchParams.get('snapshot'),'opaque+/=');assert.equal(calls[0].searchParams.get('page'),'2');assert.equal(calls[0].searchParams.has('cursor'),false);
- await read({filter:'completed',cursor:'legacy+/=',pageSize:20});assert.equal(calls[1].searchParams.get('cursor'),'legacy+/=');assert.equal(calls[1].searchParams.has('page'),false);
+ await read({filter:'all',pageSize:10,page:2,snapshotToken:'opaque+/='});assert.equal(calls[0].searchParams.get('snapshot'),'opaque+/=');assert.equal(calls[0].searchParams.get('page'),'2');assert.equal(calls[0].searchParams.has('cursor'),false);
+ await read({filter:'completed',pageSize:10,page:1});assert.equal(calls[1].searchParams.has('snapshot'),false);assert.equal(calls[1].searchParams.get('page'),'1');
 });
 for(const sort of ['default','newest','oldest','code'])test('server sorting '+sort+' retains search filter and page',async()=>{
  let query;const c=api.createClient({cookieFetch:async p=>{query=new URL(p,'https://isolated.invalid').searchParams;return Response.json({items:[],page:3,pageSize:10,totalCount:0});}});await c.searchCases({sort,filter:'in-progress',search:'合○',page:3,pageSize:10});assert.equal(query.get('sort'),sort);assert.equal(query.get('page'),'3');assert.equal(query.get('search'),'合○');assert.equal(query.get('filter'),'in-progress');
