@@ -46,7 +46,7 @@
     const [raw,d]=await Promise.all([get(caseId,taskId,role),get(caseId,taskId,role,'/definition')]);
     const result=adapt(raw,caseId,taskId);
     if(versionId&&result.questionnaireVersionId!==versionId||raw.respondentRole&&raw.respondentRole!==role)throw new api.MedicalApiError(409,'VERSION_MISMATCH');
-    return {...result,role,definition:definition(d,result),observation:typeof raw.observation==='string'?raw.observation:null};
+    return {...result,role,versionNumber:typeof raw.versionNumber==='string'?raw.versionNumber:null,respondentName:typeof raw.respondentName==='string'?raw.respondentName:null,definition:definition(d,result),observation:typeof raw.observation==='string'?raw.observation:null};
    }});
  }
  function present(doc,value){
@@ -56,7 +56,7 @@
   text('response-version',value.definition?.version||value.versionNumber||'未提供');
   text('response-case-code',value.caseCode||'未提供');text('response-case-name',value.caseName||'未提供');
   text('response-role',({TEACHER:'幼兒園教師',PARENT:'家長'})[value.role]||'未提供');
-  text('response-respondent','未提供');doc.getElementById('response-respondent-row').hidden=false;
+  text('response-respondent',value.respondentName?.trim()||'未提供');doc.getElementById('response-respondent-row').hidden=false;
   text('response-submitted',new Date(value.submittedAtUtc).toLocaleString('zh-TW',{timeZone:'Asia/Taipei'}));
   text('response-status','已提交');
   text('response-question-count',`${questions.length} 題・已回答 ${questions.filter(q=>q.answered).length} 題`);

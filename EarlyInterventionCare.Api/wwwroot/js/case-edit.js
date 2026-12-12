@@ -16,7 +16,7 @@
             const mountedGeneration=++generation; controller?.dispose();
             controller = window.MedicalCaseEditController.attach(document, {
                 enabled:true, getContext:context, today:window.MedicalCaseOperationCore.today,
-                client:window.MedicalCaseEditCandidate.createClient({allowCandidateRequests:true,onConfirmedSave:()=>{if(generation===mountedGeneration)controller?.confirmBasicSave();},
+                client:window.MedicalCaseEditCandidate.createClient({allowCandidateRequests:true,canReadSensitive:()=>window.StaffAuth.hasPermission('case.sensitive.read'),onConfirmedSave:()=>{if(generation===mountedGeneration)controller?.confirmBasicSave();},
                     cookieFetch:(...args)=>window.StaffAuth.cookieFetch(...args)})
             });
         };

@@ -9,16 +9,22 @@
   const ui=doc.defaultView.MedicalTrackingUi,pager=ui.pager(list.parentElement,{label:'聯絡紀錄',size:pageSize,load:page=>load(page)});let disposed=false;
   let empty=doc.getElementById('detail-contact-empty');
   if(!empty){empty=ui.node(doc,'div',undefined,'detail-empty');empty.id='detail-contact-empty';empty.append(ui.node(doc,'h3','目前尚無聯絡紀錄'),ui.node(doc,'p','此個案尚待聯絡主要聯絡人。'));list.after(empty);}
-  const ids=['contactDate','contactTime','contactMethod','contactTarget','contactResult','contactNote'];
+  const sourceClient=doc.defaultView.MedicalFollowUpTasks?.createClient({enabled:true,cookieFetch:(...args)=>doc.defaultView.StaffAuth.cookieFetch(...args)});let sourceEpoch=0;const sourceCache=new Map();
+  const ids=['contactDate' ,'contactTime','contactMethod','contactTarget','contactResult','contactNote'];
   const methods={PHONE:'電話',SMS:'簡訊',OTHER:'其他'},targets={PRIMARY_CONTACT:'主要聯絡人',OTHER_FAMILY:'其他家屬'},results={CONTACTED:'已聯絡',NO_ANSWER:'未接',NEEDS_FOLLOW_UP:'需再次聯絡'};
   function render(){if(disposed)return;const state=flow.snapshot(),busy=state.writePhase==='saving';
    if([401,403,404].includes(state.status)||[401,403,404].includes(state.writeStatus)){form.reset();modal.close();}
-   list.replaceChildren();list.setAttribute('aria-label','聯絡紀錄');list.setAttribute('aria-busy',String(state.phase==='loading'));
+   const renderEpoch=++sourceEpoch;list.replaceChildren();list.setAttribute('aria-label','聯絡紀錄');list.setAttribute('aria-busy',String(state.phase==='loading'));
    for(const r of state.rows){
     const item=ui.node(doc,'li',undefined,'detail-contact-item'),article=ui.node(doc,'article'),heading=ui.node(doc,'h3'),time=ui.node(doc,'time',ui.date(r.contactDate)+' '+r.contactTime);
     item.dataset.contactStatus=r.contactResult;time.setAttribute('datetime',r.contactDate+'T'+r.contactTime);heading.append(time);
     const badge=ui.node(doc,'span',results[r.contactResult],'detail-tracking-badge'+(r.contactResult==='CONTACTED'?'':' is-neutral'));
     article.append(heading,ui.fields(doc,[['聯絡方式',methods[r.contactMethod]],['聯絡結果',badge],['聯絡對象',targets[r.contactTarget]]],'detail-contact-meta'),ui.node(doc,'p',r.note,'detail-contact-note'));
+    if(sourceClient&&getContext()?.permissions?.includes('case.follow_up_task.read')){
+     const source=ui.node(doc,'p','來源待辦：正在載入…','detail-contact-note');article.append(source);const c=getContext();
+     const cacheKey=JSON.stringify(c)+r.contactRecordId;if(!sourceCache.has(cacheKey))sourceCache.set(cacheKey,sourceClient.bySource(c.caseId,r.contactRecordId));
+     void sourceCache.get(cacheKey).then(x=>{if(!disposed&&renderEpoch===sourceEpoch&&JSON.stringify(c)===JSON.stringify(getContext()))source.textContent=x?'來源待辦：'+({PENDING:'待處理',COMPLETED:'已完成',CANCELLED:'已取消'}[x.status])+' · '+ui.date(x.dueDate):'此聯絡紀錄尚無來源待辦';}).catch(()=>{if(!disposed&&renderEpoch===sourceEpoch)source.textContent='無法取得來源待辦摘要';});
+    }
     if(['NO_ANSWER','NEEDS_FOLLOW_UP'].includes(r.contactResult)&&getContext()?.permissions?.includes('case.follow_up_task.write')){
      const b=ui.node(doc,'button','建立聯絡待辦','contact-secondary-button');b.type='button';
      b.addEventListener('click',()=>doc.dispatchEvent(new doc.defaultView.CustomEvent('medical-follow-up-source',{detail:{contactRecordId:r.contactRecordId}})));article.append(b);
@@ -32,7 +38,7 @@
    const message=(state.writeMessage||'')+(state.writePhase==='uncertain'?'再次送出時會先確認並重新查詢，不會重送原操作。':'');feedback.hidden=!message;feedback.textContent=message;
    let notice=form.querySelector('[data-contact-api-feedback]');if(!notice){notice=doc.createElement('p');notice.dataset.contactApiFeedback='';notice.setAttribute('role','status');form.append(notice);}notice.textContent=message||(state.errors?'請確認欄位內容。':'');
   }
-  async function load(page){const pending=flow.load(page);render();await pending;render();}
+  async function load(page){sourceCache.clear();const pending=flow.load(page);render();await pending;render();}
   function show(){if(open.disabled||!flow.newRecord())return;form.reset();render();modal.showModal();doc.getElementById('contactDate').focus();}
   const close=()=>{modal.close();open.focus();};
   async function save(e){e.preventDefault();if(submit.disabled)return;
@@ -42,12 +48,13 @@
    }
    const input=Object.fromEntries(ids.map(id=>[id,doc.getElementById(id).value]));input.note=input.contactNote;
    const pending=flow.create(input);render();await pending;render();if(flow.snapshot().writePhase==='saved'){modal.close();form.reset();open.focus();}}
-  function clear(){flow.clear();form.reset();modal.close();render();}
+  function clear(){sourceEpoch++;sourceCache.clear();flow.clear();form.reset();modal.close();render();}
   const onInput=e=>{flow.clearError(e.target.id);render();};
   form.addEventListener('submit',save);form.addEventListener('input',onInput);open.addEventListener('click',show);
   const closers=['contact-modal-close','contact-modal-cancel'].map(id=>doc.getElementById(id));closers.forEach(b=>b.addEventListener('click',close));
   eventTargets.forEach(target=>target.addEventListener('pagehide',clear));eventTargets.forEach(target=>target.addEventListener('staff-permissions-changed',clear));eventTargets.forEach(target=>target.addEventListener('medical-case-context-changed',clear));
-  void load(1);return {reload:()=>load(1),dispose(){clear();disposed=true;pager.dispose();form.removeEventListener('submit',save);form.removeEventListener('input',onInput);open.removeEventListener('click',show);closers.forEach(b=>b.removeEventListener('click',close));eventTargets.forEach(target=>target.removeEventListener('pagehide',clear));eventTargets.forEach(target=>target.removeEventListener('staff-permissions-changed',clear));eventTargets.forEach(target=>target.removeEventListener('medical-case-context-changed',clear));}};
+  const changed=()=>{sourceCache.clear();render();};doc.addEventListener('medical-case-data-changed',changed);
+  void load(1);return {reload:()=>load(1),dispose(){clear();disposed=true;doc.removeEventListener('medical-case-data-changed',changed);pager.dispose();form.removeEventListener('submit',save);form.removeEventListener('input',onInput);open.removeEventListener('click',show);closers.forEach(b=>b.removeEventListener('click',close));eventTargets.forEach(target=>target.removeEventListener('pagehide',clear));eventTargets.forEach(target=>target.removeEventListener('staff-permissions-changed',clear));eventTargets.forEach(target=>target.removeEventListener('medical-case-context-changed',clear));}};
  }
  return Object.freeze({attach});
 });

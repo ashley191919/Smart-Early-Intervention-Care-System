@@ -10,7 +10,7 @@
   const roundValue=node('p',undefined,'assign-round-info');group.querySelector('legend').after(roundValue);
   const deadline=doc.getElementById('assignmentDeadline');deadline.disabled=true;deadline.required=false;deadline.value='';
   doc.querySelector('#assign-deadline-title label').textContent='填寫期限';
-  doc.getElementById('assign-deadline-hint').textContent='填寫期限目前無法設定，待正式功能接線後開放；此日期不影響教師授權。';
+  doc.getElementById('assign-deadline-hint').textContent='不設定填寫期限。';
   const retry=node('button','重試查詢','assign-secondary-button');retry.type='button';retry.hidden=true;status.after(retry);
   const feedback=doc.getElementById('assign-feedback');
   const flow=rounds.createFlow({client,getContext,onChange:render,includeHistory:false});
@@ -18,8 +18,8 @@
   function counts(){
    const values=[...selections.values()];doc.getElementById('assign-selected-count').textContent='已選擇 '+values.length+' 份問卷';
    for(const [id,role] of [['assign-parent-count','PARENT'],['assign-teacher-count','TEACHER']])doc.getElementById(id).textContent=roleName(role)+'：'+values.filter(v=>v.version.respondentRole===role).length+' 份';
-   feedback.hidden=values.length<=1;feedback.textContent=values.length>1?'目前每次可確認指派 1 份問卷。多份指派尚待正式接線，請保留一份後再確認；本次尚未建立任何問卷任務。':'';
-   confirm.disabled=flow.snapshot().phase!=='ready'||!flow.canManage()||!rounds.canAssign(flow.snapshot().data?.completion.currentRound)||!values.length;
+   feedback.hidden=values.length<=50;feedback.textContent=values.length>50?'一次最多指派 50 份問卷。':'';
+   confirm.disabled=flow.snapshot().phase!=='ready'||!flow.canManage()||!rounds.canAssign(flow.snapshot().data?.completion.currentRound)||!values.length||values.length>50;
   }
   function render(state=flow.snapshot()){
    if(disposed)return;const data=state.data,current=data?.completion.currentRound,write=state.phase==='ready'&&flow.canManage()&&rounds.canAssign(current);
@@ -52,7 +52,7 @@
   }
   const submit=async e=>{e.preventDefault();const state=flow.snapshot();if(state.phase!=='ready'||!flow.canManage()||!rounds.canAssign(state.data?.completion.currentRound))return;
    const selected=[...selections.values()].filter(item=>state.data.versions.some(v=>v.questionnaireVersionId===item.version.questionnaireVersionId&&eligible(v,state.data)));
-   if(selected.length!==1){counts();return;}const item=selected[0];const result=await flow.mutate('assign',{version:item.version,required:true});
+   if(!selected.length||selected.length>50){counts();return;}const result=await flow.mutate('assign',{versions:selected.map(x=>x.version)});
    if(result.lastConfirmed){selections.clear();render(result);status.hidden=false;status.textContent=result.phase==='ready'?'已指派表單。':'已指派表單，但重新查詢失敗，請重試查核。';}
   };
   const reload=()=>flow.load();form.addEventListener('submit',submit);retry.addEventListener('click',reload);

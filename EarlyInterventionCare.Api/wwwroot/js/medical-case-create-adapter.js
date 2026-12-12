@@ -87,7 +87,7 @@
         }
         function created(value) {
             const mapped = detail(value, value?.caseId);
-            if (!validNationalId(value.nationalId) || value.caseStatus !== "NEW" || value.revision !== 0 || mapped.primaryContactState !== "provided") fail(0, "INVALID_RESPONSE");
+            if (value.nationalId != null && !validNationalId(value.nationalId) || value.caseStatus !== "NEW" || value.revision !== 0 || mapped.primaryContactState !== "provided") fail(0, "INVALID_RESPONSE");
             return Object.freeze({ caseId: value.caseId.toLowerCase() });
         }
         function childDto(value) {
@@ -194,8 +194,8 @@
     }
     function guardianDto(value) {
         if (!value || !api.uuid(value.guardianId) || !nonblank(value.displayName) || value.displayName.length > 100 ||
-            typeof value.phone !== "string" || !/^09\d{8}$/.test(value.phone) || !own(value, "email") ||
-            value.email !== null && (typeof value.email !== "string" || value.email.length > 254 || !validEmail(value.email)) ||
+            typeof value.phone !== "string" || !/^09[\d*＊○●]{8}$/.test(value.phone) ||
+            value.email != null && (typeof value.email !== "string" || value.email.length > 254 || !validEmail(value.email)) ||
             !Number.isInteger(value.revision) || value.revision < 0 || value.revision > 4294967295) fail(0, "INVALID_RESPONSE");
         return Object.freeze(Object.fromEntries(["guardianId", "displayName", "phone", "email", "revision"].map(key => [key, value[key]])));
     }

@@ -20,6 +20,7 @@
         if (!["MALE","FEMALE","UNKNOWN"].includes(value.sex)) errors.sex = "請選擇有效性別。";
         if (value.address !== undefined && value.address !== null && (typeof value.address !== "string" || value.address.length > 300)) errors.address = "地址最多 300 字，無資料時可留空。";
         if (value.address === undefined) delete value.address;
+        if (input?.clearAddress === true && value.address === null) value.clearAddress=true;
         if (!Number.isInteger(value.revision) || value.revision < 0 || value.revision >= 4294967295) errors.revision = "個案版本無效，請重新載入。";
         return { ok: Object.keys(errors).length === 0, value, errors };
     }
@@ -31,34 +32,39 @@
             this.status = status; this.uncertain = uncertain;
         }
     }
-    function createClient({ cookieFetch, allowCandidateRequests = false, onConfirmedSave = () => {} } = {}) {
-        async function request(id, body) {
-            if (!allowCandidateRequests || typeof cookieFetch !== "function" || !api.uuid(id)) throw new EditError(403);
-            let response;
-            try { response = await cookieFetch(`/api/cases/${id}`, { method: body ? "PUT" : "GET", cache: "no-store", redirect: "error",
-                headers: { Accept: "application/json", ...(body ? {"Content-Type":"application/json"} : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) }); }
-            catch { throw new EditError(0, Boolean(body)); }
-            if (response.status !== 200) throw new EditError(response.status, Boolean(body) && (response.status >= 500 || response.status < 400));
-            try {
-                if (!response.headers.get("content-type")?.includes("application/json")) throw Error();
-                const raw = await response.json();
-                api.caseDto(raw); // Validate common wire shape; its masked display result is not editable data.
-                if (typeof raw.childName !== "string" || !raw.childName.trim() || raw.childName.length > 100 ||
-                    /[○●*]/.test(raw.childName) ||
-                    raw.address !== null && (raw.address.length > 300 || /[○●*]/.test(raw.address) || ["未提供","已遮罩"].includes(raw.address))) throw Error();
-                const dto = Object.fromEntries(["caseId","caseCode","childName","birthDate","sex","address","caseStatus","revision","createdAtUtc","updatedAtUtc"].map(k=>[k,raw[k]]));
-                dto.primaryContact = model.primaryContactView(raw); // Same masked projection as the basic tab; never retain raw contact fields.
-                dto.nationalId = raw.nationalId === null ? null : api.caseDto(raw).nationalId;
-                if (dto.caseId !== id || body && (dto.revision !== body.revision + 1 || fields.slice(0,-1).some(k => Object.hasOwn(body,k) && dto[k] !== body[k]))) throw Error();
-                if (body) {
-                    try { onConfirmedSave(id); } catch {}
-                    try { return await request(id); }
-                    catch { const error=new EditError(0,true);error.confirmed=true;error.message='已儲存，但重新查詢失敗；請重新載入確認。';throw error; }
-                }
-                return dto;
-            } catch (error) { if(error?.confirmed)throw error;throw new EditError(0, Boolean(body)); }
+    const masked = x => typeof x === 'string' && (/[○〇●*＊•]/.test(x) || ['未提供','已遮罩'].includes(x));
+    function createClient({ cookieFetch, allowCandidateRequests = false, canReadSensitive = () => true, onConfirmedSave = () => {} } = {}) {
+        async function json(id,suffix='',body) {
+            if(!allowCandidateRequests||typeof cookieFetch!=='function'||!api.uuid(id))throw new EditError(403);
+            let r;try{r=await cookieFetch(`/api/cases/${id}${suffix}`,{method:body?'PUT':'GET',cache:'no-store',redirect:'error',headers:{Accept:'application/json',...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});}catch{throw new EditError(0,!!body);}
+            if(r.status!==200)throw new EditError(r.status,!!body&&(r.status>=500||r.status<400));
+            try{if(!r.headers.get('content-type')?.includes('application/json'))throw Error();return await r.json();}catch{throw new EditError(0,!!body);}
         }
-        return Object.freeze({ load: id => request(id), save: (id, body) => request(id, Object.fromEntries(fields.filter(k=>Object.hasOwn(body,k)&&body[k]!==undefined).map(k=>[k,body[k]]))) });
+        async function load(id){
+            const ordinary=await json(id);api.caseDto(ordinary);if(ordinary.caseId!==id)throw new EditError(0);
+            let raw=ordinary,sensitiveAvailable=false;
+            try{if(!canReadSensitive())throw new EditError(403);const sensitive=await json(id,'/sensitive');api.caseDto(sensitive);
+                if(sensitive.caseId!==id||masked(sensitive.childName)||masked(sensitive.address))throw new EditError(0);
+                raw=sensitive;sensitiveAvailable=true;
+            }catch(error){if(error.status===401)throw error;}
+            let binding=null;try{binding=await json(id,'/parent-binding-status');}catch{}
+            return {...raw,nationalId:raw.nationalId==null?null:api.caseDto(raw).nationalId,sensitiveAvailable,
+                primaryContact:model.primaryContactView(raw),contact:raw.primaryContact??null,
+                identityEditable:sensitiveAvailable&&binding?.caseId===id&&binding?.bindingStatus==='UNBOUND'};
+        }
+        async function refresh(id){try{return await load(id);}catch{const e=new EditError(0,true);e.confirmed=true;e.message='已儲存，但重新查詢失敗；請重新載入確認。';throw e;}}
+        return Object.freeze({load,async save(id,input){
+            const body=Object.fromEntries(fields.filter(k=>Object.hasOwn(input,k)&&input[k]!==undefined).map(k=>[k,input[k]]));
+            if(masked(body.childName)||masked(body.address))throw new EditError(400);
+            if(body.address===null&&input.clearAddress===true)body.clearAddress=true;
+            const value=await json(id,'',body);api.caseDto(value);if(value.caseId!==id||value.revision!==body.revision+1)throw new EditError(0,true);
+            try{onConfirmedSave(id);}catch{}return refresh(id);
+        },async savePrimaryContact(id,input){
+            const body=Object.fromEntries(['caseRevision','guardianRevision','relationship','displayName','phone','email'].filter(k=>Object.hasOwn(input,k)).map(k=>[k,input[k]]));
+            if(!Number.isInteger(body.caseRevision)||body.caseRevision<0||!Number.isInteger(body.guardianRevision)||body.guardianRevision<0||
+                !['FATHER','MOTHER','GRANDPARENT','RELATIVE','GUARDIAN','CAREGIVER','OTHER'].includes(body.relationship)||['displayName','phone','email'].some(k=>masked(body[k])))throw new EditError(400);
+            const value=await json(id,'/primary-contact',body);api.caseDto(value);if(value.caseId!==id)throw new EditError(0,true);return refresh(id);
+        }});
     }
     function createFlow({ client, getContext, today }) {
         let state = {phase:"idle"}, version = 0, scope = "", writing = false;

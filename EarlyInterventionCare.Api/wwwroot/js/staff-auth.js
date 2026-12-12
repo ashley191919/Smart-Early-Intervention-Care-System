@@ -6,7 +6,7 @@
     const errorArea = document.querySelector("[data-staff-auth-error]");
     // Recognized presentation codes only; the server supplies grants and enforces Case scope.
     const registeredPermissions = new Set([
-        "form.assign", "case.assignment.read", "case.assignment.manage", "case.dashboard.read", "case.read", "case.update", "case.status.update", "case.status_history.read", "questionnaire.task.read",
+        "form.assign", "case.assignment.read", "case.assignment.manage", "case.dashboard.read", "case.read", "case.sensitive.read", "case.update", "case.status.update", "case.status_history.read", "questionnaire.task.read",
         "case.contact_record.read", "case.contact_record.create", "case.appointment.read", "case.appointment.write",
         "case.follow_up_task.read", "case.follow_up_task.write", "questionnaire.result.read", "form.export"
     ]);
@@ -102,6 +102,8 @@
     async function cookieFetch(path, options = {}) {
         ensureSameOrigin(path);
         const method = (options.method || "GET").toUpperCase();
+        // A denied/failed optional disclosure disables sensitive editing locally. A 401 still ends the session.
+        const optionalSensitiveRead = method === "GET" && /^\/api\/cases\/[0-9a-f-]{36}\/sensitive$/i.test(path);
         const headers = new Headers(options.headers || {});
         if (isUnsafeMethod(method)) {
             headers.set("X-EarlyCare-CSRF", await getCsrfToken());
@@ -115,13 +117,13 @@
                 credentials: "same-origin"
             });
         } catch (error) {
-            invalidatePermissions("error");
+            if (!optionalSensitiveRead) invalidatePermissions("error");
             throw error;
         }
         if (response.status === 401) {
             clearProtectedContent();
             redirectToLogin();
-        } else if (!response.ok && ![400,404,409,422,429].includes(response.status)) {
+        } else if (!optionalSensitiveRead && !response.ok && ![400,404,409,422,429].includes(response.status)) {
             // Keep the response for its caller, but stop using stale permissions.
             invalidatePermissions(response.status === 403 ? "forbidden" : "error");
         }
@@ -181,6 +183,7 @@
         currentUser = Object.freeze({
             userId: user.userId,
             username: user.username,
+            displayName: typeof user.displayName === "string" && user.displayName.trim() && user.displayName.length <= 100 && !/[\x00-\x1f<>]/.test(user.displayName) ? user.displayName.trim() : null,
             role: user.role,
             permissions: Object.freeze(validPermissions ? [...new Set(user.permissions)] : [])
         });

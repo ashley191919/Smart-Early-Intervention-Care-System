@@ -131,7 +131,7 @@
                 allowCandidateRequests: true, cookieFetch: (...args) => window.StaffAuth.cookieFetch(...args)
             });
             bindingController = window.MedicalParentBindingController.attach(bindingCard, {
-                enabled: true, client: { status: id=>invitationTransport.status(id), async issue(...args) {
+                enabled: true, client: { eligibility: (id,guardianId)=>invitationTransport.eligibility(id,guardianId), status: id=>invitationTransport.status(id), async issue(...args) {
                     try { return await invitationTransport.issue(...args); }
                     catch (error) {
                         // StaffAuth clears stale identity/Case on failed HTTP; keep a safe action error visible.

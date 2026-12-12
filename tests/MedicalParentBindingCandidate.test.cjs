@@ -9,7 +9,7 @@ const wire=()=>({invitationId:'30000000-0000-4000-8000-000000000001',invitationC
 const context=()=>({caseId,guardianId,role:'CASE_MANAGER',sessionKey:'synthetic-session-generation'});
 async function fixture(run){
  let status=200,body=wire(),count=0,seen=[];
- const server=http.createServer((req,res)=>{count++;seen.push({url:req.url,method:req.method,accept:req.headers.accept});
+ const server=http.createServer((req,res)=>{if(req.url.endsWith('/invitation-eligibility')){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({canIssue:true,reason:null,activeInvitationExpiresAtUtc:null}));return;}count++;seen.push({url:req.url,method:req.method,accept:req.headers.accept});
  res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(body));});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  try {const client=candidate.createCandidateClient({allowCandidateRequests:true,now:()=>now,
@@ -46,19 +46,19 @@ for(const status of [401,403,404,409,429,503]) test('Mock HTTP '+status+' clears
 test('malformed, missing, expired and wrong candidate responses fail closed',async()=>{
  for(const body of [{}, {...wire(),invitationCode:'bad'}, {...wire(),invitationId:caseId+'/'},
  {...wire(),expiresAtUtc:null},{...wire(),expiresAtUtc:'2026-12-03T01:00:00Z'}, {...wire(),expiresAtUtc:'not-a-date'},{...wire(),expiresAtUtc:'2027-02-30T01:00:00Z'}]){
- const client=candidate.createCandidateClient({allowCandidateRequests:true,now:()=>now,cookieFetch:async()=>new Response(JSON.stringify(body),{headers:{'Content-Type':'application/json'}})});
+ const client=candidate.createCandidateClient({allowCandidateRequests:true,now:()=>now,cookieFetch:async p=>p.endsWith('/invitation-eligibility')?Response.json({canIssue:true,reason:null,activeInvitationExpiresAtUtc:null}):new Response(JSON.stringify(body),{headers:{'Content-Type':'application/json'}})});
  await assert.rejects(client.issue(caseId,guardianId),{code:'INVALID_RESPONSE',uncertain:true});
  }
 });
 test('HTML, broken JSON and noncandidate success are never treated as issuance',async()=>{
  for(const response of [new Response('<html>login</html>',{headers:{'Content-Type':'text/html'}}),
  new Response('{',{headers:{'Content-Type':'application/json'}}),new Response(JSON.stringify(wire()),{status:201})]){
- const client=candidate.createCandidateClient({allowCandidateRequests:true,cookieFetch:async()=>response});
+ const client=candidate.createCandidateClient({allowCandidateRequests:true,cookieFetch:async p=>p.endsWith('/invitation-eligibility')?Response.json({canIssue:true,reason:null,activeInvitationExpiresAtUtc:null}):response});
  await assert.rejects(client.issue(caseId,guardianId),e=>e.uncertain===true);
  }
 });
 test('network outcome unknown prevents automatic retry',async()=>{
- let calls=0;const client=candidate.createCandidateClient({allowCandidateRequests:true,cookieFetch:async()=>{calls++;throw Error('SECRET');}});
+ let calls=0;const client=candidate.createCandidateClient({allowCandidateRequests:true,cookieFetch:async p=>{if(p.endsWith('/invitation-eligibility'))return Response.json({canIssue:true,reason:null,activeInvitationExpiresAtUtc:null});calls++;throw Error('SECRET');}});
  const flow=candidate.createFlow({client,getContext:context});
  assert.equal((await flow.issue()).uncertain,true);await flow.issue();assert.equal(calls,1);
 });

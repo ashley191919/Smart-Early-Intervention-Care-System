@@ -1,38 +1,132 @@
 /* Shared workspace sidebars and the parent page layout. */
 .parent-shell .app { display:flex; height:100svh; min-height:0; }
-:is(.parent-shell, .teacher-shell) .sidebar { width:232px; flex:0 0 232px; display:flex; flex-direction:column; gap:0; padding:25px 20px; background:white; border-top:8px solid var(--green); border-right:1px solid var(--line); overflow-y:auto; }
-:is(.parent-shell, .teacher-shell) .sidebar .brand { display:flex; align-items:center; gap:11px; margin:0; }
-:is(.parent-shell, .teacher-shell) .sidebar .brand-icon { display:grid; place-items:center; flex:none; width:36px; height:36px; border-radius:10px; background:var(--pale); color:var(--green); }
-:is(.parent-shell, .teacher-shell) .sidebar .brand strong { display:block; font-size:15px; line-height:1.75; color:var(--dark); }
-:is(.parent-shell, .teacher-shell) .sidebar .brand small { display:block; font-size:10px; line-height:1.75; margin:0; color:var(--muted); }
-:is(.parent-shell, .teacher-shell) .sidebar-menu { margin-top:28px; }
-:is(.parent-shell, .teacher-shell) .sidebar .nav-label { display:block; margin:0 13px 13px; font-size:11px; color:var(--muted); }
-:is(.parent-shell, .teacher-shell) .sidebar .nav { display:grid; gap:8px; }
-:is(.parent-shell, .teacher-shell) .sidebar .nav :is(button, a) { display:flex; align-items:center; gap:11px; min-width:0; min-height:48px; margin:0; padding:13px; border:0; border-radius:9px; background:transparent; color:#87919b; font:inherit; font-size:14px; text-align:left; text-decoration:none; }
-:is(.parent-shell, .teacher-shell) .sidebar .nav :is(button, a).active { background:var(--pale); color:var(--dark); font-weight:700; }
-:is(.parent-shell, .teacher-shell) .sidebar .nav :is(button, a):hover { background:#f8fafc; }
-:is(.parent-shell, .teacher-shell) .sidebar svg { width:20px; height:20px; flex:none; }
-:is(.parent-shell, .teacher-shell) .sidebar .nav-count { margin-left:auto; border-radius:5px; padding:0 7px; font-size:12px; background:#e5eeec; }
-:is(.parent-shell, .teacher-shell) .sidebar .sidebar-footer { margin-top:auto; }
+.role-workspace-shell .sidebar { width:232px; flex:0 0 232px; display:flex; flex-direction:column; gap:0; padding:25px 20px; background:white; border-top:8px solid var(--green); border-right:1px solid var(--line); overflow-y:auto; }
+.role-workspace-shell .sidebar .brand { display:flex; align-items:center; gap:11px; margin:0; }
+.role-workspace-shell .sidebar :is(.brand-icon, .brandmark) { display:grid; place-items:center; flex:none; width:36px; height:36px; border-radius:10px; background:var(--pale); color:var(--green); }
+.role-workspace-shell .sidebar .brand strong { display:block; font-size:15px; line-height:1.75; color:var(--dark); }
+.role-workspace-shell .sidebar .brand small { display:block; font-size:10px; line-height:1.75; margin:0; color:var(--muted); }
+.role-workspace-shell .sidebar-menu { margin-top:28px; }
+.role-workspace-shell .sidebar .nav-label { display:block; margin:0 13px 5px; font-size:11px; color:var(--muted); }
+.role-workspace-shell .sidebar .nav { display:grid; gap:8px; }
+.role-workspace-shell .sidebar .nav :is(button, a) { display:flex; align-items:center; gap:11px; min-width:0; min-height:0; margin:0; padding:13px; border:0; border-radius:9px; background:transparent; color:#87919b; font:inherit; font-size:14px; line-height:1.75; text-align:left; text-decoration:none; }
+.role-workspace-shell .sidebar .nav :is(button, a).active { background:var(--pale); color:var(--dark); font-weight:700; }
+.role-workspace-shell .sidebar .nav :is(button, a):hover { background:#f8fafc; }
+.role-workspace-shell .sidebar svg { width:21px; height:21px; flex:none; }
+.role-workspace-shell .sidebar :is(.nav-count, .badge) { margin-left:auto; color:var(--dark); border-radius:5px; padding:0 7px; font-size:12px; background:#e5eeec; }
+.role-workspace-shell .sidebar .sidebar-footer { margin-top:auto; }
 .parent-shell .workspace { display:flex; flex-direction:column; flex:1; min-width:0; min-height:0; }
 .parent-shell .content { flex:1; min-height:0; overflow:auto; }
 /* Headings receive programmatic focus for screen readers, not an input-like border. */
 .parent-shell h1[tabindex="-1"]:focus { outline:none; }
-:is(.parent-shell, .teacher-shell) .nav :is(button, a):focus-visible { outline:3px solid #476f6b; outline-offset:3px; }
+.role-workspace-shell .nav :is(button, a):focus-visible { outline:3px solid #476f6b; outline-offset:3px; }
 @media(max-width:1100px) and (min-width:801px) {
- :is(.parent-shell, .teacher-shell) .sidebar { width:200px; flex-basis:200px; padding:25px 14px; }
- :is(.parent-shell, .teacher-shell) .sidebar .brand strong { font-size:13px; }
+ .role-workspace-shell .sidebar { width:200px; flex-basis:200px; padding-inline:16px; }
+ .role-workspace-shell .sidebar .brand strong { font-size:13px; }
 }
 @media(max-width:800px) {
  .parent-shell .app { display:block; height:auto; min-height:100svh; }
- :is(.parent-shell, .teacher-shell) .sidebar { width:auto; padding:16px 23px; border-top-width:6px; border-right:0; border-bottom:1px solid var(--line); }
- :is(.parent-shell, .teacher-shell) .sidebar-menu { margin-top:16px; }
- :is(.parent-shell, .teacher-shell) .sidebar .nav-label { display:none; }
- :is(.parent-shell, .teacher-shell) .sidebar .nav { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
- :is(.parent-shell, .teacher-shell) .sidebar .nav :is(button, a) { font-size:12px; padding:8px; gap:7px; flex-wrap:wrap; }
- :is(.parent-shell, .teacher-shell) .sidebar .nav-count { margin-left:0; }
+ .role-workspace-shell .sidebar { width:auto; padding:16px 23px; border-top-width:6px; border-right:0; border-bottom:1px solid var(--line); }
+ .role-workspace-shell .sidebar-menu { margin-top:16px; }
+ .role-workspace-shell .sidebar .nav-label { display:none; }
+ .role-workspace-shell .sidebar .nav { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+ .role-workspace-shell .sidebar .nav :is(button, a) { font-size:12px; padding:8px; gap:7px; flex-wrap:wrap; }
+ .role-workspace-shell .sidebar .nav-count { margin-left:0; }
  .parent-shell .workspace { min-height:0; }
  .parent-shell .content { overflow:visible; }
+}
+
+/* Keep role-specific actions in the same frame as the medical dashboard. */
+.role-workspace-shell .sidebar .brand > div { min-width:0; }
+.role-workspace-shell .sidebar .brand strong { overflow-wrap:anywhere; }
+.role-workspace-shell .sidebar-footer p { margin:0 0 3px; color:var(--dark); font-size:12px; font-weight:700; }
+.role-workspace-shell .sidebar-footer small { margin:0; color:#7e8e8b; font-size:11px; }
+
+.role-workspace-shell .topbar :is(.parent-identity-menu, .workspace-user-actions) {
+  position:relative;
+  flex:none;
+  margin-left:auto;
+}
+.role-workspace-shell .topbar :is(.parent-identity-menu summary, .workspace-user-toggle) {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:0;
+  border:0;
+  border-radius:8px;
+  background:transparent;
+  color:var(--ink);
+  font:inherit;
+  line-height:1.75;
+  text-align:left;
+  list-style:none;
+  cursor:pointer;
+}
+.role-workspace-shell .topbar summary::-webkit-details-marker { display:none; }
+.role-workspace-shell .topbar :is(.parent-identity-menu summary, .workspace-user-toggle):hover,
+.role-workspace-shell .topbar .workspace-user-popup .workspace-logout:hover { background:#eff6f5; }
+.role-workspace-shell .topbar :is(.avatar, .workspace-user-avatar) {
+  display:grid;
+  place-items:center;
+  flex:0 0 34px;
+  width:34px;
+  height:34px;
+  border-radius:50%;
+  color:var(--green);
+  background:var(--pale);
+}
+.role-workspace-shell .topbar :is(.avatar, .workspace-user-avatar) svg { width:19px; height:19px; }
+.role-workspace-shell .topbar :is(summary > span:nth-child(2), .workspace-user-copy) { display:flex; flex-direction:column; min-width:0; }
+.role-workspace-shell .topbar :is(summary, .workspace-user-copy) strong { font-size:12px; font-weight:500; margin:0; }
+.role-workspace-shell .topbar :is(summary, .workspace-user-copy) small { color:var(--muted); font-size:10px; margin:0; }
+.role-workspace-shell .topbar .workspace-user-chevron { width:15px; height:15px; color:var(--muted); }
+.role-workspace-shell .topbar .workspace-user-popup {
+  position:absolute;
+  top:calc(100% + 16px);
+  right:0;
+  z-index:50;
+  width:min(200px, calc(100vw - 34px));
+  max-height:min(420px, calc(100dvh - 120px));
+  overflow:auto;
+  padding:8px;
+  border:1px solid #dce7e5;
+  border-radius:14px;
+  background:#fff;
+  box-shadow:0 8px 26px rgb(40 66 62 / 12%);
+}
+.role-workspace-shell .topbar .workspace-user-popup .workspace-logout {
+  position:static;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  width:100%;
+  min-height:0;
+  padding:8px 12px;
+  border:0;
+  border-radius:8px;
+  background:#fff;
+  color:var(--green);
+  box-shadow:none;
+  font:inherit;
+  font-size:14px;
+  line-height:1.75;
+  text-align:left;
+}
+.role-workspace-shell .topbar .workspace-logout svg { width:18px; height:18px; }
+.role-workspace-shell .topbar :is(summary, .workspace-user-toggle, .workspace-logout):focus-visible {
+  outline:2px solid var(--green);
+  outline-offset:3px;
+}
+@media (min-width:801px) {
+  .role-workspace-shell .sidebar .brand strong { white-space:nowrap; }
+  .role-workspace-shell .sidebar .brand small { display:inline; }
+  .role-workspace-shell .sidebar-menu { display:flex; flex-direction:column; gap:8px; }
+  .role-workspace-shell .topbar { position:relative; z-index:40; }
+}
+@media (min-width:801px) and (max-width:1100px) {
+  .role-workspace-shell .sidebar .brand { gap:8px; }
+}
+@media (max-width:800px) {
+  :is(.parent-shell, .teacher-shell) .role-mobile-drawer .nav :is(button, a) { min-height:48px; }
 }
 
 /* The parent home no longer has teacher-progress side cards. */

@@ -36,7 +36,7 @@
    if(options.assignLink&&getContext()?.role==='CASE_MANAGER'&&getContext()?.permissions?.includes('form.assign')){if(!options.assignLink.querySelector('svg')){const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg'),use=doc.createElementNS('http://www.w3.org/2000/svg','use');svg.setAttribute('aria-hidden','true');use.setAttribute('href','#icon-plus');svg.append(use);options.assignLink.prepend(svg);}header.append(options.assignLink);}
    panel.append(header);container.append(panel);
    const round=node('section',undefined,'records-round');round.setAttribute('aria-label','目前評估輪次');const info=node('dl',undefined,'records-round-info');
-   const fields=[['目前評估輪次',current?.assignmentRound?'第 '+current.assignmentRound+' 輪':'未提供'],['當輪指派狀態',current?current.assignmentsConfirmedAtUtc?'已確認指派':'尚未確認指派':'未提供'],['必要問卷完成度',current?`${current.requiredSubmittedCount} / ${current.requiredTaskCount}`:'未提供']];
+   const fields=[['目前評估輪次',current?.assignmentRound?'第 '+current.assignmentRound+' 輪':'未提供'],['當輪指派狀態',current?current.assignmentsConfirmedAtUtc?'已確認指派':'尚未確認指派':'未提供'],['本輪有效問卷完成度',current?`${current.requiredSubmittedCount} / ${current.requiredTaskCount}`:'未提供']];
    for(const [label,value]of fields){const field=node('div');field.append(node('dt',label),node('dd',value));info.append(field);}round.append(info);
    const controls=node('div',undefined,'records-round-actions');for(const [action,label]of [['confirm','確認本輪指派完成'],['reopen','重新開放指派'],['next','建立下一輪']])if(actions.allowed(action))button(label,event=>open(action,null,event),controls);round.append(controls);panel.append(round);
    if(current&&['FORM_COMPLETED','COMPLETED'].includes(current.caseStatus))panel.append(node('p','依目前個案狀態，輪次管理已鎖定。','records-read-note'));
