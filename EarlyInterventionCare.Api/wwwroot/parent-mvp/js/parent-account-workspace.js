@@ -90,7 +90,7 @@
  function homePage(child, tasks) {
   if (!child) return '<section class="panel account-card"><h2>尚未綁定孩子</h2><p>請使用醫護提供的邀請碼新增孩子。</p></section>';
   const summary = EarlyCareParentClient.summarize(tasks);
-  const metadata = [child.caseCode, {MALE:"男", FEMALE:"女"}[child.sex]];
+  const metadata = [child.caseCode ? `個案代碼 ${child.caseCode}` : null, {MALE:"男", FEMALE:"女"}[child.sex]];
   const rounds = new Set(tasks.map(task => task.assignmentRound));
   if (rounds.size === 1) metadata.push(`第 ${tasks[0].assignmentRound} 輪`);
   const stats = [

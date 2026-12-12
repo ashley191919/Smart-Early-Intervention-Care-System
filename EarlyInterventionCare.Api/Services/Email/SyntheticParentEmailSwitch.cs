@@ -68,7 +68,8 @@ internal static class SyntheticParentEmailSwitch
                               join record in db.Cases on link.CaseId equals record.CaseId
                               where entry.GuardianId == GuardianId && entry.ParentUserId == parent.Id &&
                                   entry.OrganizationId == parent.OrganizationId && record.CaseId == CaseId &&
-                                  record.OrganizationId == parent.OrganizationId && record.CaseCode == "SYNTH-ACCEPTANCE-11" &&
+                                  record.OrganizationId == parent.OrganizationId &&
+                                  (record.CaseCode == "SYNTH-ACCEPTANCE-11" || record.CaseCode == "CASE-2026-011") &&
                                   link.IsPrimaryContact && link.LinkStatus == "ACTIVE" && link.BoundAtUtc != null &&
                                   link.RevokedAtUtc == null
                               select entry).SingleOrDefaultAsync() ?? throw Reject("PRIMARY_GUARDIAN");
