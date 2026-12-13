@@ -184,6 +184,7 @@
             userId: user.userId,
             username: user.username,
             displayName: typeof user.displayName === "string" && user.displayName.trim() && user.displayName.length <= 100 && !/[\x00-\x1f<>]/.test(user.displayName) ? user.displayName.trim() : null,
+            professionalType: ['DOCTOR', 'THERAPIST'].includes(user.professionalType) ? user.professionalType : null,
             role: user.role,
             permissions: Object.freeze(validPermissions ? [...new Set(user.permissions)] : [])
         });

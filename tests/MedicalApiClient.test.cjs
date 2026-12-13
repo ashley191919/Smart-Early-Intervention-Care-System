@@ -226,3 +226,8 @@ for(const code of [403,503])test('optional sensitive GET '+code+' preserves sess
  await s.auth.cookieFetch('/api/cases/20000000-0000-4000-8000-000000000001/sensitive');assert.equal(s.auth.hasPermission('case.update'),true);assert.equal(s.auth.getCurrentUser().displayName,'合成人員');
 });
 test('untrusted display name uses safe fallback',async()=>{const s=staffFixture([json({...user,displayName:'<unsafe>'})]);await tick();assert.equal(s.auth.getCurrentUser().displayName,null);});
+for(const professionalType of ['DOCTOR','THERAPIST',null,undefined,'UNKNOWN',42,{type:'DOCTOR'}])test('authenticated professional type is allowlisted without changing permissions: '+String(professionalType),async()=>{
+ const permissions=[...user.permissions,'questionnaire.result.read'];const s=staffFixture([json({...user,role:'MEDICAL_STAFF',displayName:'合成人員',professionalType,permissions})]);await tick();
+ assert.equal(s.auth.getCurrentUser().professionalType,['DOCTOR','THERAPIST'].includes(professionalType)?professionalType:null);
+ assert.equal(s.auth.getCurrentUser().role,'MEDICAL_STAFF');assert.deepEqual(Array.from(s.auth.getCurrentUser().permissions),permissions);assert.equal(s.auth.hasPermission('form.assign'),permissions.includes('form.assign'));
+});

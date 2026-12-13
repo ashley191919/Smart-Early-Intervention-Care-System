@@ -58,6 +58,7 @@
             main.append(status); return;
         }
         const value = data.detail;
+        const isCaseManager = window.StaffAuth?.getCurrentUser()?.role === "CASE_MANAGER";
         const identity = node("div", undefined, "detail-identity");
         const person = node("div", undefined, "case-person"), text = node("span");
         text.append(node("strong", value.name), node("small", "個案編號：" + value.code));
@@ -80,12 +81,13 @@
         const tabs = node("div", undefined, "detail-tabs"); tabs.setAttribute("role", "tablist"); tabs.setAttribute("aria-label", "個案詳細資料頁籤");
         const panels = [], buttons = [];
         function activate(index, focus = false) {
+            index = Number.isInteger(index) && index >= 0 && index < panels.length ? index : 0;
             selectedTab=index;
             panels.forEach((p, i) => { p.hidden = i !== index; });
             buttons.forEach((b, i) => { b.setAttribute("aria-selected", String(i === index)); b.tabIndex = i === index ? 0 : -1; b.classList.toggle("is-active", i === index); });
             if (focus) buttons[index].focus();
         }
-        const tabTitles = ["基本資料", "追蹤紀錄", "表單紀錄", "評估人員分配"];
+        const tabTitles = ["基本資料", "追蹤紀錄", "表單紀錄", ...(isCaseManager ? ["評估人員分配"] : [])];
         tabTitles.forEach((title, index) => {
             const button = node("button", title, "detail-tab"); button.type = "button"; button.id = "case-api-tab-" + index;
             button.setAttribute("role", "tab"); button.setAttribute("aria-controls", "case-api-panel-" + index);
@@ -125,30 +127,32 @@
             const actions=node('div',undefined,'detail-basic-actions');
             const edit=node('a','編輯個案','primary-button');edit.href='case-edit.html?source=api&caseId='+encodeURIComponent(value.id);actions.append(edit);panels[0].prepend(actions);
         }
-        const bindingCard = window.MedicalParentBinding?.mount(panels[0]);
-        if (window.MedicalParentBindingController && window.MedicalParentBindingCandidate) {
-            const invitationTransport = window.MedicalParentBindingCandidate.createCandidateClient({
-                allowCandidateRequests: true, cookieFetch: (...args) => window.StaffAuth.cookieFetch(...args)
-            });
-            bindingController = window.MedicalParentBindingController.attach(bindingCard, {
-                enabled: true, client: { eligibility: (id,guardianId)=>invitationTransport.eligibility(id,guardianId), status: id=>invitationTransport.status(id), async issue(...args) {
-                    try { return await invitationTransport.issue(...args); }
-                    catch (error) {
-                        // StaffAuth clears stale identity/Case on failed HTTP; keep a safe action error visible.
-                        if (!window.StaffAuth?.getCurrentUser()) {
-                            store.fail(error);
-                            const feedback = main.querySelector(".panel p");
-                            if (feedback && error instanceof window.MedicalParentBindingCandidate.CandidateError) feedback.textContent = error.message;
+        if (isCaseManager && window.MedicalParentBinding) {
+            const bindingCard = window.MedicalParentBinding.mount(panels[0]);
+            if (window.MedicalParentBindingController && window.MedicalParentBindingCandidate) {
+                const invitationTransport = window.MedicalParentBindingCandidate.createCandidateClient({
+                    allowCandidateRequests: true, cookieFetch: (...args) => window.StaffAuth.cookieFetch(...args)
+                });
+                bindingController = window.MedicalParentBindingController.attach(bindingCard, {
+                    enabled: true, client: { eligibility: (id,guardianId)=>invitationTransport.eligibility(id,guardianId), status: id=>invitationTransport.status(id), async issue(...args) {
+                        try { return await invitationTransport.issue(...args); }
+                        catch (error) {
+                            // StaffAuth clears stale identity/Case on failed HTTP; keep a safe action error visible.
+                            if (!window.StaffAuth?.getCurrentUser()) {
+                                store.fail(error);
+                                const feedback = main.querySelector(".panel p");
+                                if (feedback && error instanceof window.MedicalParentBindingCandidate.CandidateError) feedback.textContent = error.message;
+                            }
+                            throw error;
                         }
-                        throw error;
+                    } }, getContext: () => {
+                        const user = window.StaffAuth?.getCurrentUser();
+                        if (!user || user.role !== "CASE_MANAGER" || !window.StaffAuth.hasPermission("case.read")) return null;
+                        return { caseId: value.id, guardianId: value.guardianId, role: user.role,
+                            sessionKey: user.userId + ":" + sessionGeneration };
                     }
-                } }, getContext: () => {
-                    const user = window.StaffAuth?.getCurrentUser();
-                    if (!user || user.role !== "CASE_MANAGER" || !window.StaffAuth.hasPermission("case.read")) return null;
-                    return { caseId: value.id, guardianId: value.guardianId, role: user.role,
-                        sessionKey: user.userId + ":" + sessionGeneration };
-                }
-            });
+                });
+            }
         }
         const template=window.MedicalTrackingTemplate?.cloneNode(true);
         if(template){
@@ -167,7 +171,7 @@
             template.querySelector('#appointment-history-list').replaceChildren();
             panels[1].append(...template.childNodes);
         }
-        const assignmentTemplate=window.MedicalAssignmentTemplate?.cloneNode(true);
+        const assignmentTemplate=isCaseManager ? window.MedicalAssignmentTemplate?.cloneNode(true) : null;
         if(assignmentTemplate){panels[3].id='detail-panel-assignments';buttons[3].setAttribute('aria-controls',panels[3].id);panels[3].append(...assignmentTemplate.childNodes);}
 
         main.append(tabs, ...panels); activate(selectedTab);

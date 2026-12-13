@@ -78,7 +78,10 @@ internal static class HybridEmailChecks
         check(!await SyntheticParentEmailSwitch.SwitchAsync(db, apply: false) &&
             await db.Users.AnyAsync(u => u.Id == parentId && u.Email == Old11), "switch dry-run preserves account");
         db.ChangeTracker.Clear();
-        check(await SyntheticParentEmailSwitch.SwitchAsync(db, apply: true), "managed account and guardian switched");
+        await db.Cases.Where(c => c.CaseId == caseId)
+            .ExecuteUpdateAsync(update => update.SetProperty(c => c.CaseCode, "CASE-2026-011"));
+        check(await SyntheticParentEmailSwitch.SwitchAsync(db, apply: true),
+            "managed account and guardian switched with the updated acceptance case code");
         db.ChangeTracker.Clear();
         check(await db.Users.AnyAsync(u => u.Id == parentId && u.Email == Mail11 && u.EmailVerifiedAtUtc == null) &&
             await db.Guardians.AnyAsync(g => g.GuardianId == guardianId && g.ParentUserId == parentId && g.Email == Mail11) &&
