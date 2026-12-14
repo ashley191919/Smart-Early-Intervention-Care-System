@@ -71,3 +71,9 @@
 @media (min-width:801px) {
   [data-workspace-role="teacher"] .questionnaire-respondent { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
+
+/* Keep questionnaire mobile menus aligned with the workspace drawer. */
+@media (max-width:800px) {
+ .questionnaire-sidebar .role-mobile-drawer { width:100%; min-width:0; align-self:stretch; }
+ .role-workspace-shell .questionnaire-sidebar .role-mobile-drawer .nav a { min-height:48px; padding:12px; gap:8px; font-size:16px; }
+}
