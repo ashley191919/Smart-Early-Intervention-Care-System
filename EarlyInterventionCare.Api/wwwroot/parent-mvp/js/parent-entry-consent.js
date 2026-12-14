@@ -27,7 +27,6 @@
      </div>
      <section class="entry-copy" aria-labelledby="entry-data-title">
       <h3 id="entry-data-title">問卷資料使用</h3>
-      ${context.targets.length > 1 ? `<p class="entry-scope">第 ${index + 1}／${context.targets.length} 個同意範圍</p>` : ""}
       <p class="entry-document"></p>
       <label class="entry-check"><input name="dataUse" type="checkbox" required><span>我已閱讀並同意以上資料使用說明。<small>必選</small></span></label>
      </section>
@@ -39,7 +38,6 @@
      <p class="entry-error" role="alert" hidden></p>
      <div class="entry-actions"><button class="entry-primary" type="submit" disabled>確認並進入</button><button class="entry-secondary" type="button" data-exit>返回登入</button></div>
     </form>`;
-    modal.querySelector('#server-consent-title').textContent=context.document.title;
     modal.querySelector('.entry-document').textContent=context.document.content;
     serverDialog=modal;serverReject=reject;
     const finish=()=>{modal.close();modal.remove();serverDialog=null;serverReject=null;};
