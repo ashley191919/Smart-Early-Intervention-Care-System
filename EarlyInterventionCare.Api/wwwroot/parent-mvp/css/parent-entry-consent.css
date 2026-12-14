@@ -19,6 +19,6 @@
 .parent-entry-consent button:focus-visible,.parent-entry-consent input:focus-visible{outline:3px solid #476f6b;outline-offset:3px}
 @media(max-width:480px){.parent-entry-consent{padding:20px}.parent-entry-consent h2{font-size:20px}.parent-entry-consent .entry-actions button{flex:1 1 100%}}
 .parent-entry-consent .entry-document{white-space:pre-wrap}
-.parent-entry-consent .entry-version{margin-bottom:6px;color:#667772}
+.parent-entry-consent .entry-scope{margin-bottom:6px;color:#667772}
 .parent-entry-consent .entry-copy .entry-check{margin-top:12px}
 .parent-entry-consent .entry-error{color:#a23c37;margin-top:14px}
