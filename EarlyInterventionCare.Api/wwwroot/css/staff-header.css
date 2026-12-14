@@ -46,3 +46,7 @@ a.header-reminder:hover { background: #eff6f5; }
 .header-actions .staff-menu { min-width: 0; }
 .header-actions .staff-details { min-width: 0; max-width: min(18rem, 25vw); }
 .header-actions .staff-details strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Temporarily hide the inactive medical notification entry; retain the module for reactivation. */
+[data-staff-header] #staff-notification-toggle,
+[data-staff-header] #staff-notification-panel { display: none !important; }

@@ -206,6 +206,8 @@
         return notificationsUnavailable ? action + '，通知功能尚未啟用' : action + '，共 ' + bell.dataset.reminderCount + ' 項待處理提醒';
     }
     function openPanel(button, panel, focusContent = false) {
+        // Keep the inactive notification module closed, including synthetic click/keyboard events.
+        if (button === bell) return;
         // Re-evaluate local dates each time the bell opens (including after midnight).
         if (button === bell) refreshReminders();
         closePanels();
