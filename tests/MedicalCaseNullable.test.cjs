@@ -11,6 +11,14 @@ const model = require('../EarlyInterventionCare.Api/wwwroot/js/medical-case-mode
 const { records, legacyRecords } = require('./MedicalCaseFixtures.cjs');
 const { createMedicalCasePreviewServer } = require('./MedicalCasePreviewServer.cjs');
 
+test('masked legacy synthetic phone keeps the validated primary guardian identifier', () => {
+  const guardianId = '16000000-0000-4000-8000-000000000113';
+  const contact = { guardianId, isPrimaryContact: true, linkStatus: 'ACTIVE', revision: 3,
+    displayName: '林○君', relationship: 'MOTHER', phone: '0000******', email: null };
+  assert.equal(model.primaryContactView({ primaryContact: contact }).guardianId, guardianId);
+  assert.equal(model.primaryContactView({ primaryContact: { ...contact, phone: '0000unsafe' } }).guardianId, undefined);
+});
+
 test('isolated HTTP mixed legacy page and detail survive null-to-normal navigation without changing raw data', async () => {
   const server = createMedicalCasePreviewServer();
   server.listen(0, '127.0.0.1'); await once(server, 'listening');

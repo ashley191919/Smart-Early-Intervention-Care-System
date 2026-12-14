@@ -22,7 +22,8 @@
         if (!api.uuid(contact?.guardianId) || contact?.isPrimaryContact !== true || contact?.linkStatus !== "ACTIVE" ||
             !Number.isInteger(contact?.revision) || contact.revision < 0 || contact.revision > 4294967295 ||
             typeof contact !== "object" || Array.isArray(contact) || !nonblank(contact.displayName) ||
-            !own(relationshipLabels, contact.relationship) || typeof contact.phone !== "string" || !/^09[\d*＊○●]{8}$/.test(contact.phone) ||
+            !own(relationshipLabels, contact.relationship) || typeof contact.phone !== "string" ||
+            !(/^[0-9]{4}\*{6}$/.test(contact.phone) || /^09[\d*＊○●]{8}$/.test(contact.phone)) ||
             contact.email != null && (typeof contact.email !== "string" ||
                 contact.email !== "" && !validEmail(contact.email)))
             return Object.freeze({ ...absent, primaryContactState: "invalid" });
