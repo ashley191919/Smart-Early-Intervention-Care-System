@@ -20,10 +20,14 @@ public sealed class CaseGuardianService(ApplicationDbContext db, CaseAccessServi
     }
 
     private static string MaskPhone(string phone) => phone.Length == 10 ? phone[..4] + "******" : "******";
+    private static string? MaskNationalId(string? nationalId) => nationalId is null ? null :
+        CaseFieldValidation.IsValidNationalId(nationalId)
+            ? nationalId[..1] + "*******" + nationalId[^2..]
+            : "**********";
     private static GuardianDto Mask(GuardianDto guardian) => guardian with
         { DisplayName = MaskName(guardian.DisplayName), Phone = MaskPhone(guardian.Phone), Email = null };
     private static CaseDto Mask(CaseDto record) => record with
-        { ChildName = MaskName(record.ChildName), NationalId = null, Address = null,
+        { ChildName = MaskName(record.ChildName), NationalId = MaskNationalId(record.NationalId), Address = null,
             PrimaryContact = record.PrimaryContact is { } contact ? Mask(contact) : null };
     private static bool HasMask(string? value) => value?.IndexOfAny(['○', '●', '＊', '*', '•']) >= 0;
     static CaseAccessException Missing() => new("CASE_NOT_FOUND", 404, "找不到可存取的個案。");

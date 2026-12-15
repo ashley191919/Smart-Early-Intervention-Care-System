@@ -32,7 +32,7 @@ using Microsoft.IdentityModel.Tokens;
 
 internal static class TrackingApiChecks
 {
-    internal static async Task RunAsync(DbContextOptions<ApplicationDbContext> options, Action<bool, string> check, bool caseEditOnly = false, bool resultsOnly = false, bool assignmentOnly = false, bool scopeOnly = false, bool dashboardOnly = false, bool wiringOnly = false, bool searchOnly = false, bool releaseGatesOnly = false)
+    internal static async Task RunAsync(DbContextOptions<ApplicationDbContext> options, Action<bool, string> check, bool caseEditOnly = false, bool resultsOnly = false, bool assignmentOnly = false, bool scopeOnly = false, bool dashboardOnly = false, bool wiringOnly = false, bool searchOnly = false, bool releaseGatesOnly = false, bool nationalIdMaskOnly = false)
     {
         await using var db = new ApplicationDbContext(options);
         if ((await db.Database.GetAppliedMigrationsAsync()).Any())
@@ -219,7 +219,7 @@ if (assignmentOnly)
                 manager, managerRole, medicalRole, new JwtTokenService(jwt, key), check);
             return;
         }
-        if (caseEditOnly)
+        if (caseEditOnly || nationalIdMaskOnly)
         {
             var bindingPath = root + "/parent-binding-status";
             var input = new Dictionary<string, object?> { ["childName"] = "Synthetic edited child",
@@ -260,7 +260,20 @@ if (assignmentOnly)
             await db.Entry(record).ReloadAsync();
             check(updated.GetProperty("revision").GetUInt32() == 1 && record.Address == "Synthetic existing address" &&
                 updated.GetProperty("address").ValueKind == JsonValueKind.Null &&
-                updated.GetProperty("nationalId").ValueKind == JsonValueKind.Null, "omit address retains value and response shields sensitive data");
+                updated.GetProperty("nationalId").GetString() == "A*******89", "omit address retains value and response shields sensitive data");
+            var ordinaryRead = await Expect(current, HttpMethod.Get, root, 200, "ordinary case read masks national ID");
+            check(ordinaryRead.GetProperty("nationalId").GetString() == "A*******89", "ordinary case read returns partial national ID mask");
+            record.NationalId = "MALFORMED";
+            await db.SaveChangesAsync();
+            var malformedRead = await Expect(current, HttpMethod.Get, root, 200, "malformed national ID is not disclosed");
+            check(malformedRead.GetProperty("nationalId").GetString() == "**********", "malformed national ID is fully masked");
+            record.NationalId = null;
+            await db.SaveChangesAsync();
+            var missingRead = await Expect(current, HttpMethod.Get, root, 200, "missing national ID remains missing");
+            check(missingRead.GetProperty("nationalId").ValueKind == JsonValueKind.Null, "missing national ID stays null");
+            record.NationalId = "A123456789";
+            await db.SaveChangesAsync();
+            if (nationalIdMaskOnly) return;
             await Expect(current, HttpMethod.Put, root, 409, "stale case revision", input, token, "REVISION_CONFLICT");
             input["revision"] = 1;
             input["address"] = null;
