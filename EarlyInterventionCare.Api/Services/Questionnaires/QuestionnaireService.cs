@@ -18,8 +18,28 @@ public sealed class QuestionnaireService(IQuestionnaireStore store, TimeProvider
 
     private readonly QuestionnaireAnswerValidator definitionValidator = new();
 
-    public async Task<IReadOnlyList<QuestionnaireSummary>> ListAssignableAsync(CancellationToken ct) =>
-        (await store.ListAsync(ct, IsFormalVersion)).Where(form => form.Versions.Count > 0).ToArray();
+    public async Task<IReadOnlyList<QuestionnaireSummary>> ListAssignableAsync(CancellationToken ct)
+    {
+        var forms = await store.ListAsync(ct, IsFormalVersion);
+        var now = clock.GetUtcNow().UtcDateTime;
+        return forms.Where(form => form.Versions.Count > 0).Select(form => form with
+        {
+            RecommendedVersions = new[] { "PARENT", "TEACHER" }.Select(role =>
+                new QuestionnaireVersionRecommendation(role, Recommend(form.Versions.Where(v =>
+                    v.RespondentRole == role && v.VersionStatus == "PUBLISHED").ToArray(), now))).ToArray()
+        }).ToArray();
+    }
+
+    private static Guid? Recommend(QuestionnaireVersionSummary[] versions, DateTime now)
+    {
+        // Missing/future publication information could conceal the actual latest version.
+        if (versions.Length == 0 || versions.Any(v => v.PublishedAtUtc is null ||
+            v.PublishedAtUtc == default(DateTime) || v.PublishedAtUtc > now)) return null;
+        var latest = versions.Max(v => v.PublishedAtUtc);
+        var candidates = versions.Where(v => v.PublishedAtUtc == latest).ToArray();
+        // No authoritative secondary publication sequence exists; ties remain unresolved.
+        return candidates.Length == 1 ? candidates[0].QuestionnaireVersionId : null;
+    }
 
     internal bool IsFormalVersion(QuestionnaireVersion version)
     {

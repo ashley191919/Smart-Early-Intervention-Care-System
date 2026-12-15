@@ -4,6 +4,16 @@
  const canChange=(r,action)=>!locked(r)&&(action==='next'?r.assignmentRound<2147483647:action==='confirm'?r.assignmentsConfirmedAtUtc===null:action==='reopen'?r.assignmentsConfirmedAtUtc!==null:false);
  const canAssign=r=>!locked(r)&&r.assignmentsConfirmedAtUtc===null;
  const canCancel=(r,t)=>!!t&&canAssign(r)&&t.assignmentRound===r.assignmentRound&&['PENDING','IN_PROGRESS'].includes(t.taskStatus);
+ // Only a server recommendation can select a version; never infer publication order here.
+ function selectAssignableVersion(versions){
+  const published=versions.filter(v=>v?.versionStatus==='PUBLISHED');
+  const id=published[0]?.recommendedQuestionnaireVersionId;
+  if(!api.uuid(id)||published.some(v=>v.recommendedQuestionnaireVersionId!==id))return null;
+  const candidates=published.filter(v=>v.questionnaireVersionId===id);
+  if(candidates.length!==1)return null;
+  const v=candidates[0];
+  return api.uuid(v.questionnaireId)&&['PARENT','TEACHER'].includes(v.respondentRole)&&published.every(x=>x.questionnaireId===v.questionnaireId&&x.respondentRole===v.respondentRole)?v:null;
+ }
  function createClient({cookieFetch,apiClient}={}){
   async function post(caseId,suffix,body){
    if(!api.uuid(caseId)||typeof cookieFetch!=='function')throw new api.MedicalApiError(400,'INVALID_INPUT');
@@ -65,5 +75,5 @@
   }
   return {load,mutate,snapshot,clear,canManage:manager};
  }
- return Object.freeze({canChange,canAssign,canCancel,createClient,createFlow});
+ return Object.freeze({canChange,canAssign,canCancel,selectAssignableVersion,createClient,createFlow});
 });

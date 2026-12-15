@@ -2,14 +2,14 @@
 <html lang="zh-Hant">
 <head>
 <script src="/js/medical-config.js" defer></script>
-<script src="/js/medical-api.js?v=20261210-assign-ui" defer></script>
+<script src="/js/medical-api.js?v=20261215-recommendation" defer></script>
 <script src="/js/medical-case-model.js" defer></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="早療智慧動態照護系統指派表單">
     <title>指派表單｜早療智慧動態照護系統</title>
     <link rel="stylesheet" href="css/staff-dashboard.css">
-    <link rel="stylesheet" href="css/form-assign.css?v=20261210-required-ui">
+    <link rel="stylesheet" href="css/form-assign.css?v=20261215-assignment-final">
     <link rel="stylesheet" href="css/case-detail.css?v=20261208-final">
     <link rel="stylesheet" href="css/staff-header.css">
 <link rel="stylesheet" href="/css/system-demo.css?v=20261011-login-spacing5"><script src="/js/system-demo-ui.js?v=20261011-product1" defer></script>
@@ -119,15 +119,6 @@
                         </fieldset>
                     </section>
 
-                    <section class="panel assign-section" aria-labelledby="assign-deadline-title">
-                        <div class="panel-heading"><h2 id="assign-deadline-title"><label for="assignmentDeadline">填寫期限</label></h2></div>
-                        <div class="assign-deadline-field">
-                            <div class="assign-date-wrap"><input id="assignmentDeadline" name="deadline" class="assign-date-control" type="date" disabled aria-describedby="assign-deadline-hint assign-deadline-error"><svg class="assign-calendar-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14v16H5zM8 3v4m8-4v4M5 10h14"/></svg></div>
-                            <p id="assign-deadline-hint" class="assign-helper">填寫期限目前無法設定，待正式功能接線後開放；此日期不影響教師授權。</p>
-                            <p id="assign-deadline-error" class="assign-error" role="status" aria-live="polite" hidden></p>
-                        </div>
-                    </section>
-
                     <p id="assign-feedback" class="assign-feedback" role="status" aria-live="polite" aria-atomic="true" hidden></p>
                     <div class="assign-actions">
                         <a class="assign-secondary-button" href="case-detail.html">取消</a>
@@ -139,8 +130,8 @@
         </div>
     </div>
     <script src="js/staff-auth.js?v=20261208-final" defer></script>
-    <script src="js/medical-assessment-rounds.js?v=20261210-records-ui" defer></script>
-    <script src="js/medical-assessment-rounds-controller.js?v=20261210-required-ui" defer></script>
+    <script src="js/medical-assessment-rounds.js?v=20261215-recommendation" defer></script>
+    <script src="js/medical-assessment-rounds-controller.js?v=20261215-assignment-final" defer></script>
     <script src="js/form-assign.js?v=20261210-assign-ui" defer></script>
     <script src="js/staff-header.js?v=20261011-product1" defer></script>
 </body>

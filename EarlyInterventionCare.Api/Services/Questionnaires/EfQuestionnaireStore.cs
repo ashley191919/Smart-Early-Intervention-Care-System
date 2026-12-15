@@ -18,7 +18,8 @@ public sealed class EfQuestionnaireStore(ApplicationDbContext db) : IQuestionnai
         if (includeVersion is not null) versions = versions.Where(includeVersion).ToList();
         return forms.Select(q => new QuestionnaireSummary(q.QuestionnaireId, q.QuestionnaireCode, q.Title,
             versions.Where(v => v.QuestionnaireId == q.QuestionnaireId).Select(v =>
-                new QuestionnaireVersionSummary(v.QuestionnaireVersionId, v.RespondentRole, v.VersionNumber, v.VersionStatus)).ToArray())).ToArray();
+                new QuestionnaireVersionSummary(v.QuestionnaireVersionId, v.RespondentRole, v.VersionNumber, v.VersionStatus)
+                { PublishedAtUtc = v.PublishedAtUtc is { } published ? DateTime.SpecifyKind(published, DateTimeKind.Utc) : null }).ToArray())).ToArray();
     }
 
     public Task<bool> CaseExistsAsync(Guid caseId, CancellationToken ct) => db.Cases.AsNoTracking().AnyAsync(c => c.CaseId == caseId, ct);

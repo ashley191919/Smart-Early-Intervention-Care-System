@@ -10,13 +10,22 @@ const forms=[{questionnaireId:qid(20),title:'SNAP-IV 評量表',versions:[{quest
 // They do not establish the clinical roles or availability of real questionnaires.
 forms.splice(0,forms.length,forms[1],forms[2],forms[3],forms[0],forms[4]);
 async function setup(browser,viewport,permissions=base.all,options={}){
- const x=await base.setup(browser,viewport,permissions);x.tasks.splice(0);const catalog=structuredClone(forms);if(options.long)catalog[0].title='兒童發展與日常生活觀察問卷'.repeat(12);
+ const x=await base.setup(browser,viewport,permissions);x.tasks.splice(0);const catalog=structuredClone(options.catalog||forms);if(options.long)catalog[0].title='兒童發展與日常生活觀察問卷'.repeat(12);
+ if(options.allRoles)for(const [i,form]of catalog.entries())for(const role of ['PARENT','TEACHER'])if(!form.versions.some(v=>v.respondentRole===role))form.versions.push({questionnaireVersionId:vid(100+i*2+(role==='TEACHER'?1:0)),respondentRole:role,versionNumber:'fixture-role-1',versionStatus:'PUBLISHED'});
  if(options.multiversion)catalog.find(f=>f.questionnaireId===qid(20)).versions.push({...catalog.find(f=>f.questionnaireId===qid(20)).versions[0],questionnaireVersionId:vid(25),versionNumber:'2.0'});
  if(options.duplicate)x.tasks.push({...require('./MedicalTaskFixtures.cjs').tasks[3],questionnaireId:qid(20),questionnaireVersionId:vid(20),respondentRole:'PARENT',assignmentRound:2});
  if(options.role)await x.page.route('**/api/auth/me',r=>r.fulfill({contentType:'application/json',body:JSON.stringify({userId:qid(99),username:'隔離人員',role:options.role,permissions})}));
- await x.page.route('**/questionnaire-versions',r=>r.fulfill({contentType:'application/json',body:JSON.stringify(catalog)}));
+ await x.page.route('**/questionnaire-versions',r=>r.fulfill({contentType:'application/json',body:JSON.stringify(catalog.map(form=>({...form,recommendedVersions:form.recommendedVersions??['PARENT','TEACHER'].map(role=>{const candidates=form.versions.filter(v=>v.respondentRole===role&&v.versionStatus==='PUBLISHED');const chosen=options.recommendedLatest&&form.questionnaireId===qid(20)&&role==='PARENT'?candidates.find(v=>v.questionnaireVersionId===vid(25)):candidates.length===1?candidates[0]:null;return {respondentRole:role,questionnaireVersionId:chosen?.questionnaireVersionId??null};})})))}));
  if(options.confirmed)await x.page.route('**/tasks/completion',r=>r.fulfill({contentType:'application/json',body:JSON.stringify({...x.completion(),currentRound:{...x.current(),assignmentsConfirmedAtUtc:'2026-12-08T00:00:00Z'}})}));
- const posts=[];let failure=0;
+ const posts=[];let failure=0,batchSequence=200;
+ await x.page.route('**/tasks/batch',async r=>{
+  const req=r.request(),items=req.postDataJSON().items;posts.push({items,headers:req.headers()});const json=(body,status)=>r.fulfill({status,contentType:'application/json',body:JSON.stringify(body)});
+  if(failure)return json({code:'ASSIGNMENT_EXISTS'},failure);
+  if(!permissions.includes('form.assign')||options.role&&options.role!=='CASE_MANAGER'||req.headers()['x-earlycare-csrf']!=='isolated-final-csrf')return json({},403);
+  if(!Array.isArray(items)||!items.length||items.length>50||x.current().assignmentsConfirmedAtUtc)return json({},409);
+  const keys=new Set(),selected=[];for(const item of items){const form=catalog.find(f=>f.versions.some(v=>v.questionnaireVersionId===item.questionnaireVersionId)),v=form?.versions.find(v=>v.questionnaireVersionId===item.questionnaireVersionId),key=form?.questionnaireId+':'+item.respondentRole;if(!v||v.versionStatus!=='PUBLISHED'||v.respondentRole!==item.respondentRole||item.isRequired!==true||item.assignmentRound!==x.current().assignmentRound||keys.has(key)||x.tasks.some(t=>t.questionnaireId===form.questionnaireId&&t.respondentRole===item.respondentRole&&t.assignmentRound===item.assignmentRound))return json({},409);keys.add(key);selected.push({form,v,item});}
+  const result=selected.map(({form,v,item})=>{const task={...require('./MedicalTaskFixtures.cjs').tasks[0],...item,caseId:x.id,taskId:'80000000-0000-4000-8000-'+String(++batchSequence).padStart(12,'0'),questionnaireId:form.questionnaireId,questionnaireTitle:form.title,versionNumber:v.versionNumber,taskStatus:'PENDING',submittedAtUtc:null};x.tasks.push(task);return {taskId:task.taskId,questionnaireVersionId:task.questionnaireVersionId,respondentRole:task.respondentRole,assignmentRound:task.assignmentRound,taskStatus:task.taskStatus};});return json({replayed:false,items:result},201);
+ });
  await x.page.route('**/tasks',async r=>{
   const req=r.request();if(req.method()==='GET')return r.fallback();const body=req.postDataJSON();posts.push({body,headers:req.headers()});
   if(failure)return r.fulfill({status:failure,contentType:'application/json',body:JSON.stringify({code:'ASSIGNMENT_EXISTS'})});

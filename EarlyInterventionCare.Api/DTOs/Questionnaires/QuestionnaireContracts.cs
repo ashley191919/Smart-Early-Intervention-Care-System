@@ -27,9 +27,16 @@ public sealed record AssignedQuestionnaire(Guid TaskId, Guid QuestionnaireVersio
 public sealed record AssignQuestionnaireBatchResponse(bool Replayed, IReadOnlyList<AssignedQuestionnaire> Items);
 
 public sealed record QuestionnaireVersionSummary(Guid QuestionnaireVersionId, string RespondentRole,
-    string VersionNumber, string VersionStatus);
+    string VersionNumber, string VersionStatus)
+{
+    public DateTime? PublishedAtUtc { get; init; }
+}
 public sealed record QuestionnaireSummary(Guid QuestionnaireId, string QuestionnaireCode, string Title,
-    IReadOnlyList<QuestionnaireVersionSummary> Versions);
+    IReadOnlyList<QuestionnaireVersionSummary> Versions)
+{
+    public IReadOnlyList<QuestionnaireVersionRecommendation> RecommendedVersions { get; init; } = [];
+}
+public sealed record QuestionnaireVersionRecommendation(string RespondentRole, Guid? QuestionnaireVersionId);
 public sealed record CaseTaskResponse(Guid TaskId, Guid CaseId, Guid QuestionnaireId,
     Guid QuestionnaireVersionId, string QuestionnaireTitle, string VersionNumber, string RespondentRole,
     uint AssignmentRound, bool IsRequired, string TaskStatus, DateTime CreatedAtUtc,

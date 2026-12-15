@@ -216,7 +216,9 @@
                     for (const version of form.versions) {
                         if (!version || !uuid(version.questionnaireVersionId) || !text(version.versionNumber) ||
                             !["PARENT", "TEACHER"].includes(version.respondentRole) || version.versionStatus !== "PUBLISHED") invalid();
-                        versions.push({ ...version, questionnaireId: form.questionnaireId, questionnaireTitle: form.title });
+                        const recommendations=Array.isArray(form.recommendedVersions)?form.recommendedVersions.filter(r=>r?.respondentRole===version.respondentRole):[];
+                        const recommendedId=recommendations.length===1&&uuid(recommendations[0].questionnaireVersionId)?recommendations[0].questionnaireVersionId:null;
+                        versions.push({ ...version, questionnaireId: form.questionnaireId, questionnaireTitle: form.title, recommendedQuestionnaireVersionId:recommendedId });
                     }
                 }
                 return unique(versions, "questionnaireVersionId");

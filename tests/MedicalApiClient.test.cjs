@@ -231,3 +231,14 @@ for(const professionalType of ['DOCTOR','THERAPIST',null,undefined,'UNKNOWN',42,
  assert.equal(s.auth.getCurrentUser().professionalType,['DOCTOR','THERAPIST'].includes(professionalType)?professionalType:null);
  assert.equal(s.auth.getCurrentUser().role,'MEDICAL_STAFF');assert.deepEqual(Array.from(s.auth.getCurrentUser().permissions),permissions);assert.equal(s.auth.hasPermission('form.assign'),permissions.includes('form.assign'));
 });
+
+test('catalog recommendation is additive and cannot invent membership or role',async()=>{
+ const v={questionnaireVersionId:ids.version,respondentRole:'PARENT',versionNumber:'1',versionStatus:'PUBLISHED'},form={questionnaireId:ids.questionnaire,title:'Synthetic',versions:[v],recommendedVersions:[{respondentRole:'PARENT',questionnaireVersionId:ids.version}]};
+ const client=body=>api.createClient({cookieFetch:async()=>Response.json(body)});
+ assert.equal((await client([form]).questionnaireVersions(ids.case))[0].recommendedQuestionnaireVersionId,ids.version);
+ assert.equal((await client([{...form,recommendedVersions:undefined}]).questionnaireVersions(ids.case))[0].recommendedQuestionnaireVersionId,null);
+ assert.equal((await client([{...form,recommendedVersions:[...form.recommendedVersions,...form.recommendedVersions]}]).questionnaireVersions(ids.case))[0].recommendedQuestionnaireVersionId,null);
+ const model=require('../EarlyInterventionCare.Api/wwwroot/js/medical-assessment-rounds.js');
+ for(const pointer of [ids.other,ids.questionnaire])assert.equal(model.selectAssignableVersion(await client([{...form,recommendedVersions:[{respondentRole:'PARENT',questionnaireVersionId:pointer}]}]).questionnaireVersions(ids.case)),null);
+ assert.equal(model.selectAssignableVersion(await client([{...form,recommendedVersions:[{respondentRole:'TEACHER',questionnaireVersionId:ids.version}]}]).questionnaireVersions(ids.case)),null);
+});

@@ -8,13 +8,11 @@
   for(const selector of ['.assign-demo-note','#assign-invitation-demo'])doc.querySelector(selector)?.remove();
   doc.getElementById('assign-selection-hint').textContent='同一份問卷可同時勾選家長與幼兒園教師，兩者為不同填答項目。';
   const roundValue=node('p',undefined,'assign-round-info');group.querySelector('legend').after(roundValue);
-  const deadline=doc.getElementById('assignmentDeadline');deadline.disabled=true;deadline.required=false;deadline.value='';
-  doc.querySelector('#assign-deadline-title label').textContent='填寫期限';
-  doc.getElementById('assign-deadline-hint').textContent='不設定填寫期限。';
   const retry=node('button','重試查詢','assign-secondary-button');retry.type='button';retry.hidden=true;status.after(retry);
   const feedback=doc.getElementById('assign-feedback');
   const flow=rounds.createFlow({client,getContext,onChange:render,includeHistory:false});
   const eligible=(v,data)=>win.MedicalApi.uuid(v.questionnaireId)&&v.versionStatus==='PUBLISHED'&&!data.tasks.some(t=>t.assignmentRound===data.completion.currentRound?.assignmentRound&&t.questionnaireId===v.questionnaireId&&t.respondentRole===v.respondentRole);
+  const automatic=(v,data)=>eligible(v,data)&&rounds.selectAssignableVersion(data.versions.filter(x=>x.questionnaireId===v.questionnaireId&&x.respondentRole===v.respondentRole))?.questionnaireVersionId===v.questionnaireVersionId;
   function counts(){
    const values=[...selections.values()];doc.getElementById('assign-selected-count').textContent='已選擇 '+values.length+' 份問卷';
    for(const [id,role] of [['assign-parent-count','PARENT'],['assign-teacher-count','TEACHER']])doc.getElementById(id).textContent=roleName(role)+'：'+values.filter(v=>v.version.respondentRole===role).length+' 份';
@@ -25,7 +23,7 @@
    if(disposed)return;const data=state.data,current=data?.completion.currentRound,write=state.phase==='ready'&&flow.canManage()&&rounds.canAssign(current);
    status.hidden=!state.message;status.textContent=state.message||'';retry.hidden=state.phase!=='error';form.hidden=summary.hidden=!data;
    if(!data){selections.clear();list.replaceChildren();summary.querySelectorAll('dd').forEach(n=>n.replaceChildren());counts();return;}
-   for(const [id,item] of selections)if(!data.versions.some(v=>v.questionnaireVersionId===id&&eligible(v,data)))selections.delete(id);
+   for(const [id,item] of selections)if(!data.versions.some(v=>v.questionnaireVersionId===id&&automatic(v,data)))selections.delete(id);
    roundValue.textContent=current?'目前評估輪次：第 '+current.assignmentRound+' 輪 · '+(!flow.canManage()?'無指派權限':rounds.canAssign(current)?'可新增指派':'目前不可新增指派'):'未提供目前評估輪次，目前不可新增指派。';
    const dd=summary.querySelectorAll('dd'),chars=Array.from(data.detail.childName.trim()),person=node('span',undefined,'case-person');
    person.append(node('span',chars[0]||'—','case-avatar'),node('strong',chars.length<2?'○':chars[0]+'○'.repeat(Math.max(1,chars.length-2))+(chars.length>2?chars.at(-1):'')));dd[0].replaceChildren(person);dd[1].textContent=data.detail.caseCode;
@@ -36,14 +34,12 @@
     const row=node('article',undefined,'assign-form-row'),name=node('h3',versions[0].questionnaireTitle,'assign-form-name');row.append(name);
     for(const role of ['PARENT','TEACHER']){
      const cell=node('div',undefined,'assign-role-cell'),items=versions.filter(v=>v.respondentRole===role);
-     if(!items.length){const label=node('label',undefined,'assign-role-option'),box=node('input');box.type='checkbox';box.disabled=true;box.setAttribute('aria-label',name.textContent+' '+roleName(role));label.append(box,node('span',roleName(role),'assign-role-label'));cell.append(label,node('small','未提供適用版本','assign-option-hint'));}
-     for(const v of items){
-      const id=v.questionnaireVersionId,item=selections.get(id),reason=!win.MedicalApi.uuid(v.questionnaireId)?'缺少問卷識別資料':!eligible(v,data)?'本輪已指派（含已取消任務）':!flow.canManage()?'無指派權限':!rounds.canAssign(current)?'本輪不可新增指派':'';
-      const label=node('label',undefined,'assign-role-option'),box=node('input');box.type='checkbox';box.name='assignmentItems';box.value=id;box.checked=!!item;box.disabled=!write||!!reason;box.setAttribute('aria-label',name.textContent+' '+roleName(role)+' 版本 '+v.versionNumber);
-      label.append(box,node('span',roleName(role),'assign-role-label'));cell.append(label,node('small','版本 '+v.versionNumber,'assign-option-hint'));
-      if(reason)cell.append(node('small',reason,'assign-option-hint'));
-      box.addEventListener('change',()=>{if(box.disabled)return;if(box.checked){for(const [key,selected] of selections)if(selected.version.questionnaireId===v.questionnaireId&&selected.version.respondentRole===role)selections.delete(key);selections.set(id,{version:v});}else selections.delete(id);render();Array.from(list.querySelectorAll('input[name="assignmentItems"]')).find(n=>n.value===id)?.focus({preventScroll:true});});
-     }
+     const v=rounds.selectAssignableVersion(items),id=v?.questionnaireVersionId;
+     const reason=!items.length?'未提供適用版本':!v?'目前無法確認適用版本':!eligible(v,data)?'本輪已指派（含已取消任務）':!flow.canManage()?'無指派權限':!rounds.canAssign(current)?'本輪不可新增指派':'';
+     const label=node('label',undefined,'assign-role-option'),box=node('input');box.type='checkbox';box.name='assignmentItems';box.value=id||'';box.checked=!!id&&selections.has(id);box.disabled=!write||!!reason;box.setAttribute('aria-label',name.textContent+' '+roleName(role));
+     label.append(box,node('span',roleName(role),'assign-role-label'));cell.append(label);
+     if(reason)cell.append(node('small',reason,'assign-option-hint'));
+     box.addEventListener('change',()=>{if(box.disabled||!v)return;if(box.checked)selections.set(id,{version:v});else selections.delete(id);render();Array.from(list.querySelectorAll('input[name="assignmentItems"]')).find(n=>n.value===id)?.focus({preventScroll:true});});
      row.append(cell);
     }
     if(versions.some(v=>selections.has(v.questionnaireVersionId)))row.classList.add('is-selected');list.append(row);
@@ -51,7 +47,7 @@
    if(!forms.size)list.append(node('p','目前沒有可指派的正式問卷版本。','assign-helper'));counts();
   }
   const submit=async e=>{e.preventDefault();const state=flow.snapshot();if(state.phase!=='ready'||!flow.canManage()||!rounds.canAssign(state.data?.completion.currentRound))return;
-   const selected=[...selections.values()].filter(item=>state.data.versions.some(v=>v.questionnaireVersionId===item.version.questionnaireVersionId&&eligible(v,state.data)));
+   const selected=[...selections.values()].filter(item=>state.data.versions.some(v=>v.questionnaireVersionId===item.version.questionnaireVersionId&&automatic(v,state.data)));
    if(!selected.length||selected.length>50){counts();return;}const result=await flow.mutate('assign',{versions:selected.map(x=>x.version)});
    if(result.lastConfirmed){selections.clear();render(result);status.hidden=false;status.textContent=result.phase==='ready'?'已指派表單。':'已指派表單，但重新查詢失敗，請重試查核。';}
   };
