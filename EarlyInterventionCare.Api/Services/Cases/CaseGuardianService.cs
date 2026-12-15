@@ -33,10 +33,24 @@ public sealed class CaseGuardianService(ApplicationDbContext db, CaseAccessServi
         var at = email.LastIndexOf('@');
         return at > 0 && at < email.Length - 1 ? email[..1] + "***@" + email[(at + 1)..] : null;
     }
+    private static readonly string[] TaiwanCities =
+    [
+        "臺北市", "台北市", "新北市", "桃園市", "臺中市", "台中市", "臺南市", "台南市", "高雄市",
+        "基隆市", "新竹市", "嘉義市", "新竹縣", "苗栗縣", "彰化縣", "南投縣", "雲林縣",
+        "嘉義縣", "屏東縣", "宜蘭縣", "花蓮縣", "臺東縣", "台東縣", "澎湖縣", "金門縣", "連江縣"
+    ];
+    private static string? MaskAddress(string? address)
+    {
+        if (string.IsNullOrWhiteSpace(address)) return null;
+        var value = address.Trim();
+        if (value.Any(char.IsControl)) return "********";
+        var city = TaiwanCities.FirstOrDefault(city => value.StartsWith(city, StringComparison.Ordinal));
+        return city is null ? "********" : city + "********";
+    }
     private static GuardianDto Mask(GuardianDto guardian) => guardian with
         { DisplayName = MaskName(guardian.DisplayName), Phone = MaskPhone(guardian.Phone), Email = MaskEmail(guardian.Email) };
     private static CaseDto Mask(CaseDto record) => record with
-        { ChildName = MaskName(record.ChildName), NationalId = MaskNationalId(record.NationalId), Address = null,
+        { ChildName = MaskName(record.ChildName), NationalId = MaskNationalId(record.NationalId), Address = MaskAddress(record.Address),
             PrimaryContact = record.PrimaryContact is { } contact ? Mask(contact) : null };
     private static bool HasMask(string? value) => value?.IndexOfAny(['○', '●', '＊', '*', '•']) >= 0;
     static CaseAccessException Missing() => new("CASE_NOT_FOUND", 404, "找不到可存取的個案。");
