@@ -15,7 +15,8 @@ internal static class StructuredFormsFixture
         var now = DateTime.UtcNow;
         if (!await db.Cases.AnyAsync(c => c.CaseId == CoreDevelopmentSeed.CaseId))
             db.Cases.Add(new() { CaseId = CoreDevelopmentSeed.CaseId, OrganizationId = organization, CaseCode = "CASE-DEMO-001", ChildName = "合成教師填答孩子", BirthDate = new(2022, 1, 1), Sex = "UNKNOWN", CaseStatus = "WAITING_FORM", CreatedAtUtc = now, UpdatedAtUtc = now });
-        foreach (var file in Directory.GetFiles("EarlyInterventionCare.Api/wwwroot/forms", "*.json").Where(x => !x.EndsWith("catalog.json")))
+        foreach (var file in Directory.GetFiles("EarlyInterventionCare.Api/wwwroot/forms", "*.json")
+            .Where(x => !x.EndsWith("catalog.json") && !x.EndsWith("_technical.json")))
         {
             var snapshot = await File.ReadAllTextAsync(file);
             using var document = JsonDocument.Parse(snapshot); var root = document.RootElement;

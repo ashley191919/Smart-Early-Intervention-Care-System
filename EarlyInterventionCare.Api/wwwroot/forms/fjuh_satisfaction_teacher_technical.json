@@ -1,0 +1,39 @@
+{
+  "schemaVersion": "forms-v2",
+  "questionnaireCode": "FJUH_SATISFACTION",
+  "title": "家長服務滿意度調查｜教師合成技術驗收版",
+  "respondentRole": "TEACHER",
+  "versionNumber": "dual-role-tech-v1",
+  "sourceReference": "合成技術驗收用；非院方核定問卷",
+  "isDevelopment": false,
+  "instructions": "僅驗證雙角色指派、暫存、提交與匯出技術流程。題目不是臨床量表，不得用於評估或正式問卷填答。",
+  "questions": [
+    {
+      "questionId": "FJUH_SATISFACTION_TEACHER_TECH_001",
+      "order": 1,
+      "section": "合成技術驗收",
+      "text": "請確認本次為幼兒園教師角色的合成測試填答。",
+      "type": "singleChoice",
+      "required": true,
+      "options": [
+        {
+          "value": "CONFIRMED",
+          "label": "確認合成測試"
+        },
+        {
+          "value": "REVIEW",
+          "label": "需再確認"
+        }
+      ]
+    },
+    {
+      "questionId": "FJUH_SATISFACTION_TEACHER_TECH_002",
+      "order": 2,
+      "section": "合成技術驗收",
+      "text": "請輸入不含個人資料的合成觀察文字。",
+      "type": "textarea",
+      "required": true,
+      "maxLength": 400
+    }
+  ]
+}

@@ -12,13 +12,18 @@ internal static class SyntheticQuestionnaireImport
 {
     internal const string Command = "--import-synthetic-questionnaire-versions";
     private const string PreviewSchema = "earlycare_three_way_v2_acceptance_synthetic";
-    private static readonly Dictionary<string, (string File, string Role)> Allowed = new(StringComparer.Ordinal)
+    private static readonly Dictionary<(string Code, string Role), string> Allowed = new()
     {
-        ["SNAP_IV"] = ("snap_iv.json", "PARENT"),
-        ["CLANCY"] = ("clancy.json", "PARENT"),
-        ["FJUH_INTAKE"] = ("fjuh_intake.json", "PARENT"),
-        ["FJUH_SATISFACTION"] = ("fjuh_satisfaction.json", "PARENT"),
-        ["FJUH_SCHOOL"] = ("fjuh_school.json", "TEACHER")
+        [("SNAP_IV", "PARENT")] = "snap_iv.json",
+        [("SNAP_IV", "TEACHER")] = "snap_iv_teacher_technical.json",
+        [("CLANCY", "PARENT")] = "clancy.json",
+        [("CLANCY", "TEACHER")] = "clancy_teacher_technical.json",
+        [("FJUH_INTAKE", "PARENT")] = "fjuh_intake.json",
+        [("FJUH_INTAKE", "TEACHER")] = "fjuh_intake_teacher_technical.json",
+        [("FJUH_SATISFACTION", "PARENT")] = "fjuh_satisfaction.json",
+        [("FJUH_SATISFACTION", "TEACHER")] = "fjuh_satisfaction_teacher_technical.json",
+        [("FJUH_SCHOOL", "PARENT")] = "fjuh_school_parent_technical.json",
+        [("FJUH_SCHOOL", "TEACHER")] = "fjuh_school.json"
     };
 
     internal static async Task<int> RunAsync(string[] args)
@@ -79,7 +84,7 @@ internal static class SyntheticQuestionnaireImport
         if (catalog.Count != Allowed.Count)
             throw new InvalidOperationException("IMPORT_CATALOG_MISMATCH");
 
-        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var seen = new HashSet<(string Code, string Role)>();
         var validator = new QuestionnaireService(new EfQuestionnaireStore(db), TimeProvider.System);
         var now = DateTime.UtcNow;
         var created = 0;
@@ -87,8 +92,9 @@ internal static class SyntheticQuestionnaireImport
         foreach (var item in catalog)
         {
             var code = item?["code"]?.GetValue<string>() ?? "";
-            if (!Allowed.TryGetValue(code, out var allowed) || !seen.Add(code) ||
-                item?["file"]?.GetValue<string>() != allowed.File || item?["role"]?.GetValue<string>() != allowed.Role)
+            var role = item?["role"]?.GetValue<string>() ?? "";
+            if (!Allowed.TryGetValue((code, role), out var file) || !seen.Add((code, role)) ||
+                item?["file"]?.GetValue<string>() != file)
                 throw new InvalidOperationException("IMPORT_CATALOG_MISMATCH");
 
             var title = item["title"]?.GetValue<string>();
@@ -98,10 +104,10 @@ internal static class SyntheticQuestionnaireImport
                 sourceVersion.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not ('.' or '-' or '_')))
                 throw new InvalidOperationException("IMPORT_VERSION_METADATA");
 
-            var snapshot = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(directory, allowed.File)))!.AsObject();
+            var snapshot = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(directory, file)))!.AsObject();
             if (snapshot["schemaVersion"]?.GetValue<string>() != "forms-v2" ||
                 snapshot["questionnaireCode"]?.GetValue<string>() != code ||
-                snapshot["respondentRole"]?.GetValue<string>() != allowed.Role ||
+                snapshot["respondentRole"]?.GetValue<string>() != role ||
                 snapshot["versionNumber"]?.GetValue<string>() != sourceVersion ||
                 snapshot["title"]?.GetValue<string>() != title ||
                 snapshot["questions"]?.AsArray().Count != item["questionCount"]?.GetValue<int>() ||
@@ -109,13 +115,14 @@ internal static class SyntheticQuestionnaireImport
                 throw new InvalidOperationException("IMPORT_SNAPSHOT_MISMATCH");
 
             snapshot["syntheticAcceptanceOnly"] = true;
-            var questionnaire = await db.Questionnaires.SingleOrDefaultAsync(row => row.QuestionnaireCode == code);
+            var questionnaire = db.Questionnaires.Local.SingleOrDefault(row => row.QuestionnaireCode == code)
+                ?? await db.Questionnaires.SingleOrDefaultAsync(row => row.QuestionnaireCode == code);
             if (questionnaire is not null && questionnaire.QuestionnaireCode != code)
                 throw new InvalidOperationException("IMPORT_QUESTIONNAIRE_CODE_CONFLICT");
             var version = new QuestionnaireVersion
             {
                 QuestionnaireVersionId = Guid.NewGuid(), QuestionnaireId = questionnaire?.QuestionnaireId ?? Guid.NewGuid(),
-                RespondentRole = allowed.Role, VersionNumber = "synth-" + sourceVersion, VersionStatus = "PUBLISHED",
+                RespondentRole = role, VersionNumber = "synth-" + sourceVersion, VersionStatus = "PUBLISHED",
                 DefinitionSnapshot = snapshot.ToJsonString(), CreatedAtUtc = now, PublishedAtUtc = now
             };
             if (!validator.IsFormalVersion(version))

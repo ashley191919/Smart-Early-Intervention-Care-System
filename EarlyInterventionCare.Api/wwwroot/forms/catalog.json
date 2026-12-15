@@ -38,5 +38,45 @@
     "file": "fjuh_school.json",
     "version": "20260930",
     "questionCount": 63
+  },
+  {
+    "code": "SNAP_IV",
+    "title": "SNAP-IV｜教師合成技術驗收版",
+    "role": "TEACHER",
+    "file": "snap_iv_teacher_technical.json",
+    "version": "dual-role-tech-v1",
+    "questionCount": 2
+  },
+  {
+    "code": "CLANCY",
+    "title": "克氏行為量表｜教師合成技術驗收版",
+    "role": "TEACHER",
+    "file": "clancy_teacher_technical.json",
+    "version": "dual-role-tech-v1",
+    "questionCount": 2
+  },
+  {
+    "code": "FJUH_INTAKE",
+    "title": "早療評估個案基本資料｜教師合成技術驗收版",
+    "role": "TEACHER",
+    "file": "fjuh_intake_teacher_technical.json",
+    "version": "dual-role-tech-v1",
+    "questionCount": 2
+  },
+  {
+    "code": "FJUH_SATISFACTION",
+    "title": "家長服務滿意度調查｜教師合成技術驗收版",
+    "role": "TEACHER",
+    "file": "fjuh_satisfaction_teacher_technical.json",
+    "version": "dual-role-tech-v1",
+    "questionCount": 2
+  },
+  {
+    "code": "FJUH_SCHOOL",
+    "title": "自編學校行為問卷｜家長合成技術驗收版",
+    "role": "PARENT",
+    "file": "fjuh_school_parent_technical.json",
+    "version": "dual-role-tech-v1",
+    "questionCount": 2
   }
 ]

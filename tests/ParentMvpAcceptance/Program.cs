@@ -60,6 +60,7 @@ var threeParty = args.Contains("--three-party-flow") || args.Contains("--dynamic
 var medicalEntry = threeParty || args.Contains("--medical-entry");
 var sameCaseTeacherTask = Guid.Empty;
 var installForms = args.Contains("--forms");
+var dualRoleFlow = args.Contains("--dual-role-flow-only");
 var mysqlPort = v2 ? V2DatabaseGuard.Port : uint.Parse(Environment.GetEnvironmentVariable("EARLYCARE_PARENT_ACCEPTANCE_MYSQL_PORT") ?? "33376");
 var httpsPort = v2 ? 5395 : int.Parse(Environment.GetEnvironmentVariable("EARLYCARE_PARENT_ACCEPTANCE_HTTPS_PORT") ?? "5395");
 if (!v2 && mysqlPort is not (33376 or 33377 or 33378) || httpsPort is not (5395 or 5396 or 5397)) throw new InvalidOperationException("Only owned test ports are allowed.");
@@ -313,7 +314,7 @@ if (realMail)
 }
 else builder.Services.AddSingleton<IParentOtpDelivery>(delivery);
 AddAcceptanceControllerDependencies(builder.Services);
-builder.Services.Configure<ParentMvpOptions>(o => { o.Enabled = true; o.UseDynamicQuestionnaireTasks = medicalEntry || teacherInvitationOnly; o.TeacherTaskIds = formTasks.TryGetValue("FJUH_SCHOOL_PARENT",out var teacherTask) ? [teacherTask] : []; o.SyntheticEmail = "parent@example.invalid"; o.DeliveryMode = realMail ? "Smtp" : "Synthetic"; o.ApprovedEmail = realMail ? loginEmail : ""; o.OtpHmacKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)); o.TaskId = formTasks.TryGetValue("SNAP_IV", out var primaryFormTask) ? primaryFormTask : ids.Task; o.AdditionalTaskIds = formTasks.Where(x => x.Key != "FJUH_SCHOOL").Select(x => x.Value).ToArray(); });
+builder.Services.Configure<ParentMvpOptions>(o => { o.Enabled = true; o.UseDynamicQuestionnaireTasks = medicalEntry || teacherInvitationOnly || dualRoleFlow; o.TeacherTaskIds = formTasks.TryGetValue("FJUH_SCHOOL_PARENT",out var teacherTask) ? [teacherTask] : []; o.SyntheticEmail = "parent@example.invalid"; o.DeliveryMode = realMail ? "Smtp" : "Synthetic"; o.ApprovedEmail = realMail ? loginEmail : ""; o.OtpHmacKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)); o.TaskId = formTasks.TryGetValue("SNAP_IV", out var primaryFormTask) ? primaryFormTask : ids.Task; o.AdditionalTaskIds = formTasks.Where(x => x.Key != "FJUH_SCHOOL").Select(x => x.Value).ToArray(); });
 builder.Services.Configure<ParentModuleOptions>(o => { o.ConsentEnabled = true; o.DocumentVersionId = ids.Document; o.ScopeCode = "CASE"; });
 if (installForms && !v2)
     builder.Services.AddScoped<TeacherWorkspaceService>();
@@ -357,6 +358,11 @@ if (args.Contains("--structured-checks"))
     await Expect(formLogin, 200, "structured forms synthetic Email OTP login");
     As((await Body(formLogin)).GetProperty("accessToken").GetString());
     await StructuredFormsChecks.Run(app.Services, client, modelOptions, ids, formTasks, Check, includeDevelopmentSchool: !v2);
+    Finish(); return;
+}
+if (dualRoleFlow)
+{
+    await DualRoleFlowChecks.RunAsync(app.Services, client, modelOptions, ids, delivery, Check);
     Finish(); return;
 }
 MedicalEntryResult? medical = null;
@@ -537,6 +543,10 @@ static void AddAcceptanceControllerDependencies(IServiceCollection services)
     services.AddStaffCaseOperations();
     services.AddStaffQuestionnaireResults();
     services.AddScoped<EarlyInterventionCare.Api.Services.Workflow.EfCaseStatusWorkflowStore>();
+    services.AddScoped<EarlyInterventionCare.Api.Services.Workflow.ICaseStatusWorkflowStore>(sp =>
+        sp.GetRequiredService<EarlyInterventionCare.Api.Services.Workflow.EfCaseStatusWorkflowStore>());
+    services.AddScoped<EarlyInterventionCare.Api.Services.Workflow.ICaseStatusWorkflowService,
+        EarlyInterventionCare.Api.Services.Workflow.CaseStatusWorkflowService>();
     services.AddScoped<AssessmentRoundService>();
     services.AddScoped<EarlyInterventionCare.Api.Services.Cases.ICaseRelationshipSource,
         EarlyInterventionCare.Api.Services.Assignments.EfAssessmentCaseRelationshipSource>();
