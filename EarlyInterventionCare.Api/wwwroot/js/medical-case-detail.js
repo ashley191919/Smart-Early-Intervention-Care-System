@@ -5,7 +5,7 @@
     if (!main) return;
     const model = window.MedicalCases, route = window.MedicalCaseMode;
     let taskView = null, bindingController = null, trackingControllers = [], selectedTab = new URLSearchParams(location.search).get('tab')==='forms'?2:0;
-    let sessionGeneration = 0,statusController=null;
+    let sessionGeneration = 0,statusController=null,sensitiveView=null;
     let clearingPermissions = false;
     const client = window.MedicalApi.createClient();
     const taskStore = window.MedicalTasks.createStore(window.MedicalTasks.createApiAdapter(client), {
@@ -36,6 +36,7 @@
     }
     function render(data) {
         bindingController?.dispose(); bindingController = null;
+        sensitiveView?.dispose(); sensitiveView=null;
         trackingControllers.forEach(c=>c.dispose());trackingControllers=[];statusController=null;
         taskView?.dispose();taskView = null;
         if (clearingPermissions) taskStore.clearData();
@@ -110,7 +111,7 @@
                 if(!id)return;
                 const field=group.querySelector('dd'),masked=node('span',content,'detail-sensitive-value');masked.id=id;
                 field.classList.add('detail-sensitive-field');field.replaceChildren(masked);
-                // No reveal contract: only the existing masked view model reaches this component.
+                // Disclosure is attached below with the existing audited endpoint.
                 const toggle=node('button',undefined,'detail-sensitive-toggle');toggle.type='button';toggle.disabled=true;
                 toggle.setAttribute('aria-label','查看'+label+'（目前不可用）');toggle.setAttribute('aria-pressed','false');
                 toggle.setAttribute('aria-controls',id);toggle.setAttribute('aria-describedby','detail-basic-sensitive-note');
@@ -122,7 +123,10 @@
         basic.append(basicCard("兒童基本資料", [["姓名", value.name], ["性別", value.sex], ["出生日期", value.birthDate], ["身分證字號", value.nationalId,'detail-national-id'], ["聯絡地址", value.address,'detail-address',true]]),
             basicCard("家長／主要聯絡人", [["聯絡人姓名", value.contactName], ["與兒童關係", value.relationship], ["手機號碼", value.phone,'detail-phone'], ["電子郵件", value.email,'detail-email']]));
         panels[0].append(basic);
-        const sensitiveNote=node('p','目前未提供完整資料查閱授權，敏感欄位僅顯示遮罩。','detail-basic-sensitive-note');sensitiveNote.id='detail-basic-sensitive-note';panels[0].append(sensitiveNote);
+        const sensitiveNote=node('p','敏感資料預設隱匿；具權限者可按眼睛查閱，再次點擊恢復隱匿。','detail-basic-sensitive-note');sensitiveNote.id='detail-basic-sensitive-note';panels[0].append(sensitiveNote);
+        sensitiveView=window.MedicalSensitiveView.attach(panels[0],{caseId:value.id,guardianId:value.guardianId,
+            getContext:()=>{const u=window.StaffAuth?.getCurrentUser();return u?{caseId:value.id,userId:u.userId,role:u.role,permissions:u.permissions,generation:sessionGeneration}:null;},
+            cookieFetch:(...args)=>window.StaffAuth.cookieFetch(...args)});
         if(window.StaffAuth?.getCurrentUser()?.role==='CASE_MANAGER'&&window.StaffAuth.hasPermission('case.update')){
             const actions=node('div',undefined,'detail-basic-actions');
             const edit=node('a','編輯個案','primary-button');edit.href='case-edit.html?source=api&caseId='+encodeURIComponent(value.id);actions.append(edit);panels[0].prepend(actions);
@@ -246,6 +250,7 @@
     document.addEventListener('medical-case-data-changed',loadTasks);
     document.addEventListener("staff-permissions-changed", () => {
         sessionGeneration++;
+        sensitiveView?.dispose();sensitiveView=null;
         trackingControllers.forEach(c=>c.dispose());trackingControllers=[];statusController=null;
         bindingController?.refresh();
         if (!window.StaffAuth?.getCurrentUser()) {
@@ -253,5 +258,5 @@
             try { const phase=window.StaffAuth?.getPermissionState();if(phase==='pending')store.clearData();else store.fail({status:phase==='forbidden'?403:phase==='expired'?401:503}); } finally { clearingPermissions = false; }
         }
     });
-    window.addEventListener("pagehide", () => store.invalidate());
+    window.addEventListener("pagehide", () => {sensitiveView?.dispose();sensitiveView=null;store.invalidate();});
 })();
