@@ -39,6 +39,7 @@
     }
     function maskNationalId(value) {
         if (value == null || !value.trim() || value === "未提供") return "未提供";
+        if (/^[A-Z]\*{7}\d{2}$/.test(value) || /^\*+$/.test(value)) return value;
         return /^[A-Z]\d{9}$/.test(value) || /^[A-Z]\d{2}\*{7}$/.test(value) ? value.slice(0, 3) + "*******" : "已遮罩";
     }
     function maskAddress(value) {

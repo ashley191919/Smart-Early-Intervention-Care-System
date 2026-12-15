@@ -3,7 +3,7 @@
 const {chromium}=require(process.env.MEDICAL_PLAYWRIGHT_MODULE||'playwright'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path'),fixture=require('./MedicalBasicTabFixture.cjs');
 const root=path.resolve(__dirname,'../EarlyInterventionCare.Api/wwwroot'),origin='https://acceptance.invalid';let passed=0;
 const check=(v,label)=>{assert.ok(v,label);passed++;};
-async function setup(browser,actor={},viewport={width:1440,height:900},failure=0){
+async function setup(browser,actor={},viewport={width:1440,height:900},failure=0,ordinaryNationalId=null){
  const context=await browser.newContext({viewport}),page=await context.newPage(),f=fixture.create(),errors=[];let reads=0,release=null;
  page.setDefaultTimeout(6000);page.on('pageerror',e=>{errors.push('pageerror');console.log('Page error '+e.name);});
  f.permissions.push('case.sensitive.read');
@@ -13,7 +13,7 @@ async function setup(browser,actor={},viewport={width:1440,height:900},failure=0
   if(u.pathname==='/api/auth/me'){const r=f.respond(u.pathname).body;return send({...r,...actor,permissions:f.permissions});}
   if(u.pathname.endsWith('/invitation-eligibility'))return send({canIssue:false,reason:'ALREADY_BOUND',activeInvitationExpiresAtUtc:null});
   if(u.pathname.endsWith('/sensitive')){reads++;if(failure==='delay')await new Promise(resolve=>release=resolve);return send(failure==='empty'?{...f.record,nationalId:null}:f.record,typeof failure==='number'&&failure?failure:200);}
-  const r=f.respond(u.pathname,req.method());if(u.pathname==='/api/cases/'+f.record.caseId)r.body={...r.body,nationalId:null,address:null,primaryContact:{...r.body.primaryContact,email:null,phone:'0912******'}};
+  const r=f.respond(u.pathname,req.method());if(u.pathname==='/api/cases/'+f.record.caseId)r.body={...r.body,nationalId:ordinaryNationalId,address:null,primaryContact:{...r.body.primaryContact,email:null,phone:'0912******'}};
   return send(r.body,r.status);
  }
  try{const file=path.resolve(root,'.'+u.pathname);if(!file.startsWith(root+path.sep))throw Error();return route.fulfill({body:await fs.readFile(file),contentType:{'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png'}[path.extname(file)]||'application/octet-stream'});}catch{return route.fulfill({status:404});}});
@@ -27,6 +27,13 @@ async function setup(browser,actor={},viewport={width:1440,height:900},failure=0
    const button=p.locator('#'+id).locator('..').locator('button');await button.click();await p.waitForLoadState('networkidle');await p.waitForFunction(id=>document.getElementById(id).parentElement.querySelector('button').getAttribute('aria-pressed')==='true',id);check(await p.locator('#'+id).innerText()===expected,'requested field disclosed');check(await p.locator('.detail-sensitive-toggle[aria-pressed=true]').count()===1,'only requested field disclosed');await button.click();check(!(await p.locator('html').innerText()).includes(expected),'hide removes raw value');
   }else{check(await p.locator('.detail-sensitive-toggle:disabled').count()===4,'clinical roles cannot disclose even with synthetic permission');check(x.reads()===0,'clinical roles no disclosure request');}
   check(await p.evaluate(()=>localStorage.length===0&&sessionStorage.length===0),'no browser storage');check(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'document width');check(await p.locator('main').evaluate(e=>e.scrollWidth<=e.clientWidth+1&&e.scrollHeight>=e.clientHeight),'main scroll bounds');check(x.errors.length===0,'no browser errors');await p.setViewportSize({width:1280,height:720});await x.context.close();
+ }
+ for(const actor of [{role:'CASE_MANAGER'},{role:'MEDICAL_STAFF',professionalType:'DOCTOR'},{role:'MEDICAL_STAFF',professionalType:'THERAPIST'}])for(const [input,expected]of [['A*******89','A*******89'],['**********','**********'],['A123456789','A12*******'],[null,'已隱匿（資料狀態未確認）'],['','已隱匿（資料狀態未確認）'],['A******789','已遮罩']]){
+  const x=await setup(browser,actor,undefined,0,input),p=x.page,field=p.locator('#detail-national-id'),button=field.locator('..').locator('button');
+  check(await field.innerText()===expected,'ordinary mask safely rendered');check(x.reads()===0,'ordinary display never calls sensitive API');
+  if(actor.role==='CASE_MANAGER'){await button.click();await p.waitForFunction(()=>document.querySelector('#detail-national-id').parentElement.querySelector('button').getAttribute('aria-pressed')==='true');check(await field.innerText()===x.f.record.nationalId,'authorized explicit disclosure preserved');await button.click();check(await field.innerText()===expected,'hide restores safe ordinary mask');}
+  else check(await button.isDisabled(),'clinical disclosure remains disabled');
+  check(await p.evaluate(()=>localStorage.length===0&&sessionStorage.length===0),'no storage of raw values');check(x.errors.length===0,'no browser errors');await p.setViewportSize({width:1280,height:720});await x.context.close();
  }
  for(const failure of [403,503,'empty']){const x=await setup(browser,{},undefined,failure);await x.page.locator('#detail-national-id').locator('..').locator('button').click();await x.page.waitForFunction(()=>!document.querySelector('#detail-national-id').parentElement.querySelector('button').disabled);check(await x.page.locator('#detail-national-id').innerText()===(failure===403?'無查閱權限':failure===503?'查詢失敗，請重試':'未提供'),'failure and authoritative null distinct');await x.context.close();}
  const x=await setup(browser,{},undefined,'delay');await x.page.locator('#detail-national-id').locator('..').locator('button').click();await x.page.waitForFunction(()=>document.querySelector('#detail-national-id').textContent==='查詢中…');await x.page.evaluate(()=>window.dispatchEvent(new Event('pagehide')));x.release();await x.page.waitForLoadState('networkidle');check(!(await x.page.locator('html').innerText()).includes(x.f.record.nationalId),'late response after page exit discarded');await x.context.close();
