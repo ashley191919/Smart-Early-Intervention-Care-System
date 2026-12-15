@@ -22,7 +22,8 @@ internal static class MedicalCaseReadScopeChecks
             QualifiedEvaluator = true };
         db.Add(profile);
         var guardian = new GuardianContact { GuardianId = Guid.NewGuid(), OrganizationId = manager.OrganizationId,
-            DisplayName = "Synthetic guardian", Phone = "0900000001", CreatedAtUtc = now, UpdatedAtUtc = now };
+            DisplayName = "Synthetic guardian", Phone = "0900000001", Email = "sample.guardian@example.invalid",
+            CreatedAtUtc = now, UpdatedAtUtc = now };
         db.Guardians.Add(guardian);
         db.CaseGuardians.Add(new CaseGuardian { CaseId = caseId, GuardianId = guardian.GuardianId,
             Relationship = "GUARDIAN", IsPrimaryContact = true, CreatedAtUtc = now });
@@ -70,7 +71,9 @@ internal static class MedicalCaseReadScopeChecks
             "manager list contains exactly the same-tenant cases");
         await Get(managerClient, Case(another.CaseId), 200, "manager can view unassigned same-tenant detail");
         await Get(managerClient, Case(foreignCaseId), 404, "manager foreign case concealed");
-        await Get(managerClient, "/api/guardians", 200, "manager case.read permits existing tenant contact directory");
+        var directory = await Get(managerClient, "/api/guardians", 200, "manager case.read permits existing tenant contact directory");
+        check(directory.EnumerateArray().Single().GetProperty("email").GetString() == "s***@example.invalid",
+            "ordinary guardian directory returns only partial email mask");
         await Get(medicalClient, "/api/guardians", 403, "medical staff cannot list tenant-wide contacts");
         var firstPage = await Get(medicalClient, "/api/cases?page=1&pageSize=1", 200, "qualified evaluator first page");
         var secondPage = await Get(medicalClient, "/api/cases?page=2&pageSize=1", 200, "qualified evaluator second page");
@@ -79,6 +82,8 @@ internal static class MedicalCaseReadScopeChecks
         var detail = await Get(medicalClient, current, 200, "qualified evaluator assigned case detail");
         check(detail.GetProperty("primaryContact").GetProperty("guardianId").GetGuid() == guardian.GuardianId,
             "case detail retains scoped primary Guardian DTO");
+        check(detail.GetProperty("primaryContact").GetProperty("email").GetString() == "s***@example.invalid",
+            "ordinary case detail returns only partial guardian email mask");
         await Get(medicalClient, Case(another.CaseId), 404, "unassigned direct case ID concealed");
         await Get(medicalClient, Case(foreignCaseId), 404, "foreign direct case ID concealed");
         await Get(medicalClient, current + "/tasks", 403, "case.read does not confer task access");

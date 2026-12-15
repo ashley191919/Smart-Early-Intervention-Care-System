@@ -24,8 +24,17 @@ public sealed class CaseGuardianService(ApplicationDbContext db, CaseAccessServi
         CaseFieldValidation.IsValidNationalId(nationalId)
             ? nationalId[..1] + "*******" + nationalId[^2..]
             : "**********";
+    private static string? MaskEmail(string? email)
+    {
+        if (string.IsNullOrWhiteSpace(email) || email.Length > 254 || email.Contains('*') ||
+            email.Any(char.IsControl) || !MailAddress.TryCreate(email, out var parsed) ||
+            parsed.DisplayName.Length != 0 || !string.Equals(parsed.Address, email, StringComparison.Ordinal))
+            return null;
+        var at = email.LastIndexOf('@');
+        return at > 0 && at < email.Length - 1 ? email[..1] + "***@" + email[(at + 1)..] : null;
+    }
     private static GuardianDto Mask(GuardianDto guardian) => guardian with
-        { DisplayName = MaskName(guardian.DisplayName), Phone = MaskPhone(guardian.Phone), Email = null };
+        { DisplayName = MaskName(guardian.DisplayName), Phone = MaskPhone(guardian.Phone), Email = MaskEmail(guardian.Email) };
     private static CaseDto Mask(CaseDto record) => record with
         { ChildName = MaskName(record.ChildName), NationalId = MaskNationalId(record.NationalId), Address = null,
             PrimaryContact = record.PrimaryContact is { } contact ? Mask(contact) : null };
@@ -116,7 +125,7 @@ public sealed class CaseGuardianService(ApplicationDbContext db, CaseAccessServi
                 guardian.GuardianId, guardian.DisplayName, guardian.Phone, guardian.Email, guardian.Revision))
             .ToListAsync(ct);
         return rows.Select(row => row with { DisplayName = MaskName(row.DisplayName),
-            Phone = MaskPhone(row.Phone), Email = null }).ToArray();
+            Phone = MaskPhone(row.Phone), Email = MaskEmail(row.Email) }).ToArray();
     }
 
     public async Task<CaseDto> CreateAsync(CaseActor actor, CaseCreateInput input, CancellationToken ct = default)
