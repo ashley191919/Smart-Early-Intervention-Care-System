@@ -39,12 +39,12 @@
     }
     function maskNationalId(value) {
         if (value == null || !value.trim() || value === "未提供") return "未提供";
+        if (/^[A-Z]\*{7}\d{2}$/.test(value) || /^\*+$/.test(value)) return value;
         return /^[A-Z]\d{9}$/.test(value) || /^[A-Z]\d{2}\*{7}$/.test(value) ? value.slice(0, 3) + "*******" : "已遮罩";
     }
     function maskAddress(value) {
         if (value == null || !value.trim() || value === "未提供") return "未提供";
-        const city = value.match(/^([^\s]{2}[市縣])/);
-        return city ? city[1] + "○○區○○路" : "已遮罩";
+        return /^(?:(?:臺北市|台北市|新北市|桃園市|臺中市|台中市|臺南市|台南市|高雄市|基隆市|新竹市|嘉義市|新竹縣|苗栗縣|彰化縣|南投縣|雲林縣|嘉義縣|屏東縣|宜蘭縣|花蓮縣|臺東縣|台東縣|澎湖縣|金門縣|連江縣))?\*{8}$/.test(value) ? value : "已遮罩";
     }
     function caseDto(value) {
         if (!value || !uuid(value.caseId) || !text(value.caseCode) || !text(value.childName) ||

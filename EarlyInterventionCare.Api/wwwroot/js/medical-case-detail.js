@@ -84,6 +84,7 @@
         const panels = [], buttons = [];
         function activate(index, focus = false) {
             index = Number.isInteger(index) && index >= 0 && index < panels.length ? index : 0;
+            if (index !== 0) sensitiveView?.clear();
             selectedTab=index;
             panels.forEach((p, i) => { p.hidden = i !== index; });
             buttons.forEach((b, i) => { b.setAttribute("aria-selected", String(i === index)); b.tabIndex = i === index ? 0 : -1; b.classList.toggle("is-active", i === index); });

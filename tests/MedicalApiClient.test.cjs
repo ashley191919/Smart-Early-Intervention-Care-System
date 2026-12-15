@@ -72,7 +72,7 @@ test('transport rejects external, traversing and Demo paths without any network 
 
 test('Case consumes fixed eleven-field DTO with masking; Task still strips answers', async () => {
   const f = fixture([json([caseRecord]), json(caseRecord), json([{ ...task, answers: ['private'], observation: 'private' }])]);
-  const list = await f.client.cases(); assert.equal(list.length, 1); assert.equal(list[0].nationalId, 'A12*******'); assert.equal(list[0].address, '新北市○○區○○路');
+  const list = await f.client.cases(); assert.equal(list.length, 1); assert.equal(list[0].nationalId, 'A12*******'); assert.equal(list[0].address, '已遮罩');
   assert.equal(list[0].childName, '虛○○○○兒');
   assert.equal((await f.client.caseDetail(ids.case)).caseId, ids.case);
   const tasks = await f.client.tasks(ids.case); assert.equal(tasks[0].taskStatus, 'SUBMITTED'); assert.equal('answers' in tasks[0], false); assert.equal('observation' in tasks[0], false);

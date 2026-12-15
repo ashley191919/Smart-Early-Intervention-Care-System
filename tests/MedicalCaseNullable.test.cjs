@@ -34,7 +34,7 @@ test('isolated HTTP mixed legacy page and detail survive null-to-normal navigati
       await store.detail(record.caseId);
       const state = store.snapshot(); assert.equal(state.phase, 'ready'); assert.equal(state.detail.id, record.caseId);
       assert.equal(state.detail.nationalId, record.nationalId === null ? '未提供' : 'A12*******');
-      assert.equal(state.detail.address, record.address === null ? '未提供' : '新北市○○區○○路');
+      assert.equal(state.detail.address, record.address === null ? '未提供' : '已遮罩');
       assert.equal(state.detail.revision, record.revision);
     }
     assert.deepEqual(await (await fetch(origin + '/api/cases')).json(), records);

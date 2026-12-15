@@ -40,7 +40,7 @@
   const hidden=()=>{if(doc.hidden)clear();};
   for(const name of ['staff-permissions-changed','medical-case-context-changed'])doc.addEventListener(name,clear);
   doc.addEventListener('visibilitychange',hidden);win.addEventListener('pagehide',clear);
-  return {dispose(){clear();disposed=true;states.forEach(s=>s.button.removeEventListener('click',s.click));for(const name of ['staff-permissions-changed','medical-case-context-changed'])doc.removeEventListener(name,clear);doc.removeEventListener('visibilitychange',hidden);win.removeEventListener('pagehide',clear);}};
+  return {clear,dispose(){clear();disposed=true;states.forEach(s=>s.button.removeEventListener('click',s.click));for(const name of ['staff-permissions-changed','medical-case-context-changed'])doc.removeEventListener(name,clear);doc.removeEventListener('visibilitychange',hidden);win.removeEventListener('pagehide',clear);}};
  }
  return Object.freeze({attach});
 });

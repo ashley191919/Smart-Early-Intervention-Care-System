@@ -1,0 +1,23 @@
+"use strict";
+// Synthetic values only; assertion failures never print source field contents.
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const api=require('../EarlyInterventionCare.Api/wwwroot/js/medical-api.js'),model=require('../EarlyInterventionCare.Api/wwwroot/js/medical-case-model.js'),edit=require('../EarlyInterventionCare.Api/wwwroot/js/medical-case-edit-api.js');
+const {record}=require('./MedicalBasicTabFixture.cjs').create();
+const ordinary={...record,nationalId:'A*******89',address:'新北市********',primaryContact:{...record.primaryContact,phone:'0912******',email:'s***@example.invalid'}};
+const cities=['臺北市','台北市','新北市','桃園市','臺中市','台中市','臺南市','台南市','高雄市','基隆市','新竹市','嘉義市','新竹縣','苗栗縣','彰化縣','南投縣','雲林縣','嘉義縣','屏東縣','宜蘭縣','花蓮縣','臺東縣','台東縣','澎湖縣','金門縣','連江縣'];
+for(const city of cities)test('backend address city mask '+city,()=>{const x={...ordinary,address:city+'********'};assert.ok(api.caseDto(x).address===x.address);assert.ok(model.toViewModel(x).address===x.address);});
+for(const [label,input,expected]of [['all stars','********','********'],['null',null,'未提供'],['omitted',undefined,'未提供'],['empty','','未提供'],['whitespace','   ','未提供'],['raw synthetic address','新北市虛構路1號','已遮罩'],['unrecognized raw address','Synthetic street 1','已遮罩'],['short mask','新北市*******','已遮罩'],['mixed digits','新北市*******1','已遮罩'],['unrecognized city','虛構市********','已遮罩'],['markup','<b>********</b>','已遮罩']])test('address safe handling '+label,()=>{assert.ok(api.caseDto({...ordinary,address:input}).address===expected);});
+test('four masks remain intact and email does not invalidate contact',()=>{
+ const x=model.toViewModel(ordinary);assert.ok(x.nationalId==='A*******89');assert.ok(x.address===ordinary.address);assert.ok(x.email===ordinary.primaryContact.email);assert.ok(x.phone===ordinary.primaryContact.phone);assert.ok(x.primaryContactState==='provided');assert.ok(x.guardianId===ordinary.primaryContact.guardianId);
+ const normalized=api.caseDto(api.caseDto(ordinary));assert.ok(normalized.address===ordinary.address&&normalized.nationalId===ordinary.nationalId);
+});
+for(const email of [null,'','s***@example.invalid','*very***@example.invalid'])test('contact phone survives supported email value '+(email==null?'null':email===''?'empty':'masked'),()=>{const x=model.toViewModel({...ordinary,primaryContact:{...ordinary.primaryContact,email}});assert.ok(x.primaryContactState==='provided');assert.ok(x.phone===ordinary.primaryContact.phone);});
+test('malformed contact remains fail closed',()=>{const x=model.toViewModel({...ordinary,primaryContact:{...ordinary.primaryContact,email:'invalid-email'}});assert.ok(x.primaryContactState==='invalid');assert.ok(x.phone==='未提供');});
+function client(failure=0){const calls=[];return {calls,value:edit.createClient({allowCandidateRequests:true,cookieFetch:async(url,options)=>{calls.push({url,options});if(url.endsWith('/sensitive'))return new Response(JSON.stringify(record),{status:failure||200,headers:{'Content-Type':'application/json'}});if(url.endsWith('/parent-binding-status'))return new Response(JSON.stringify({caseId:record.caseId,bindingStatus:'UNBOUND'}),{headers:{'Content-Type':'application/json'}});return new Response(JSON.stringify(ordinary),{headers:{'Content-Type':'application/json'}});}})};}
+test('edit rejects masked values before any PUT',async()=>{
+ const f=client();for(const address of [ordinary.address,'********'])await assert.rejects(f.value.save(record.caseId,{childName:'合成資料',birthDate:record.birthDate,sex:record.sex,revision:record.revision,address}),e=>e.status===400);
+ for(const [key,value]of [['phone',ordinary.primaryContact.phone],['email',ordinary.primaryContact.email],['displayName','合○成']])await assert.rejects(f.value.savePrimaryContact(record.caseId,{caseRevision:record.revision,guardianRevision:record.primaryContact.revision,relationship:'MOTHER',[key]:value}),e=>e.status===400);
+ assert.ok(f.calls.length===0,'no masked writes');
+});
+test('edit uses authorized raw source and keeps national ID masked',async()=>{const f=client(),x=await f.value.load(record.caseId);assert.ok(x.sensitiveAvailable);assert.ok(x.address===record.address);assert.ok(x.contact.phone===record.primaryContact.phone&&x.contact.email===record.primaryContact.email);assert.ok(x.nationalId!==record.nationalId);});
+test('sensitive denial disables basic editing and preserves ordinary masks',async()=>{const f=client(403),x=await f.value.load(record.caseId);assert.ok(!x.sensitiveAvailable&&!x.identityEditable);assert.ok(x.address===ordinary.address);assert.ok(x.primaryContact.phone===ordinary.primaryContact.phone&&x.primaryContact.email===ordinary.primaryContact.email);});
