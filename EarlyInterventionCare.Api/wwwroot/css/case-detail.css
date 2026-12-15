@@ -336,3 +336,6 @@
  .medical-form-records td::before { content:attr(data-label); display:block; margin-bottom:5px; color:var(--text-secondary); font-size:11px; }
  .medical-form-records .records-row-actions { flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px 16px; }
 }
+
+[data-case-source="api"] .detail-summary-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+@media(max-width:700px) { [data-case-source="api"] .detail-summary-grid { grid-template-columns:minmax(0,1fr); } }

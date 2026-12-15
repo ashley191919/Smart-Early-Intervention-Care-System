@@ -9,6 +9,7 @@
     const clearSearch = panel.querySelector("#cases-search-clear");
     const filters = panel.querySelector(".cases-filters");
     const sort = panel.querySelector("#cases-sort");
+    sort.options[0].textContent="最近更新（新到舊）";
     const list = panel.querySelector("#cases-list");
     const range = panel.querySelector("#cases-range");
     const pagination = panel.querySelector("#cases-pagination");
@@ -46,7 +47,7 @@
         person.append(avatar, node("strong", item.name));
         const first = cell(); first.append(person);
         const status = cell(); status.append(node("span", apiMode ? labels[model.category(item.status)] : item.statusLabel || labels[item.status], "status-badge status-" + (item.statusClass || item.status)));
-        const priority = cell();
+        const priority = cell();priority.dataset.casePriorityUi="";priority.hidden=true;
         const showPriority = !apiMode && item.priority === "high" && state.status !== "completed";
         priority.append(node("span", apiMode ? model.missing : showPriority ? "優先" : "—",
             showPriority ? "priority-badge priority-high" : "priority-normal"));

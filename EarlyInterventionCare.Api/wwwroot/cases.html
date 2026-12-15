@@ -10,7 +10,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="早療智慧動態照護系統醫療人員個案管理列表">
     <title>早療個案管理｜早療智慧動態照護系統</title>
-    <link rel="stylesheet" href="css/staff-dashboard.css?v=20261023-medical-case-demo2">
+    <link rel="stylesheet" href="css/staff-dashboard.css?v=20261215-acceptance">
     <link rel="stylesheet" href="css/cases.css?v=20261210-list-ui">
     <link rel="stylesheet" href="css/staff-header.css">
 <link rel="stylesheet" href="/css/system-demo.css?v=20261011-login-spacing5"><script src="/js/system-demo-ui.js?v=20261024-case-read1" defer></script>
@@ -109,13 +109,13 @@
                     <div class="cases-read-actions"><label for="cases-sort">排序</label><select id="cases-sort"><option value="default">優先程度／最近更新</option><option value="newest">最近更新（新到舊）</option><option value="oldest">最近更新（舊到新）</option><option value="code">個案編號</option></select><small id="cases-scope" hidden>排序僅調整目前頁面</small></div>
                     <div class="table-wrap cases-table-wrap" role="region" aria-label="個案資料表" tabindex="0">
                         <table class="cases-table">
-                            <caption class="sr-only">早療個案姓名、編號、處理狀態、優先程度、聯絡人與最近更新時間</caption>
+                            <caption class="sr-only">早療個案姓名、編號、處理狀態、聯絡人與最近更新時間</caption>
                             <thead>
                                 <tr>
                                     <th scope="col">個案</th>
                                     <th scope="col">個案編號</th>
                                     <th scope="col">處理狀態</th>
-                                    <th scope="col">優先程度</th>
+                                    <th scope="col" data-case-priority-ui hidden>優先程度</th>
                                     <th scope="col">聯絡人</th>
                                     <th scope="col">最近更新</th>
                                     <th scope="col">操作</th>
@@ -137,7 +137,7 @@
         </div>
     </div>
     <script src="js/staff-auth.js?v=20261207-official" defer></script>
-    <script src="js/cases.js?v=20261210-list-ui" defer></script>
+    <script src="js/cases.js?v=20261215-acceptance" defer></script>
     <script src="js/staff-header.js?v=20261024-case-read1" defer></script>
 </body>
 </html>

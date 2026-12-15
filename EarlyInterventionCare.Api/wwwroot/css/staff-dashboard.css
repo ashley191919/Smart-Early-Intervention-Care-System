@@ -322,3 +322,6 @@ tbody tr:last-child td { border-bottom: 0; }
     .todo-pagination { margin-top: 8px; justify-content: flex-start; }
     .todo-item { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Case priority has no formal read/write contract. Follow-up task priority is independent. */
+[data-case-priority-ui] { display:none !important; }

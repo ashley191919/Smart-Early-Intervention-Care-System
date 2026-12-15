@@ -68,7 +68,7 @@
      details.append(node('h3',r.title),dates);
      const actions=node('div',undefined,'todo-actions'),badges=node('div',undefined,'todo-badges has-reminder-badge');
      badges.append(node('span',({'pending-contact':'待聯繫','in-progress':'進行中',completed:'已完成'})[category(r.caseStatus)],'todo-case-status'));
-     const priority=node('span','—','todo-normal-priority');priority.setAttribute('aria-label','優先程度：一般');badges.append(priority);
+     const priority=node('span','—','todo-normal-priority');priority.dataset.casePriorityUi='';priority.hidden=true;priority.setAttribute('aria-label','優先程度：一般');badges.append(priority);
      // Use the supplied follow-up dueDate only; never derive questionnaire deadlines.
      const deadline=node('span',r.dueDate?r.dueDate.replaceAll('-','/'):'—','todo-deadline-unavailable');deadline.setAttribute('aria-label',r.dueDate?'預計完成日期：'+r.dueDate:'期限未提供');badges.append(deadline);
      const link=node('a','查看個案','text-button');link.href='case-detail.html?source=api&caseId='+r.caseId;link.setAttribute('aria-label','查看個案：'+(hasName?name+' ':'')+r.caseCode);

@@ -6,3 +6,5 @@
 .case-edit-content .permission-hint { overflow-wrap: anywhere; }
 
 .case-edit-content .create-field-helper { overflow-wrap:anywhere; }
+
+.create-fields-grid:has(> [data-case-priority-ui]) { grid-template-columns:minmax(0,1fr); }

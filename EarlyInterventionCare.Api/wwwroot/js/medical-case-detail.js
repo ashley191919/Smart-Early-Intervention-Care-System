@@ -76,6 +76,7 @@
             ['表單完成進度',model.missing,'當輪必要問卷完成情形','clipboard','icon-teal']
         ].forEach(([label,content,hint,symbol,color]) => {
             const card=node('article',undefined,'summary-card detail-summary-card'),body=node('div');
+            if(label==='優先程度'){card.dataset.casePriorityUi='';card.hidden=true;}
             body.append(node('p',label),node('strong',content),node('small',hint));card.append(icon(symbol,color),body);summary.append(card);
         });
         main.append(summary);

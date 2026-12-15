@@ -9,3 +9,9 @@
 隔離 Chrome：MedicalSensitiveAcceptanceBrowser.cjs，146 checks 通過；1440×900、390×844；個管師、醫師、治療師；預設無敏感查詢、逐欄揭露/隱匿、403/503/明確缺值、離頁晚回應、儲存及寬度檢查。每個 viewport 測試後恢復 1280×720。無 5191 連線或共享資料寫入。報告不含明碼。
 
 5191 的實際授權、稽核落庫、資料內容及人工操作留待部署後使用者驗收；不以合成回應代替。
+
+## 個案優先程度暫時隱藏
+
+保留個案 priority 控制器、欄位及 view-model，使用 data-case-priority-ui 隱藏 Dashboard 中性標記、清單欄位、詳細上方資訊卡、編輯頁完整欄位（含星號）。清單排序文字改為最近更新，正式 API 本來就依最近更新排序。新增頁原本沒有 priority 欄位。上方資訊卡收為兩欄，編輯管理區收為單欄；窄版單欄。後續待辦 priority 控制、選項及讀寫完全保留。資產版本更新避免沿用快取。
+
+MedicalPriorityAcceptanceBrowser.cjs：324 checks 通過，三角色、1440×900／390×844、五個頁面；Dashboard 正式提醒保留、通知鈴鐺仍隱藏、個案 priority 無可見入口、待辦 priority 選項保留，文件及主內容無橫向溢出。全為隔離合成 GET，無共享資料寫入。
