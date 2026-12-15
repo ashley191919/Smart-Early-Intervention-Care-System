@@ -166,6 +166,9 @@
             trackingSummary.querySelector('.panel-heading p').textContent='聯絡、預約與表單進度分開呈現。';
             trackingSummary.querySelectorAll('dd').forEach(field=>field.textContent=model.missing);
             trackingSummary.querySelectorAll('[data-contact-status],[data-appointment-status]').forEach(field=>{field.removeAttribute('data-contact-status');field.removeAttribute('data-appointment-status');});
+            trackingSummary.querySelectorAll('dd')[0].textContent=window.StaffAuth.hasPermission('case.contact_record.read')?'載入中…':'無查閱權限';
+            trackingSummary.querySelectorAll('dd')[1].dataset.trackingAppointmentProgress='';
+            trackingSummary.querySelectorAll('dd')[1].textContent=window.StaffAuth.hasPermission('case.appointment.read')?'載入中…':'無查閱權限';
             trackingSummary.querySelectorAll('dd')[2].dataset.trackingFormProgress='';
             template.querySelector('#detail-contact-timeline').replaceChildren();
             template.querySelector('#detail-contact-timeline').hidden=false;

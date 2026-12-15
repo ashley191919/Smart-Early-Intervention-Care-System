@@ -44,14 +44,23 @@ test('isolated HTTP mixed legacy page and detail survive null-to-normal navigati
   }
 });
 
-test('API case edit entry keeps the unconnected form hidden and never substitutes a Demo identity', () => {
+test('API case edit entry waits for authentication and never substitutes a Demo identity', () => {
   const script = fs.readFileSync(path.join(__dirname, '../EarlyInterventionCare.Api/wwwroot/js/case-edit.js'), 'utf8');
-  const form = { hidden: true }, feedback = { hidden: true, classList: { add() {} } }, back = {};
-  const elements = { 'case-edit-form': form, 'case-edit-load-feedback': feedback, 'edit-back-link': back };
-  vm.runInNewContext(script, { URLSearchParams,
-    window: { location: { search: '?source=api&caseId=' + legacyRecords[0].caseId } },
-    document: { getElementById(id) { assert.ok(Object.hasOwn(elements, id), 'must stop before populating fields'); return elements[id]; } }
+  const listeners = new Map(); let actor = null, mounted = null;
+  const form = { hidden: true };
+  const window = { location: { search: '?source=api&caseId=' + legacyRecords[0].caseId },
+    MedicalApi: api, StaffAuth: { getCurrentUser: () => actor, hasPermission: p => actor?.permissions.includes(p) },
+    MedicalCaseOperationCore: { today: () => '2026-12-15' },
+    MedicalCaseEditCandidate: { createClient: () => ({}) },
+    MedicalCaseEditController: { attach: (_doc, options) => { mounted = options; return { dispose() {} }; } }
+  };
+  vm.runInNewContext(script, { URLSearchParams, window,
+    document: { addEventListener: (name, fn) => listeners.set(name, fn) }
   });
-  assert.equal(form.hidden, true); assert.equal(feedback.hidden, false);
-  assert.equal(back.textContent, '← 返回個案管理');
+  assert.equal(form.hidden, true); assert.equal(mounted, null);
+  actor = { userId: '30000000-0000-4000-8000-000000000001', role: 'CASE_MANAGER', permissions: ['case.update'] };
+  listeners.get('staff-authenticated')();
+  assert.equal(mounted.getContext().caseId, legacyRecords[0].caseId);
+  actor = { ...actor, role: 'MEDICAL_STAFF' };
+  assert.equal(mounted.getContext(), null);
 });

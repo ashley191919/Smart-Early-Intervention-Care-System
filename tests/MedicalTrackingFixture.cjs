@@ -28,7 +28,10 @@ function create(options={}){
  function result(status,body={}){return {status,body:structuredClone(body)};}
  function page(rows,query){const n=+(query.get('page')||1),size=+(query.get('pageSize')||20);return rows.slice((n-1)*size,n*size);}
  f.respond=(pathname,method='GET',body=null,query=new URLSearchParams())=>{
-  calls.push({pathname,method,body});
+  calls.push({pathname,method,body,query:Object.fromEntries(query)});
+  if(pathname.endsWith('/invitation-eligibility'))return result(200,{canIssue:false,reason:'ALREADY_BOUND',activeInvitationExpiresAtUtc:null});
+  if(pathname.endsWith('/appointments/current')){const row=appointments.filter(r=>r.status==='SCHEDULED').sort((a,b)=>(a.assessmentDate+a.assessmentTime).localeCompare(b.assessmentDate+b.assessmentTime))[0];return result(200,{appointment:row?Object.fromEntries(['appointmentId','assessmentDate','assessmentTime','assessmentType','status','revision'].map(k=>[k,row[k]])):null});}
+
   if(pathname==='/api/auth/csrf')return result(200,{requestToken:'synthetic-tracking-csrf'});
   if(pathname.includes('/api/cases/')&&!pathname.startsWith('/api/cases/'+id))return result(404);
   if(pathname.endsWith('/status-history')){const n=+(query.get('page')||1),pageSize=+(query.get('pageSize')||10);return result(200,{caseId:id,page:n,pageSize,totalCount:statusHistory.length,items:page(statusHistory,query)});}

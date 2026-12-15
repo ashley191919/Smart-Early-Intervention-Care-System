@@ -5,7 +5,15 @@
   const eventTargets=[...new Set([events,doc.defaultView])];
   const flow=candidate.createFlow({client,getContext,pageSize}),list=doc.querySelector('#detail-contact-timeline'),form=doc.querySelector('#contact-form'),modal=doc.querySelector('#contact-modal'),open=doc.querySelector('#add-contact-record'),feedback=doc.querySelector('#contact-success'),submit=form.querySelector('[type=submit]');
   const summary=doc.querySelector('#detail-contact-summary');
-  if(summary){summary.removeAttribute('data-contact-status');const value=summary.querySelector('dd');if(value)value.textContent='未提供';}
+  let summaryEpoch=0;
+  const setSummary=text=>{if(summary){summary.removeAttribute('data-contact-status');summary.querySelector('dd').textContent=text;}};
+  async function loadSummary(){
+   const c=getContext(),epoch=++summaryEpoch,key=JSON.stringify(c);
+   if(!c?.permissions?.includes('case.contact_record.read')){setSummary('無查閱權限');return;}
+   setSummary('載入中…');
+   try{const rows=await client.list(c.caseId,1,1);if(!disposed&&epoch===summaryEpoch&&key===JSON.stringify(getContext()))setSummary(rows.length?({CONTACTED:'已聯絡',NO_ANSWER:'未接',NEEDS_FOLLOW_UP:'需再次聯絡'}[rows[0].contactResult]):'待聯絡');}
+   catch(error){if(!disposed&&epoch===summaryEpoch&&key===JSON.stringify(getContext()))setSummary(error.status===403?'無查閱權限':error.status===401?'請重新登入':'查詢失敗，請重試');}
+  }
   const ui=doc.defaultView.MedicalTrackingUi,pager=ui.pager(list.parentElement,{label:'聯絡紀錄',size:pageSize,load:page=>load(page)});let disposed=false;
   let empty=doc.getElementById('detail-contact-empty');
   if(!empty){empty=ui.node(doc,'div',undefined,'detail-empty');empty.id='detail-contact-empty';empty.append(ui.node(doc,'h3','目前尚無聯絡紀錄'),ui.node(doc,'p','此個案尚待聯絡主要聯絡人。'));list.after(empty);}
@@ -38,7 +46,7 @@
    const message=(state.writeMessage||'')+(state.writePhase==='uncertain'?'再次送出時會先確認並重新查詢，不會重送原操作。':'');feedback.hidden=!message;feedback.textContent=message;
    let notice=form.querySelector('[data-contact-api-feedback]');if(!notice){notice=doc.createElement('p');notice.dataset.contactApiFeedback='';notice.setAttribute('role','status');form.append(notice);}notice.textContent=message||(state.errors?'請確認欄位內容。':'');
   }
-  async function load(page){sourceCache.clear();const pending=flow.load(page);render();await pending;render();}
+  async function load(page){void loadSummary();sourceCache.clear();const pending=flow.load(page);render();await pending;render();}
   function show(){if(open.disabled||!flow.newRecord())return;form.reset();render();modal.showModal();doc.getElementById('contactDate').focus();}
   const close=()=>{modal.close();open.focus();};
   async function save(e){e.preventDefault();if(submit.disabled)return;
@@ -47,8 +55,8 @@
     modal.close();form.reset();flow.clear();await load(1);return;
    }
    const input=Object.fromEntries(ids.map(id=>[id,doc.getElementById(id).value]));input.note=input.contactNote;
-   const pending=flow.create(input);render();await pending;render();if(flow.snapshot().writePhase==='saved'){modal.close();form.reset();open.focus();}}
-  function clear(){sourceEpoch++;sourceCache.clear();flow.clear();form.reset();modal.close();render();}
+   const pending=flow.create(input);render();await pending;render();if(flow.snapshot().writePhase==='saved'){void loadSummary();modal.close();form.reset();open.focus();}}
+  function clear(){summaryEpoch++;setSummary('未提供');sourceEpoch++;sourceCache.clear();flow.clear();form.reset();modal.close();render();}
   const onInput=e=>{flow.clearError(e.target.id);render();};
   form.addEventListener('submit',save);form.addEventListener('input',onInput);open.addEventListener('click',show);
   const closers=['contact-modal-close','contact-modal-cancel'].map(id=>doc.getElementById(id));closers.forEach(b=>b.addEventListener('click',close));
