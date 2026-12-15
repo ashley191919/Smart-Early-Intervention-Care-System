@@ -12,8 +12,12 @@
   const client=root.EarlyCareParentConsentClient.create(api,()=>crypto.randomUUID());
   const context=await client.load();
   if(run!==generation)throw Object.assign(new Error('同意流程已取消。'),{code:'CONSENT_CANCELLED'});
-  for(let index=0;index<context.targets.length;index++){
-   const target=context.targets[index];
+  const targets=options.review&&context.document.scopeCode==='CASE'
+   ?context.targets.filter(target=>target.caseId===options.caseId)
+   :context.targets;
+  if(options.review&&!targets.length)throw new Error('無法取得目前孩子的同意紀錄，請重新選擇孩子後再試。');
+  for(let index=0;index<targets.length;index++){
+   const target=targets[index];
    const recorded=target.dataUseDecision==='AGREED'&&!!target.consentId;
    if(recorded&&!options.review)continue;
    if(target.dataUseDecision==='DECLINED')throw Object.assign(new Error('目前沒有有效的資料使用同意，請聯絡醫療團隊。'),{status:403,code:'CONSENT_REQUIRED'});
