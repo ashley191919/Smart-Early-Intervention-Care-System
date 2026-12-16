@@ -23,7 +23,7 @@
             !Number.isInteger(contact?.revision) || contact.revision < 0 || contact.revision > 4294967295 ||
             typeof contact !== "object" || Array.isArray(contact) || !nonblank(contact.displayName) ||
             !own(relationshipLabels, contact.relationship) || typeof contact.phone !== "string" ||
-            !(/^[0-9]{4}\*{6}$/.test(contact.phone) || /^09[\d*＊○●]{8}$/.test(contact.phone)) ||
+            !(contact.phone === "******" || /^[0-9]{4}\*{6}$/.test(contact.phone) || /^09[\d*＊○●]{8}$/.test(contact.phone)) ||
             contact.email != null && (typeof contact.email !== "string" ||
                 contact.email !== "" && !validEmail(contact.email)))
             return Object.freeze({ ...absent, primaryContactState: "invalid" });
@@ -32,7 +32,7 @@
         return Object.freeze({
             contactName: chars.length < 2 ? "○" : chars[0] + "○".repeat(Math.max(1, chars.length - 2)) + (chars.length > 2 ? chars.at(-1) : ""),
             relationship: relationshipLabels[contact.relationship],
-            phone: contact.phone.slice(0, 4) + "***" + contact.phone.slice(-3),
+            phone: contact.phone === "******" ? contact.phone : contact.phone.slice(0, 4) + "***" + contact.phone.slice(-3),
             email: email ? email[0] + "***@" + email.split("@")[1] : missing,
             guardianId: contact.guardianId, isPrimaryContact: contact.isPrimaryContact, linkStatus: contact.linkStatus,
             contactRevision: contact.revision, primaryContactState: "provided" });
