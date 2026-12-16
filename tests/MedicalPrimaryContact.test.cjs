@@ -64,3 +64,5 @@ test('invalid contact metadata degrades to missing without breaking child maskin
     assert.equal(value.nationalId, '未提供'); assert.equal(value.address, '未提供');
   }
 });
+
+test('six-star backend phone remains provided and exact through detail projections',()=>{const body=contactRecord('contact');body.primaryContact.phone='******';const view=model.toViewModel(body);assert.equal(view.primaryContactState,'provided');assert.equal(view.phone,'******');assert.equal(view.guardianId,body.primaryContact.guardianId);assert.equal(view.contactRevision,body.primaryContact.revision);assert.equal(view.relationship,'母親');assert.equal(view.email,'s***@example.invalid');assert.equal(draft.createContractAdapter().detail(body,body.caseId).phone,'******');for(const phone of ['*****','*******','**********',' ******','****** ','invalid'])assert.equal(model.toViewModel({...body,primaryContact:{...body.primaryContact,phone}}).primaryContactState,'invalid');});
