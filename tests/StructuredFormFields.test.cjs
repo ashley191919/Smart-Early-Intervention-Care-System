@@ -30,3 +30,23 @@ test('saved text is rendered as text and cannot inject markup or attribute handl
 test('unknown types and unknown selected values fail closed',()=>{const q=load('FJUH_INTAKE').questions[0];assert(!fields.valid({...q,type:'html'}));
  const school=load('FJUH_SCHOOL').questions[0];assert.throws(()=>fields.render([school],[{questionId:school.questionId,optionValue:'99'}]));
 });
+
+for(const code of ['snap_iv_teacher_technical','clancy_teacher_technical','fjuh_intake_teacher_technical','fjuh_satisfaction_teacher_technical','fjuh_school_parent_technical'])test(code+' opens and restores text answers without choice options',()=>{
+ const definition=load(code);assert(definition.questions.every(fields.valid));
+ const q=definition.questions.find(q=>q.type==='textarea');assert.equal(q.options,undefined);
+ const value='合成觀察\n第二行 <測試>';assert(fields.validAnswer(q,value));
+ const html=fields.render(definition.questions,[{questionId:q.questionId,optionValue:value}]);
+ assert(html.includes('<textarea'));assert(html.includes('合成觀察\n第二行 &lt;測試&gt;'));
+ const container={querySelectorAll(selector){const index=Number(selector.match(/field-(\d+)/)[1]);return definition.questions[index]===q?[{value}]:[];}};
+ assert.deepEqual(fields.read(container,definition.questions),[{questionId:q.questionId,optionValue:value}]);
+ assert(!fields.validAnswer(q,'x'.repeat(q.maxLength+1)));
+});
+
+test('choice options remain required and malformed supplied options are rejected',()=>{
+ const base={questionId:'q',text:'問題',maxLength:400};
+ for(const type of ['singleChoice','multiChoice'])for(const options of [undefined,null,[],{},[{value:'x',label:'X'},{value:'x',label:'Y'}],[{value:'x'}]])assert(!fields.valid({...base,type,options}));
+ for(const type of ['text','textarea','date','number']){
+  const q={...base,type,min:0,max:10};assert(fields.valid(q));assert(fields.valid({...q,options:[]}));
+  for(const options of [null,{},[{value:'x'}]])assert(!fields.valid({...q,options}));
+ }
+});
