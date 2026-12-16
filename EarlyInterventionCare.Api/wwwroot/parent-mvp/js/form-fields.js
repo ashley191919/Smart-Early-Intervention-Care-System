@@ -4,7 +4,7 @@
  const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const types=new Set(['singleChoice','multiChoice','text','textarea','date','number']);
  function valid(q){return q&&typeof q.questionId==='string'&&q.questionId.trim()&&typeof q.text==='string'&&q.text.trim()&&types.has(q.type)&&
-  Array.isArray(q.options)&&(!q.type.endsWith('Choice')||q.options.length>0)&&q.options.every(o=>o&&typeof o.value==='string'&&typeof o.label==='string')&&new Set(q.options.map(o=>o.value)).size===q.options.length&&
+  (q.options===undefined&&!q.type.endsWith('Choice')||Array.isArray(q.options)&&(!q.type.endsWith('Choice')||q.options.length>0)&&q.options.every(o=>o&&typeof o.value==='string'&&typeof o.label==='string')&&new Set(q.options.map(o=>o.value)).size===q.options.length)&&
   (!['text','textarea'].includes(q.type)||Number.isInteger(q.maxLength)&&q.maxLength>0&&q.maxLength<=1000)&&
   (q.type!=='number'||Number.isFinite(q.min)&&Number.isFinite(q.max)&&q.min<=q.max);}
  const required=q=>q.requiredOnSubmit??q.required;
