@@ -68,6 +68,26 @@ const formatter=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',year:'nu
 function draft(id){return state.forms[id]||{answers:{},note:'',respondent:'',date:'',savedAt:null,submittedAt:null,dirty:false,revision:null};}
 function count(id){return Object.keys(draft(id).answers).length;}
 function completed(){return forms.filter(f=>draft(f.id).submittedAt).length;}
+let progressSequence=0;
+async function refreshStructuredProgress(){
+ if(!authorizedMode||!assignedTask)return;
+ const sequence=++progressSequence,task=assignedTask;
+ await Promise.all(forms.filter(f=>f.definition?.schemaVersion==='forms-v2').map(async form=>{
+  try{
+   const saved=await TeacherProgress.load(form,path=>fetch(teacherApiBase+path,{credentials:'same-origin',cache:'no-store'}));
+   if(sequence!==progressSequence||assignedTask!==task)return;
+   state.forms[form.id]={...saved,progressError:false};
+  }catch{
+   if(sequence!==progressSequence||assignedTask!==task)return;
+   state.forms[form.id]={...draft(form.id),progressError:true};
+  }
+ }));
+ if(sequence!==progressSequence||assignedTask!==task)return;
+ renderHome();if(!$('tasks-page').hidden)renderQuestionnaireList();
+}
+window.addEventListener('pagehide',()=>{progressSequence++;});
+window.addEventListener('pageshow',event=>{if(event.persisted)void refreshStructuredProgress();});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&($('form-page').hidden))void refreshStructuredProgress();});
 function persist(){
   if(!sharedMode)return true;
   try{const task=sharedTasks.find(t=>t.formId===current?.id);if(!task)return false;
@@ -77,6 +97,7 @@ function persist(){
 function toast(message){$('toast').textContent=message;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,3300);}
 function navigate(page){
  if(page==='tasks')renderQuestionnaireList();
+ if(page==='home'||page==='tasks')void refreshStructuredProgress();
  for(const panel of document.querySelectorAll('.page'))panel.hidden=panel.id!==page+'-page';
  $('crumb').textContent={home:'任務首頁',tasks:'本次問卷',form:'問卷填寫',success:'完成確認',help:'使用協助'}[page];
  const activePage=page==='form'?'tasks':page==='success'?'home':page;
@@ -89,7 +110,7 @@ function navigate(page){
  window.scrollTo({top:0,behavior:'instant'});
  $(page+'-title')?.focus({preventScroll:true});
 }
-function renderHome(){const done=completed();$('today').textContent=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',year:'numeric',month:'long',day:'numeric',weekday:'long'}).format(Date.now());$('deadline-date').textContent='授權不限時';$('task-summary').textContent=`已完成 ${done} / ${forms.length} 份`;$('nav-count').textContent=forms.length-done;if(authorizedMode)$('deadline-note').textContent='請完成指定問卷並提交。';$('completion-banner').hidden=done!==forms.length;$('completion-banner').textContent='本次問卷已全部完成。';$('session-label').textContent=authorizedMode?'本次填答任務':done===forms.length?'示範填答已完成':'教師填答工作台';$('deadline-note').textContent=done===forms.length?'本次問卷已完成。':'全部指定問卷提交成功或家長撤銷後失效。';$('task-list').innerHTML=forms.map(f=>{const d=draft(f.id),n=count(f.id),sent=!!d.submittedAt;const label=sent?'已完成':d.savedAt?'填寫中':'未開始';return `<article class="panel task"><div class="task-top"><div class="task-icon ${escapeText(f.color)}">${icon('form')}</div><div class="task-title"><h3>${escapeText(f.title)}</h3><p>${escapeText(f.desc)}</p></div><span class="status ${sent?'done':d.savedAt?'progress':''}">${label}</span></div><div class="task-bottom"><div class="task-progress"><div class="progress-label"><span>${sent?(authorizedMode?'已保存提交 ':'本機提交 ')+formatter.format(d.submittedAt):`已填題數 ${n} / ${f.questions.length}`}</span><span>${Math.round(n/f.questions.length*100)}%</span></div><div class="track"><span style="width:${n/f.questions.length*100}%"></span></div></div><button type="button" class="btn ${sent?'secondary':''}" data-form="${escapeText(f.id)}" ${sent?'disabled':''}>${sent?'已完成':d.savedAt?'繼續填寫':'開始填寫'} ${icon(sent?'check':'arrow')}</button></div></article>`;}).join('');if(sharedMode){$('session-label').textContent=sharedRole==='parent'?'家長共用填答':'教師填答工作台';$('deadline-note').textContent='提交後不可修改；教師授權不限時。';$('completion-banner').textContent='指定問卷已提交，填答狀態已更新。';}if(authorizedMode){$('deadline-note').textContent=done===forms.length?'本次答案已保存，授權已完成。':'請完成指定問卷並提交。';$('completion-banner').textContent='本次指定問卷已提交。';$('session-label').textContent=done===forms.length?'本次授權已完成':'本次填答任務';}}
+function renderHome(){const done=completed();$('today').textContent=new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',year:'numeric',month:'long',day:'numeric',weekday:'long'}).format(Date.now());$('deadline-date').textContent='授權不限時';$('task-summary').textContent=`已完成 ${done} / ${forms.length} 份`;$('nav-count').textContent=forms.length-done;if(authorizedMode)$('deadline-note').textContent='請完成指定問卷並提交。';$('completion-banner').hidden=done!==forms.length;$('completion-banner').textContent='本次問卷已全部完成。';$('session-label').textContent=authorizedMode?'本次填答任務':done===forms.length?'示範填答已完成':'教師填答工作台';$('deadline-note').textContent=done===forms.length?'本次問卷已完成。':'全部指定問卷提交成功或家長撤銷後失效。';$('task-list').innerHTML=forms.map(f=>{const d=draft(f.id),n=d.submittedAt?f.questions.length:count(f.id),sent=!!d.submittedAt;const label=d.progressError?'進度暫時無法取得':sent?'已完成':d.savedAt?'填寫中':'未開始';return `<article class="panel task"><div class="task-top"><div class="task-icon ${escapeText(f.color)}">${icon('form')}</div><div class="task-title"><h3>${escapeText(f.title)}</h3><p>${escapeText(f.desc)}</p></div><span class="status ${sent?'done':d.savedAt?'progress':''}">${label}</span></div><div class="task-bottom"><div class="task-progress"><div class="progress-label"><span>${sent?(authorizedMode?'已保存提交 ':'本機提交 ')+formatter.format(d.submittedAt):d.progressError?'進度暫時無法取得':`已填題數 ${n} / ${f.questions.length}`}</span><span>${d.progressError?'—':Math.round(n/f.questions.length*100)+'%'}</span></div><div class="track"><span style="width:${n/f.questions.length*100}%"></span></div></div><button type="button" class="btn ${sent?'secondary':''}" data-form="${escapeText(f.id)}" ${sent?'disabled':''}>${sent?'已完成':d.savedAt?'繼續填寫':'開始填寫'} ${icon(sent?'check':'arrow')}</button></div></article>`;}).join('');if(sharedMode){$('session-label').textContent=sharedRole==='parent'?'家長共用填答':'教師填答工作台';$('deadline-note').textContent='提交後不可修改；教師授權不限時。';$('completion-banner').textContent='指定問卷已提交，填答狀態已更新。';}if(authorizedMode){$('deadline-note').textContent=done===forms.length?'本次答案已保存，授權已完成。':'請完成指定問卷並提交。';$('completion-banner').textContent='本次指定問卷已提交。';$('session-label').textContent=done===forms.length?'本次授權已完成':'本次填答任務';}}
 function renderQuestionnaireList(){
  const list=$('teacher-questionnaire-list');
  list.replaceChildren();
@@ -122,14 +143,13 @@ function renderQuestionnaireList(){
   actions.append(status,button);
   row.append(copy,actions);
   list.append(row);
-  if(authorizedMode&&form.taskId){
+  if(authorizedMode&&form.taskId&&form.definition?.schemaVersion!=='forms-v2'){
    fetch(`${teacherApiBase}/tasks/${encodeURIComponent(form.taskId)}/draft`,{credentials:'same-origin',cache:'no-store'})
     .then(response=>response.ok?response.json():null)
-    .then(result=>{
-     if(result&&row.isConnected)setStatus(result.taskStatus==='SUBMITTED',Boolean(result.updatedAtUtc));
-    })
-    .catch(()=>{ /* The assigned form can still be opened if status could not be refreshed. */ });
+    .then(result=>{if(result&&row.isConnected)setStatus(result.taskStatus==='SUBMITTED',Boolean(result.updatedAtUtc));})
+    .catch(()=>{});
   }
+  if(saved.progressError){status.textContent='進度暫時無法取得';button.textContent='開啟問卷';}
  }
 }
 function openAssignedForm(id){$('confirm-submit').disabled=false;current=forms.find(f=>f.id===id);if(!current||draft(id).submittedAt)return;const d=draft(id);$('form-title').textContent=current.title;$('form-instructions').textContent=current.instructions;const source=document.createElement('span');source.className='source-note';source.textContent='題目來源：'+current.source+'。';$('form-instructions').append(source);$('respondent-name').value=d.respondent||'';$('respondent-date').value=authorizedMode?(d.date||''):d.date||new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(Date.now());$('questions').innerHTML=current.questions.map((q,i)=>`${current.groups[i]?`<h2 class="group-heading">${escapeText(current.groups[i])}</h2>`:''}<fieldset class="question" id="q-${i}"><legend><span class="qnum">${i+1}</span>${escapeText(q)}<span class="required">必填</span></legend><div class="options ${current.options.length===3?'three':''}">${current.options.map((option,value)=>`<label class="option"><input type="radio" name="q${i}" value="${value}" ${d.answers[i]===value?'checked':''} required><span>${escapeText(option)}</span></label>`).join('')}</div></fieldset>`).join('');$('observation').value=d.note;$('form-error').hidden=true;$('save-state').textContent=d.savedAt?(authorizedMode?'已保存至 DB · ':'本頁上次暫存 ')+formatter.format(d.savedAt):'尚未儲存草稿';
@@ -298,6 +318,7 @@ async function loadAssignedTask(){
     const response=await fetch(teacherApiBase+'/task',{credentials:'same-origin',cache:'no-store'});
     if(!response.ok)throw new Error('unavailable');
     applyTask(await response.json());
+    await refreshStructuredProgress();
     const requestedPage=new URLSearchParams(location.search).get('page');
     if(requestedPage==='help')navigate('help');
     if(requestedPage==='tasks')navigate('tasks');
