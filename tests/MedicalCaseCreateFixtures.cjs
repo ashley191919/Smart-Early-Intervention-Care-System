@@ -47,7 +47,7 @@ module.exports = { form, actor, caseId, detail, staffHarness };
 
 // Synthetic-only paginated Guardian contract. Does not proxy any backend or database.
 function createMaskedContactFixture({role='CASE_MANAGER',guardianFailure=0}={}) {
- const guardian=n=>({guardianId:'30000000-0000-4000-8000-'+String(n).padStart(12,'0'),displayName:n===1?'合○正常聯絡人':n===2?'合○全遮罩聯絡人':n===21?'合○第二頁聯絡人':'合○聯絡人'+n,phone:n===2?'******':n===21?'0933******':'0912******',email:'s***@example.invalid',revision:n+4});
+ const guardian=n=>({guardianId:'30000000-0000-4000-8000-'+String(n).padStart(12,'0'),displayName:n===1?'合○正常聯絡人':n===2?'合○全遮罩聯絡人':n===21?'合○第二頁聯絡人':'合○聯絡人'+n,phone:n===2?'******':n===3?'0000******':n===21?'0933******':'0912******',email:'s***@example.invalid',revision:n+4});
  const guardians=Array.from({length:21},(_,i)=>guardian(i+1)),cases=[],calls=[];
  const identity={...actor,username:'synth-07-contact',role,permissions:['case.read']};
  function respond(url,method='GET',body=null,headers={}){

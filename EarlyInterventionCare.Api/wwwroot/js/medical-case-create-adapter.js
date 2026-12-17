@@ -194,7 +194,7 @@
     }
     function guardianDto(value) {
         if (!value || !api.uuid(value.guardianId) || !nonblank(value.displayName) || value.displayName.length > 100 ||
-            typeof value.phone !== "string" || !(value.phone === "******" || /^09[\d*＊○●]{8}$/.test(value.phone)) ||
+            typeof value.phone !== "string" || !(value.phone === "******" || value.phone.length === 10 && /^[0-9]{4}\*{6}$/.test(value.phone)) ||
             value.email != null && (typeof value.email !== "string" || value.email.length > 254 || !validEmail(value.email)) ||
             !Number.isInteger(value.revision) || value.revision < 0 || value.revision > 4294967295) fail(0, "INVALID_RESPONSE");
         return Object.freeze(Object.fromEntries(["guardianId", "displayName", "phone", "email", "revision"].map(key => [key, value[key]])));
