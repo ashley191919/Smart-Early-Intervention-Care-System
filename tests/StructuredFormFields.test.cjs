@@ -33,13 +33,23 @@ test('unknown types and unknown selected values fail closed',()=>{const q=load('
 
 for(const code of ['snap_iv_teacher_technical','clancy_teacher_technical','fjuh_intake_teacher_technical','fjuh_satisfaction_teacher_technical','fjuh_school_parent_technical'])test(code+' opens and restores text answers without choice options',()=>{
  const definition=load(code);assert(definition.questions.every(fields.valid));
- const q=definition.questions.find(q=>q.type==='textarea');assert.equal(q.options,undefined);
+ const q={questionId:'omitted-options',text:'文字觀察',type:'textarea',required:true,maxLength:400};
  const value='合成觀察\n第二行 <測試>';assert(fields.validAnswer(q,value));
- const html=fields.render(definition.questions,[{questionId:q.questionId,optionValue:value}]);
+ assert.doesNotThrow(()=>fields.render(definition.questions));
+ const html=fields.render([q],[{questionId:q.questionId,optionValue:value}]);
  assert(html.includes('<textarea'));assert(html.includes('合成觀察\n第二行 &lt;測試&gt;'));
- const container={querySelectorAll(selector){const index=Number(selector.match(/field-(\d+)/)[1]);return definition.questions[index]===q?[{value}]:[];}};
- assert.deepEqual(fields.read(container,definition.questions),[{questionId:q.questionId,optionValue:value}]);
+ const container={querySelectorAll(){return [{value}];}};
+ assert.deepEqual(fields.read(container,[q]),[{questionId:q.questionId,optionValue:value}]);
  assert(!fields.validAnswer(q,'x'.repeat(q.maxLength+1)));
+});
+
+for(const [source,other,count] of [['snap_iv','snap_iv_teacher_technical',26],['clancy','clancy_teacher_technical',14],['fjuh_intake','fjuh_intake_teacher_technical',141],['fjuh_satisfaction','fjuh_satisfaction_teacher_technical',38],['fjuh_school','fjuh_school_parent_technical',63]])test(source+' has identical full content and field layout across roles',()=>{
+ const a=load(source),b=load(other);assert.notEqual(a.respondentRole,b.respondentRole);
+ assert.equal(b.versionNumber,'dual-role-full-v1');assert.equal(b.questions.length,count);
+ assert.deepEqual(b.questions,a.questions);assert.equal(b.instructions,a.instructions);assert.equal(b.title,a.title);
+ assert.equal(fields.render(b.questions),fields.render(a.questions));
+ const catalog=JSON.parse(fs.readFileSync(path.join(root,'catalog.json'),'utf8'));
+ const item=catalog.find(x=>x.file===other+'.json');assert.equal(item.questionCount,count);assert.equal(item.version,b.versionNumber);
 });
 
 test('choice options remain required and malformed supplied options are rejected',()=>{
